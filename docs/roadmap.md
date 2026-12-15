@@ -1,0 +1,16 @@
+# Phase 1 roadmap
+
+Smart Itinerary turns travel requirements and optional preferences into a validated daily itinerary, supported by authentic destination images. Budget management and budget optimization are outside Phase 1.
+
+| Milestone | Deliverable | State |
+| --- | --- | --- |
+| 1.1 Backend foundation | FastAPI scaffold, environment configuration, health and status routes, OpenAPI, request IDs, structured logs, error handling and quality checks | Complete |
+| 1.2 User input schemas and validation | Define user travel requirements and optional preferences, then validate incoming input | Planned |
+| 1.3 Gemini API integration | Connect to Gemini and handle provider timeouts and failures | Planned |
+| 1.4 Itinerary prompt engineering | Define prompts and structured output for city and attraction recognition, attraction discovery and daily scheduling | Planned |
+| 1.5 Itinerary generation and validation | Generate itineraries, determine trip duration and daily schedules, then validate the results | Planned |
+| 1.6 Automatic destination image retrieval | Retrieve authentic destination and attraction images with source attribution | Planned |
+| 1.7 Manual image management | Support manual image uploads and replacement when retrieval is unavailable | Planned |
+| 1.8 Data persistence | Store and retrieve validated itineraries and image references | Planned |
+| 1.9 Complete API integration | Connect input, generation, validation, images and persistence through the API | Planned |
+| 1.10 Testing and optimization | Verify the full workflow and improve its reliability and performance | Planned |
