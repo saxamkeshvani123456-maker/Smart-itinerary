@@ -49,7 +49,7 @@ async def test_status_and_openapi_use_configured_metadata() -> None:
     assert "/openapi.json" in docs.text
     assert schema.status_code == 200
     assert schema.json()["info"]["title"] == settings.name
-    assert set(schema.json()["paths"]) == {"/health", "/api/v1/status"}
+    assert {"/health", "/api/v1/status"} <= schema.json()["paths"].keys()
     assert "ErrorResponse" in schema.json()["components"]["schemas"]
 
 

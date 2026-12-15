@@ -16,6 +16,14 @@ class ErrorResponse(BaseModel):
     request_id: str
 
 
+class ValidationIssue(ErrorDetail):
+    field: list[str | int]
+
+
+class ValidationErrorResponse(ErrorResponse):
+    issues: list[ValidationIssue]
+
+
 def error_response(request: Request, status: int, code: str, message: str) -> JSONResponse:
     body = ErrorResponse(
         error=ErrorDetail(code=code, message=message), request_id=request.state.request_id
@@ -47,6 +55,18 @@ async def handle_http_error(request: Request, exc: Exception) -> Response:
 
 
 async def handle_validation_error(request: Request, _exc: Exception) -> JSONResponse:
-    return error_response(
-        request, 422, "validation_error", "The request contains invalid or missing data."
-    )
+    return validation_error_response(request)
+
+
+def validation_error_response(
+    request: Request, issues: list[ValidationIssue] | None = None
+) -> JSONResponse:
+    message = "The request contains invalid or missing data."
+    if issues is not None:
+        body = ValidationErrorResponse(
+            error=ErrorDetail(code="validation_error", message=message),
+            request_id=request.state.request_id,
+            issues=issues,
+        )
+        return JSONResponse(status_code=422, content=body.model_dump())
+    return error_response(request, 422, "validation_error", message)

@@ -8,7 +8,7 @@ from uuid import uuid4
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.core.errors import internal_error
+from app.core.errors import error_response, internal_error
 
 logger = logging.getLogger("smart_itinerary.requests")
 
@@ -27,6 +27,12 @@ class RequestMiddleware(BaseHTTPMiddleware):
         except Exception as exc:
             exception_type = type(exc).__name__
             response = internal_error(request)
+
+        # The framework body limiter may reject a request before the route handler runs.
+        if response.status_code == 413 and response.headers.get("content-type", "").startswith(
+            "text/plain"
+        ):
+            response = error_response(request, 413, "http_413", "The request body is too large.")
 
         response.headers["X-Request-ID"] = request_id
         level = logging.ERROR if response.status_code >= 500 else logging.INFO

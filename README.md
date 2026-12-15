@@ -1,6 +1,6 @@
 # Smart Itinerary
 
-Smart Itinerary is an AI-powered travel planner in development. Phase 1.1 provides the FastAPI backend foundation. See the [roadmap](docs/roadmap.md) for the rest of Phase 1.
+Smart Itinerary is an AI-powered travel planner in development. Phase 1.2 adds deterministic travel input validation to the FastAPI foundation. See the [roadmap](docs/roadmap.md) for the rest of Phase 1.
 
 ## Install and start on Windows
 
@@ -34,10 +34,88 @@ Creating `.env` is optional. The application reads `backend/.env` if present and
 | --- | --- |
 | `GET /health` | Process liveness as `{"status":"ok"}` |
 | `GET /api/v1/status` | Status, application name, version and environment |
+| `POST /api/v1/travel-requirements/validate` | Normalized travel requirements, applied defaults, derived values and warnings |
 | `GET /docs` | Swagger UI |
 | `GET /openapi.json` | OpenAPI document |
 
 The server assigns an `X-Request-ID` to each response and includes the same identifier in JSON error bodies and request logs. Errors use an `error` object with a stable `code` and a safe `message`. Request logs include the HTTP method, route template where available, status and elapsed time. Exception messages, request bodies and query strings are kept out of these logs.
+
+## Travel requirements
+
+Send a JSON object with the following fields. The request body limit is 256 KiB.
+
+| Field | Input | Default when omitted |
+| --- | --- | --- |
+| `starting_location` | Required text, 1–200 characters | — |
+| `destinations` | Required array of 1–50 city or attraction labels, 1–200 characters each | — |
+| `traveller_count` | Required JSON integer from 1 to 100 | — |
+| `start_date`, `end_date` | Optional ISO calendar dates in `YYYY-MM-DD` format | `null` unless derived |
+| `trip_duration_days` | Optional positive JSON integer | `null` unless derived |
+| `trip_type` | Optional `round_trip` or `one_way` | `round_trip` |
+| `ending_location` | Optional text, up to 200 characters | Starting location for round trips, otherwise `null` |
+| `accommodation` | Optional `auto`, `standard`, `affordable`, `luxury`, `hostel`, or `resort` | `auto` |
+| `avoid_preferences` | Optional array of up to 30 strings, up to 200 characters each | `[]` |
+| `special_instructions` | Optional natural language, up to 4,000 characters | `null` |
+
+Omitted values, explicit `null`, and blank strings in optional fields are treated as unspecified. Integers must be JSON integers. The validator trims outer whitespace, preserves geographic labels and their order, removes exact duplicates after trimming, and drops blank avoid preferences. A blank destination is an error. Special instructions retain their wording, line breaks and internal spacing.
+
+Two dates determine the inclusive duration. Either date plus a duration determines the other date. Three explicitly supplied values must agree. When there is only one of the three values, the other two remain unspecified. The validator checks for reversed dates and derived dates outside years 0001–9999.
+
+For round trips, explicit start and end labels are compared without regard to case or whitespace. A label may omit a trailing comma-separated qualifier, such as `Delhi` versus `Delhi, India`. The validator preserves the supplied labels and does not resolve geographic aliases. A one-way trip may leave the ending location unspecified.
+
+### Example
+
+```powershell
+$body = @{
+    starting_location = 'Kyoto, Japan'
+    destinations = @('Fushimi Inari Taisha', 'Nara, Japan')
+    traveller_count = 2
+    start_date = '2027-04-10'
+    trip_duration_days = 3
+    trip_type = 'one_way'
+} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/v1/travel-requirements/validate' -ContentType 'application/json' -Body $body | ConvertTo-Json -Depth 6
+```
+
+```json
+{
+  "normalized_requirements": {
+    "starting_location": "Kyoto, Japan",
+    "destinations": ["Fushimi Inari Taisha", "Nara, Japan"],
+    "traveller_count": 2,
+    "start_date": "2027-04-10",
+    "end_date": "2027-04-12",
+    "trip_duration_days": 3,
+    "trip_type": "one_way",
+    "ending_location": null,
+    "accommodation": "auto",
+    "avoid_preferences": [],
+    "special_instructions": null
+  },
+  "applied_defaults": {
+    "ending_location": null,
+    "accommodation": "auto",
+    "avoid_preferences": [],
+    "special_instructions": null
+  },
+  "derived_values": {"end_date": "2027-04-12"},
+  "warnings": []
+}
+```
+
+`applied_defaults` includes only values supplied by the system. An explicitly requested `auto` stays visible in the normalized requirements and is absent from the defaults. `derived_values` contains only calculated dates or durations. Warnings report removed entries using `field`, `code`, and `message`.
+
+Invalid inputs return HTTP 422 with an `issues` array alongside `error` and `request_id`. Each issue has a `field` path, `code`, and `message`. A path such as `["destinations", 1]` identifies the second destination. Unsupported keys and invalid JSON are reported at `["body"]` without echoing the keys or submitted text. Oversized bodies return HTTP 413.
+
+```json
+{
+  "error": {"code": "validation_error", "message": "The request contains invalid or missing data."},
+  "request_id": "6c99a1bcaf704516955cb7d3ef6a5969",
+  "issues": [
+    {"field": ["traveller_count"], "code": "greater_than_equal", "message": "Enter a value of at least 1."}
+  ]
+}
+```
 
 ## Checks
 
@@ -48,6 +126,7 @@ From `backend`, run:
 .\.venv\Scripts\python.exe -m ruff check .
 .\.venv\Scripts\python.exe -m ruff format --check .
 .\.venv\Scripts\python.exe -m mypy
+.\.venv\Scripts\python.exe -m pip check
 ```
 
-`app/main.py` assembles the application, `app/api/` owns HTTP endpoints and response models, and `app/core/` owns configuration, error responses and request logging. Add business logic in its own modules when its milestone begins.
+`app/main.py` assembles the application, `app/api/` owns HTTP routing, and `app/core/` owns configuration, error responses and request logging. `app/travel/` contains the travel schemas, normalization, and cross-field rules. The tests use local ASGI requests and require no credentials or external services.
