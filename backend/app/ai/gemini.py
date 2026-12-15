@@ -12,6 +12,7 @@ from google.genai.errors import APIError
 from pydantic import BaseModel
 
 from app.ai.errors import AIProviderError, Failure, translate_gemini_error
+from app.ai.output_diagnostics import OutputDiagnostics
 from app.ai.parsing import extract_usage, parse_output
 from app.ai.provider import GenerationOptions, GenerationResult, TokenUsage
 from app.core.config import Settings
@@ -89,7 +90,9 @@ class GeminiProvider:
         except (httpx.NetworkError, httpx.RemoteProtocolError, httpx.ProxyError):
             raise AIProviderError(Failure.UNAVAILABLE, retryable=True) from None
         except (ValueError, httpx.DecodingError):
-            raise AIProviderError(Failure.INVALID) from None
+            raise AIProviderError(
+                Failure.INVALID, diagnostics=OutputDiagnostics(category="provider_response")
+            ) from None
         except Exception:
             # SDK exception messages may include request or response data.
             raise AIProviderError(Failure.REJECTED) from None
@@ -156,7 +159,7 @@ class GeminiProvider:
                     else:
                         provider_status = 200
                         usage = extract_usage(response)
-                        output = parse_output(response, response_schema)
+                        output = parse_output(response, response_schema, limits.prepare_output)
                         if loop.time() >= deadline:
                             raise TimeoutError
                         status = "ok"

@@ -5,7 +5,7 @@ from app.itinerary.provenance import request_destinations
 from app.travel.schemas import NormalizedTravelRequirements
 
 ITINERARY_PROMPT_VERSION = "itinerary-v1.0.0"
-GENERATION_PROMPT_VERSION = "itinerary-v1.2.0"
+GENERATION_PROMPT_VERSION = "itinerary-v1.5.0"
 
 CORE = """
 Plan a realistic, unverified trip draft using the supplied travel requirements. Read the
@@ -123,47 +123,70 @@ def build_itinerary_prompt(requirements: NormalizedTravelRequirements) -> Itiner
 
 
 def build_generation_prompt(requirements: NormalizedTravelRequirements) -> ItineraryPrompt:
-    draft_prompt = build_itinerary_prompt(requirements)
-    rules = """
-Destination provenance: use each server-issued destination_requests reference once for its
-exact original label. Put that reference in request_ref, set source=requested and mandatory=true.
-Keep the original label separate from the recognized geographic name. Never invent references.
-Discovered attractions and inferred parent cities use source=discovered, mandatory=false,
-original_destination=null and request_ref=null. Link a parent city to its attraction by ID.
-Transit-only places belong in route and schedule fields.
-Example: for Jaipur, Lake Pichola and Jodhpur, Jaipur and Jodhpur are requested cities.
-Lake Pichola is a requested attraction and needs a mandatory scheduled visit. Udaipur is a
-discovered parent city unless separately requested. Hawa Mahal and Amer Fort are discovered
-attractions unless separately requested.
-Use the requested origin and any
-required ending label in the overview and route. Link each mandatory sightseeing visit to
-its requested attraction ID. Refer to requested stops in a day's endpoints or its activities.
-On round trips that leave the origin, schedule the return as a transportation activity on
-the last visit day or a later day. Preserve the trip type and the traveller count.
-For overnight and cross-zone legs include timing.end_day_offset and both local UTC offsets
-in minutes. Use one departure activity with the full elapsed duration, and record the
-next day's arrival and onward schedule without duplicating the leg. Count overnight
-locations as overnight stays; a night spent in transit does not require lodging.
-Do not propose a single draft above 14 days. If an automatically planned itinerary needs
-more than 14 days, report the single-draft limitation without dropping required stops.
-State factual limitations; use accommodation suggestions, not booking or availability claims.
-""".strip()
     return ItineraryPrompt(
         version=GENERATION_PROMPT_VERSION,
-        system_instruction=(
-            draft_prompt.system_instruction.replace(
-                ITINERARY_PROMPT_VERSION, GENERATION_PROMPT_VERSION, 1
-            ).replace(
-                "explain the timing assumptions and split multi-day legs at day boundaries.",
-                "explain the timing assumptions and supply local day and UTC offsets.",
-                1,
-            )
-            + "\n\nIndependent validation requirements\n"
-            + rules
-        ),
+        system_instruction=_GENERATION_INSTRUCTION,
         user_input=json.dumps(
             requirements.model_dump(mode="json")
             | {"destination_requests": request_destinations(requirements.destinations)},
             ensure_ascii=False,
         ),
     )
+
+
+_GENERATION_INSTRUCTION = f"""Itinerary prompt version: {GENERATION_PROMPT_VERSION}
+{CORE.strip()}
+
+Response format
+Return one JSON object, without code fences or prose outside it. Include every field marked
+required by the schema at every level, including required nullable fields. Use JSON null
+for permitted unknowns, [] for empty arrays, and nested objects for non-null overview,
+accommodation and timing. Include all required keys in those objects.
+Use exact schema enum values such as transportation, meal, check_in and checkout. Use JSON
+integers and booleans, ISO YYYY-MM-DD calendar dates, and zero-padded local HH:MM times.
+Keep day numbering consecutive, destination IDs unique, and each reference tied to a listed
+destination of the correct type.
+
+Destinations and activities
+Bind each server-issued destination_requests reference once to its exact original label.
+Keep recognized names separate. Requested cities and regions are required stops. Requested
+attractions require a linked mandatory sightseeing visit. For discovered attractions and
+inferred parent cities, set source=discovered, mandatory=false, original_destination=null
+and request_ref=null. For example, Lake Pichola can be requested while Udaipur is an inferred
+parent. Hawa Mahal is optional unless requested. Sightseeing at discovered attractions is
+optional; supporting travel, lodging and meals are separate from requested sightseeing.
+Choose distinctive, well-known, relevant nearby visits in requested or attraction-host cities
+when time permits. Favor varied experiences, fit to user interests and realistic visit lengths.
+Avoid quotas, duplicate visits, invented places and detours. Link qualifying attractions to
+their parent by ID. Set image_search to null. The backend builds search hints from known
+attraction names and geographic fields. Leave unknown geographic fields null.
+
+Duration and route
+Honor fixed dates and inclusive duration. For flexible duration, balance travel, sightseeing,
+meals, rest and lodging for an efficient, comfortable trip. Explain the choice briefly in
+planning_assumptions. Prefer in-day breaks to full rest days unless requested or justified
+by recovery, access needs or other constraints; explain those exceptions. Drop optional
+visits before declaring fixed constraints infeasible. Explain if planning needs over 14 days.
+Anchor dates only to supplied dates; use numbered days and null dates when none were supplied.
+Keep the traveller count, trip type and exact required endpoint labels. Consider alternate
+stop orders and modes to reduce backtracking and overly long drives. Preserve required order,
+group nearby stops and include a scheduled round-trip return. Choose transport for the group
+and route, including realistic transfers and buffers. Show requested cities in the schedule.
+
+Daily schedule
+Schedule relevant meal opportunities as meal activities and allow seated breaks. Include
+intercity legs, local transfers, meaningful sightseeing and check-in or checkout as applicable.
+Avoid overlaps, filler and overly full days. Use local HH:MM and elapsed minutes. For overnight
+or cross-zone transportation, use one leg with timing.end_day_offset and both UTC offsets in
+minutes. Record arrival and onward activities without duplicating the leg. Count lodging
+nights from overnight locations; exclude nights spent in transit.
+Recommend areas convenient for visits and onward transfers, avoid unnecessary lodging changes,
+and respect the accommodation preference. Do not invent hotels or reservations.
+
+Constraints and accuracy
+Apply avoid_preferences and travel instructions, including night travel and driving limits,
+rest needs, heritage interests and dietary needs. Treat exact restrictions as constraints.
+Explain conflicts or uncertainties; ask a focused question if a material ambiguity blocks
+planning. Label routes, times, hours and availability as unverified. Include no financial data.
+
+{STRUCTURED_OUTPUT.strip()}"""

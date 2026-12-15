@@ -1,7 +1,8 @@
 from collections import Counter
+from collections.abc import Sequence
 from unicodedata import normalize
 
-from app.itinerary.schemas import Destination, ItineraryResult
+from app.itinerary.schemas import DestinationDetails, ItineraryResult
 
 
 def label_key(label: str) -> tuple[str, ...]:
@@ -25,7 +26,7 @@ def match_label(label: str | None, requests: dict[str, str]) -> str | None:
     return matches[0] if len(matches) == 1 else None
 
 
-def candidate_ref(item: Destination, requests: dict[str, str]) -> str | None:
+def candidate_ref(item: DestinationDetails, requests: dict[str, str]) -> str | None:
     match = match_label(item.original_destination, requests)
     if item.request_ref is None:
         return match
@@ -49,25 +50,65 @@ def reconcile_provenance(
     plan: ItineraryResult,
     labels: list[str],
 ) -> tuple[ItineraryResult, int]:
+    updates, changes = provenance_updates(plan.destinations, labels)
+    repaired = [
+        item.model_copy(update=fields) if fields else item
+        for item, fields in zip(plan.destinations, updates, strict=True)
+    ]
+    return plan.model_copy(update={"destinations": repaired}), changes
+
+
+def provenance_updates(
+    destinations: Sequence[DestinationDetails],
+    labels: list[str],
+    *,
+    before_validation: bool = False,
+) -> tuple[list[dict[str, object]], int]:
     requests = request_destinations(labels)
-    bindings = [candidate_ref(item, requests) for item in plan.destinations]
+    bindings = [candidate_ref(item, requests) for item in destinations]
+    if before_validation:
+        claimed = set(bindings)
+        bindings = [
+            fallback
+            if ref is None
+            and item.request_ref is None
+            and item.original_destination is None
+            and (fallback := match_label(item.recognized_name, requests)) not in claimed
+            else ref
+            for item, ref in zip(destinations, bindings, strict=True)
+        ]
     counts = Counter(ref for ref in bindings if ref is not None)
     explicit_counts = Counter(
-        item.request_ref for item in plan.destinations if item.request_ref is not None
+        item.request_ref for item in destinations if item.request_ref is not None
     )
-    unique = {ref for ref in requests if counts[ref] == 1 and explicit_counts[ref] <= 1}
+    disputed = {
+        item.request_ref
+        for item, binding in zip(destinations, bindings, strict=True)
+        if item.request_ref is not None and item.request_ref != binding
+    }
+    unique = {
+        ref
+        for ref in requests
+        if counts[ref] == 1 and explicit_counts[ref] <= 1 and ref not in disputed
+    }
     represented = unique == requests.keys()
+    if represented:
+        represented = all(
+            identity_matches(item, requests[ref])
+            for item, ref in zip(destinations, bindings, strict=True)
+            if ref is not None
+        )
     protected_names = {label_key(label)[0] for label in labels if label_key(label)}
     protected_names.update(
         key[0]
-        for item, ref in zip(plan.destinations, bindings, strict=True)
+        for item, ref in zip(destinations, bindings, strict=True)
         if ref is not None and item.recognized_name and (key := label_key(item.recognized_name))
     )
-    repaired: list[Destination] = []
+    repaired: list[dict[str, object]] = []
     changes = 0
-    for item, ref in zip(plan.destinations, bindings, strict=True):
+    for item, ref in zip(destinations, bindings, strict=True):
         updates: dict[str, object] = {}
-        if ref is not None and ref in unique:
+        if ref is not None and ref in unique and identity_matches(item, requests[ref]):
             updates = {
                 "request_ref": ref,
                 "source": "requested",
@@ -85,21 +126,46 @@ def reconcile_provenance(
                 if field != "request_ref"
             )
         )
-        repaired.append(item.model_copy(update=updates) if updates else item)
-    return plan.model_copy(update={"destinations": repaired}), changes
+        repaired.append(updates)
+    return repaired, changes
 
 
-def _clearly_unrequested(item: Destination, protected_names: set[str]) -> bool:
+def identity_matches(item: DestinationDetails, label: str) -> bool:
+    if item.recognized_name is None:
+        return False
+    expected, recognized = label_key(label), label_key(item.recognized_name)
+    geography = (item.city, item.region, item.country)
+    return (
+        bool(expected and recognized)
+        and recognized[0] == expected[0]
+        and not (
+            item.destination_type == "city"
+            and item.city
+            and (city := label_key(item.city))
+            and city[0] != recognized[0]
+        )
+        and all(
+            part in recognized[1:]
+            or any(place and label_key(place) == (part,) for place in geography)
+            for part in expected[1:]
+        )
+    )
+
+
+def _clearly_unrequested(item: DestinationDetails, protected_names: set[str]) -> bool:
     if (
         item.request_ref is not None
-        or item.source != "requested"
         or item.destination_type == "unknown"
         or item.uncertainty
-        or item.original_destination is None
         or item.recognized_name is None
+        or (
+            item.source == "discovered" and item.original_destination is None and not item.mandatory
+        )
     ):
         return False
     key = label_key(item.recognized_name)
     return (
-        bool(key) and key == label_key(item.original_destination) and key[0] not in protected_names
+        bool(key)
+        and key[0] not in protected_names
+        and (item.original_destination is None or key == label_key(item.original_destination))
     )

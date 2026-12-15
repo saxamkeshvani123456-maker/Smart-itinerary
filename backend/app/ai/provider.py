@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -17,6 +18,7 @@ class GenerationOptions:
     attempt_timeout_seconds: float
     overall_timeout_seconds: float
     max_retries: int
+    prepare_output: Callable[[object], object] | None = None
 
 
 @dataclass(frozen=True, slots=True)

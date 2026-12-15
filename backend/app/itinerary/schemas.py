@@ -2,7 +2,8 @@ import re
 from datetime import date
 from typing import Annotated, Literal, Self
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Field, model_validator
+from pydantic_core import PydanticCustomError
 
 from app.travel.schemas import Accommodation, TripType
 
@@ -17,18 +18,30 @@ PositiveInt = Annotated[int, Field(ge=1)]
 
 def _local_time(value: str) -> str:
     if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", value):
-        raise ValueError("Use local time in HH:MM format.")
+        raise PydanticCustomError("itinerary_local_time", "Use local time in HH:MM format.")
     return value
 
 
-def _search_text(value: str) -> str:
-    if not value.strip() or re.search(r"://|\bwww\.|\bdata:|^\s*//", value, re.IGNORECASE):
-        raise ValueError("Use geographic search terms without a URL.")
+def validate_search_text(value: str) -> str:
+    if not value.strip() or re.search(
+        r"://|\bwww\.|\b(?:https?|ftp|file|data):|(?:^|\s)//",
+        value,
+        re.IGNORECASE,
+    ):
+        raise PydanticCustomError(
+            "itinerary_image_hint", "Use geographic search terms without a URL."
+        )
+    return value
+
+
+def _request_ref(value: object) -> object:
+    if isinstance(value, str) and re.fullmatch(r"req-[1-9][0-9]*", value.strip()):
+        return value.strip()
     return value
 
 
 LocalTime = Annotated[str, AfterValidator(_local_time)]
-SearchText = Annotated[str, AfterValidator(_search_text)]
+SearchText = Annotated[str, AfterValidator(validate_search_text)]
 
 
 class ItineraryModel(BaseModel):
@@ -58,7 +71,7 @@ class ImageSearchHint(ItineraryModel):
     ]
 
 
-class Destination(ItineraryModel):
+class DestinationDetails(ItineraryModel):
     destination_id: str
     original_destination: Annotated[
         str | None, Field(description="Original input label, or null for a discovered destination.")
@@ -72,10 +85,15 @@ class Destination(ItineraryModel):
     mandatory: bool
     associated_attraction_ids: list[str]
     uncertainty: str | None
-    image_search: ImageSearchHint | None
     request_ref: Annotated[
-        str | None, Field(description="Server-issued reference for a requested destination.")
+        str | None,
+        BeforeValidator(_request_ref),
+        Field(description="Server-issued reference for a requested destination."),
     ] = None
+
+
+class Destination(DestinationDetails):
+    image_search: ImageSearchHint | None
 
     @model_validator(mode="after")
     def check_source(self) -> Self:
@@ -84,11 +102,22 @@ class Destination(ItineraryModel):
             return self
         if self.source == "requested":
             if not self.original_destination or not self.original_destination.strip():
-                raise ValueError("A requested destination requires its original label.")
+                raise PydanticCustomError(
+                    "itinerary_destination_source",
+                    "A requested destination requires its original label.",
+                    {"path": ["original_destination"]},
+                )
             if not self.mandatory:
-                raise ValueError("Requested destinations are mandatory.")
+                raise PydanticCustomError(
+                    "itinerary_destination_source",
+                    "Requested destinations are mandatory.",
+                    {"path": ["mandatory"]},
+                )
         elif self.original_destination is not None or self.mandatory:
-            raise ValueError("A discovered attraction must be optional and have no original label.")
+            raise PydanticCustomError(
+                "itinerary_destination_source",
+                "A discovered attraction must be optional and have no original label.",
+            )
         return self
 
 
@@ -166,14 +195,30 @@ class ItineraryResult(ItineraryModel):
     def require_status_specific_fields(self) -> Self:
         if self.planning_status == "draft":
             if self.trip_overview is None or not self.days:
-                raise ValueError("A draft requires a trip overview and at least one day.")
+                raise PydanticCustomError(
+                    "itinerary_status_shape",
+                    "A draft requires a trip overview and at least one day.",
+                    {"path": ["trip_overview" if self.trip_overview is None else "days"]},
+                )
         elif self.trip_overview is not None or self.days:
-            raise ValueError("A blocked result cannot contain an overview or days.")
+            raise PydanticCustomError(
+                "itinerary_status_shape",
+                "A blocked result cannot contain an overview or days.",
+                {"path": ["trip_overview" if self.trip_overview is not None else "days"]},
+            )
 
         if bool(self.clarification_questions) != (self.planning_status == "clarification_required"):
-            raise ValueError("Clarification questions are required only for clarification results.")
+            raise PydanticCustomError(
+                "itinerary_status_shape",
+                "Clarification questions are required only for clarification results.",
+                {"path": ["clarification_questions"]},
+            )
         if bool(self.infeasibility_reasons) != (self.planning_status == "infeasible"):
-            raise ValueError("Infeasibility reasons are required only for infeasible results.")
+            raise PydanticCustomError(
+                "itinerary_status_shape",
+                "Infeasibility reasons are required only for infeasible results.",
+                {"path": ["infeasibility_reasons"]},
+            )
         return self
 
     @model_validator(mode="after")
@@ -182,24 +227,45 @@ class ItineraryResult(ItineraryModel):
         if len(destinations) != len(self.destinations) or any(
             not key.strip() for key in destinations
         ):
-            raise ValueError("Destination IDs must be unique and non-empty.")
+            raise PydanticCustomError(
+                "itinerary_destination_id",
+                "Destination IDs must be unique and non-empty.",
+                {"path": ["destinations"]},
+            )
         attraction_ids = {
             key for key, item in destinations.items() if item.destination_type == "attraction"
         }
-        for item in self.destinations:
+        for index, item in enumerate(self.destinations):
             if item.image_search is not None and item.destination_type != "attraction":
-                raise ValueError("Only an attraction can include image search information.")
+                raise PydanticCustomError(
+                    "itinerary_image_hint",
+                    "Only an attraction can include image search information.",
+                    {"path": ["destinations", index, "image_search"]},
+                )
             if any(
                 key not in attraction_ids or key == item.destination_id
                 for key in item.associated_attraction_ids
             ):
-                raise ValueError("Associated attraction IDs must refer to other attractions.")
+                raise PydanticCustomError(
+                    "itinerary_destination_reference",
+                    "Associated attraction IDs must refer to other attractions.",
+                    {"path": ["destinations", index, "associated_attraction_ids"]},
+                )
         for position, day in enumerate(self.days, start=1):
             if day.day_number != position:
-                raise ValueError("Days must be consecutive starting at one.")
-            if any(
-                activity.destination_id is not None and activity.destination_id not in destinations
-                for activity in day.activities
-            ):
-                raise ValueError("Activity destination IDs must refer to listed destinations.")
+                raise PydanticCustomError(
+                    "itinerary_day_sequence",
+                    "Days must be consecutive starting at one.",
+                    {"path": ["days", position - 1, "day_number"]},
+                )
+            for index, activity in enumerate(day.activities):
+                if (
+                    activity.destination_id is not None
+                    and activity.destination_id not in destinations
+                ):
+                    raise PydanticCustomError(
+                        "itinerary_destination_reference",
+                        "Activity destination IDs must refer to listed destinations.",
+                        {"path": ["days", position - 1, "activities", index, "destination_id"]},
+                    )
         return self

@@ -5,6 +5,7 @@ from enum import Enum
 
 from google.genai.errors import APIError
 
+from app.ai.output_diagnostics import OutputDiagnostics
 from app.ai.provider import TokenUsage
 
 
@@ -30,11 +31,13 @@ class AIProviderError(Exception):
         retryable: bool = False,
         upstream_status: int | None = None,
         retry_after: float | None = None,
+        diagnostics: OutputDiagnostics | None = None,
     ) -> None:
         self.code, self.http_status, message = failure.value
         self.retryable = retryable
         self.upstream_status = upstream_status
         self.retry_after = retry_after
+        self.diagnostics = diagnostics
         self.attempts = 0
         self.model: str | None = None
         self.usage: TokenUsage | None = None

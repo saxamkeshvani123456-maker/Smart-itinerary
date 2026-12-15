@@ -7,6 +7,7 @@ from uuid import uuid4
 from pydantic import BaseModel
 
 from app.ai.gemini import GeminiProvider
+from app.ai.parsing import validate_output_json
 from app.ai.provider import AIProvider, GenerationOptions, GenerationResult
 from app.core.config import Settings
 from app.core.observability import current_request_id
@@ -33,7 +34,9 @@ class FixtureProvider:
     ) -> GenerationResult[T]:
         started = perf_counter()
         text = fixture_itinerary(self.case).model_dump_json()
-        result = response_schema.model_validate_json(text, strict=True)
+        result = validate_output_json(
+            text, response_schema, options.prepare_output if options else None
+        )
         return GenerationResult(
             result,
             "offline-fixture",
@@ -46,11 +49,31 @@ class FixtureProvider:
 def _measures(validation: ItineraryValidationReport | None) -> dict[str, object]:
     if validation is None:
         return {}
+    codes = {issue.code for issue in validation.errors}
+    has_schedule = validation.metrics.schedule_conflicts is not None
     return {
         **validation.metrics.model_dump(),
         "request_constraints": validation.request_constraints,
         "provenance_repairs": validation.provenance_repairs,
+        "image_hint_repairs": validation.image_hint_repairs,
         "internal_consistency": validation.internal_consistency,
+        "quality": validation.quality.model_dump() if validation.quality else None,
+        "route_continuity": not bool(
+            codes
+            & {
+                "route_anchor",
+                "route_endpoint",
+                "route_discontinuity",
+                "return_leg_missing",
+            }
+        )
+        if has_schedule
+        else None,
+        "accommodation_consistency": not any(
+            code.startswith(("overnight_", "accommodation_", "lodging_")) for code in codes
+        )
+        if has_schedule
+        else None,
         "issues": [issue.model_dump(exclude_none=True) for issue in validation.issues],
     }
 
@@ -97,10 +120,17 @@ async def evaluate_case(
         "truncated": outcome == "ai_truncated_output",
         "elapsed_ms": round((perf_counter() - started) * 1000, 2),
         "generation": generation.model_dump(mode="json") if generation else None,
+        "structured_output_failures": [
+            failure.model_dump(exclude_none=True)
+            for failure in generation.structured_output_failures
+        ]
+        if generation
+        else [],
         "correction_count": generation.correction_count if generation else 0,
         "metrics": _measures(report),
         "fixture_mandatory_attractions": sum(place.kind == "attraction" for place in case.places),
         "factual_accuracy": "unverified",
+        "attraction_relevance": "requires_review",
         "route_feasibility": "unverified",
     }
 
@@ -141,7 +171,9 @@ def main() -> None:
     parser.add_argument("--live", action="store_true", help="Make one authorized live evaluation.")
     args = parser.parse_args()
     if args.live and args.case not in {case.name for case in CASES if case.live}:
-        parser.error("--live requires one of: single-city, mixed-destinations, fixed-dates")
+        parser.error(
+            "--live requires one of: " + ", ".join(case.name for case in CASES if case.live)
+        )
     raise SystemExit(asyncio.run(_run(args)))
 
 

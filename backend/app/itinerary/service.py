@@ -5,14 +5,17 @@ from dataclasses import asdict
 from pydantic import BaseModel
 
 from app.ai.errors import AIProviderError
+from app.ai.output_diagnostics import OutputDiagnostics
 from app.ai.provider import AIProvider, GenerationOptions, TokenUsage
 from app.itinerary.generation_profile import MAX_ITINERARY_DAYS, recommend_generation_profile
+from app.itinerary.metadata import MetadataPreparation
 from app.itinerary.prompts import (
     GENERATION_PROMPT_VERSION,
     ItineraryPrompt,
     build_generation_prompt,
 )
 from app.itinerary.provenance import reconcile_provenance
+from app.itinerary.quality import normalize_optional_sightseeing, review_quality
 from app.itinerary.report import DATA_LIMITATIONS, ItineraryValidationReport
 from app.itinerary.schemas import ItineraryResult
 from app.itinerary.validation import validate_itinerary
@@ -28,6 +31,7 @@ class GenerationMetadata(BaseModel):
     correction_count: int
     token_usage: TokenUsage | None
     token_usage_complete: bool
+    structured_output_failures: tuple[OutputDiagnostics, ...] = ()
 
 
 class GeneratedItinerary(BaseModel):
@@ -67,7 +71,6 @@ def _correction_prompt(
         "requirements": requirements,
         "previous_draft": draft.model_dump(
             mode="json",
-            exclude_none=True,
             exclude={"trip_summary", "planning_assumptions"},
         ),
         "issues": [issue.model_dump(exclude_none=True) for issue in validation.errors[:24]],
@@ -95,6 +98,25 @@ def _combine_usage(values: list[TokenUsage]) -> TokenUsage | None:
     return TokenUsage(observed("input_tokens"), observed("output_tokens"), observed("total_tokens"))
 
 
+def _schema_correction_prompt(
+    base: ItineraryPrompt,
+    diagnostics: OutputDiagnostics,
+) -> ItineraryPrompt:
+    data = json.loads(base.user_input)
+    data["schema_issues"] = [issue.model_dump() for issue in diagnostics.issues]
+    return ItineraryPrompt(
+        version=base.version,
+        system_instruction=base.system_instruction
+        + (
+            "\n\nStructured output correction\n"
+            "Regenerate the complete result from the original travel data. Address the schema "
+            "issues in schema_issues. Keep every fixed requirement and validate nested fields "
+            "against the schema. Return the whole JSON object."
+        ),
+        user_input=json.dumps(data, ensure_ascii=False, separators=(",", ":")),
+    )
+
+
 class ItineraryGenerationService:
     def __init__(self, provider: AIProvider) -> None:
         self._provider = provider
@@ -119,9 +141,11 @@ class ItineraryGenerationService:
         max_attempts = 2 + profile.max_retries
         attempt_count = correction_count = 0
         usage: list[TokenUsage] = []
+        output_failures: list[OutputDiagnostics] = []
         model: str | None = None
         last_report: ItineraryValidationReport | None = None
         request_pending = False
+        prepared_provenance = prepared_images = 0
 
         def metadata() -> GenerationMetadata:
             return GenerationMetadata(
@@ -137,14 +161,16 @@ class ItineraryGenerationService:
                 and all(
                     all(count is not None for count in asdict(item).values()) for item in usage
                 ),
+                structured_output_failures=tuple(output_failures),
             )
 
         async def submit(current: ItineraryPrompt, retries: int) -> ItineraryResult:
-            nonlocal attempt_count, model, request_pending
+            nonlocal attempt_count, model, request_pending, prepared_provenance, prepared_images
             remaining = deadline - loop.time()
             if remaining <= 0:
                 raise TimeoutError
             request_pending = True
+            prepare = MetadataPreparation(requirements.destinations)
             try:
                 result = await self._provider.generate_structured(
                     system_instruction=current.system_instruction,
@@ -155,9 +181,12 @@ class ItineraryGenerationService:
                         min(remaining, profile.attempt_timeout_seconds),
                         remaining,
                         retries,
+                        prepare_output=prepare,
                     ),
                 )
             except AIProviderError as exc:
+                if exc.diagnostics is not None:
+                    output_failures.append(exc.diagnostics)
                 attempt_count += exc.attempts
                 model = exc.model or model
                 if exc.usage is not None:
@@ -169,33 +198,52 @@ class ItineraryGenerationService:
             if result.usage is not None:
                 usage.append(result.usage)
             request_pending = False
+            prepared_provenance += prepare.provenance_repairs
+            prepared_images += prepare.image_hint_repairs
             return result.output
+
+        async def correct(current: ItineraryPrompt) -> ItineraryResult:
+            nonlocal correction_count
+            if loop.time() >= deadline:
+                raise TimeoutError
+            correction_count = 1
+            return await submit(current, max_attempts - attempt_count - 1)
 
         try:
             async with asyncio.timeout_at(deadline):
-                draft = await submit(prompt, profile.max_retries)
+                try:
+                    draft = await submit(prompt, profile.max_retries)
+                except AIProviderError as exc:
+                    if (
+                        exc.code != "ai_invalid_output"
+                        or exc.diagnostics is None
+                        or not exc.diagnostics.can_correct
+                        or attempt_count >= max_attempts
+                    ):
+                        raise
+                    draft = await correct(_schema_correction_prompt(prompt, exc.diagnostics))
                 draft, repairs = reconcile_provenance(draft, requirements.destinations)
+                draft, optional_fixes = normalize_optional_sightseeing(draft, requirements)
                 last_report = validate_itinerary(draft, requirements)
-                last_report.provenance_repairs = repairs
+                last_report.provenance_repairs = repairs + prepared_provenance
+                last_report.image_hint_repairs = prepared_images
                 if (
                     draft.planning_status == "draft"
+                    and correction_count == 0
                     and last_report.errors
                     and all(issue.auto_correctable for issue in last_report.errors)
                     and attempt_count < max_attempts
                 ):
-                    correction = _correction_prompt(prompt, draft, last_report)
-                    if loop.time() >= deadline:
-                        raise TimeoutError
-                    correction_count = 1
-                    draft = await submit(
-                        correction,
-                        max_attempts - attempt_count - 1,
-                    )
+                    draft = await correct(_correction_prompt(prompt, draft, last_report))
                     draft, additional_repairs = reconcile_provenance(
                         draft, requirements.destinations
                     )
+                    draft, optional_fixes = normalize_optional_sightseeing(draft, requirements)
                     last_report = validate_itinerary(draft, requirements)
-                    last_report.provenance_repairs = repairs + additional_repairs
+                    last_report.provenance_repairs = (
+                        repairs + additional_repairs + prepared_provenance
+                    )
+                    last_report.image_hint_repairs = prepared_images
                 if last_report.errors:
                     if any(
                         issue.code == "duration_unsupported" and not issue.auto_correctable
@@ -216,6 +264,8 @@ class ItineraryGenerationService:
                         generation=metadata(),
                         validation=last_report,
                     )
+                if draft.planning_status == "draft":
+                    last_report.quality = review_quality(draft, requirements, optional_fixes)
                 if loop.time() >= deadline:
                     raise TimeoutError
                 return GeneratedItinerary(

@@ -3,20 +3,30 @@ import json
 import logging
 from collections import deque
 from datetime import date
+from typing import Any
 
 import httpx
 import pytest
+from google.genai.types import GenerateContentResponse
 from pydantic import BaseModel
 
 from app.ai.errors import AIProviderError, Failure
 from app.ai.gemini import GeminiProvider
+from app.ai.parsing import parse_output
 from app.ai.provider import GenerationOptions, GenerationResult, TokenUsage
 from app.core.config import Settings
 from app.itinerary.evaluate import FixtureProvider, evaluate_case
 from app.itinerary.evaluation_cases import CASES, EvaluationCase, fixture_itinerary
 from app.itinerary.generation_profile import ItineraryGenerationProfile
 from app.itinerary.provenance import reconcile_provenance
-from app.itinerary.schemas import AccommodationPlan, ActivityTiming, Destination, ItineraryResult
+from app.itinerary.quality import review_quality
+from app.itinerary.schemas import (
+    AccommodationPlan,
+    Activity,
+    ActivityTiming,
+    Destination,
+    ItineraryResult,
+)
 from app.itinerary.service import ItineraryGenerationError, ItineraryGenerationService
 from app.itinerary.validation import validate_itinerary
 from app.main import create_app
@@ -96,7 +106,7 @@ async def test_api_correction_revalidates_and_uses_remaining_attempt_budget() ->
     assert response.status_code == 200, response.text
     data = response.json()
     assert data["request_id"] == response.headers["X-Request-ID"]
-    assert data["generation"]["prompt_version"] == "itinerary-v1.2.0"
+    assert data["generation"]["prompt_version"] == "itinerary-v1.5.0"
     assert data["generation"]["provider_attempt_count"] == 3
     assert data["generation"]["correction_count"] == 1
     assert data["generation"]["token_usage"]["total_tokens"] == 60
@@ -611,3 +621,458 @@ async def test_provenance_is_reconciled_again_after_correction() -> None:
     assert response.status_code == 200, response.text
     assert response.json()["generation"]["correction_count"] == 1
     assert response.json()["validation"]["provenance_repairs"] == 1
+
+
+async def test_reported_nine_day_quality_pattern_warns_without_regeneration() -> None:
+    case = CASE_BY_NAME["mixed-quality-baseline"]
+    plan = fixture_itinerary(case)
+    provider = ScriptedProvider((plan, 1))
+    response = await _post(case, provider)
+    assert response.status_code == 200, response.text
+    data = response.json()
+    review = data["validation"]["quality"]
+    assert review["duration_days"] == 9
+    assert review["distinct_sightseeing_attractions"] == 4
+    assert review["scheduled_discoveries"] == 3
+    assert review["longest_identified_drive_minutes"] == 600
+    assert review["normalized_optional_sightseeing"] == 3
+    assert [
+        w["day_number"] for w in review["warnings"] if w["code"] == "rest_day_without_reason"
+    ] == [6, 7]
+    assert {w["code"] for w in review["warnings"]} >= {
+        "long_drive",
+        "local_transfer_implicit",
+        "rest_opportunity_missing",
+        "meal_opportunity_missing",
+    }
+    visits = [
+        a
+        for day in data["itinerary"]["days"]
+        for a in day["activities"]
+        if a["activity_type"] == "sightseeing"
+    ]
+    assert [a["destination_id"] for a in visits if a["mandatory"]] == ["dest-2"]
+    assert data["generation"]["correction_count"] == 0 and len(provider.calls) == 1
+
+
+def test_requested_or_justified_rest_days_are_not_flagged() -> None:
+    case = CASE_BY_NAME["mixed-quality-baseline"]
+    plan = fixture_itinerary(case)
+    plan.days[5].warnings = ["Allow recovery after strenuous travel."]
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    review = review_quality(plan, requirements, 0)
+    assert [w.day_number for w in review.warnings if w.code == "rest_day_without_reason"] == [7]
+    requirements.special_instructions = "Include two complete rest days."
+    review = review_quality(plan, requirements, 0)
+    assert not any(w.code == "rest_day_without_reason" for w in review.warnings)
+
+
+def test_explicit_meals_breaks_and_transfers_have_visible_quality_signals() -> None:
+    case = CASE_BY_NAME["mandatory-attraction"]
+    plan = fixture_itinerary(case)
+    day = plan.days[0]
+    day.activities[0].description = "Includes a local transfer by shuttle."
+    day.activities.extend(
+        [
+            Activity(
+                activity_id="meal",
+                activity_type="meal",
+                name="Lunch",
+                description="Allow lunch.",
+                location="Jaipur",
+                estimated_start_time="12:30",
+                estimated_end_time="13:15",
+                estimated_duration_minutes=45,
+                mandatory=False,
+                destination_id=None,
+                assumptions=[],
+            ),
+            Activity(
+                activity_id="rest",
+                activity_type="rest",
+                name="Break",
+                description="Seated break.",
+                location="Jaipur",
+                estimated_start_time="13:30",
+                estimated_end_time="14:00",
+                estimated_duration_minutes=30,
+                mandatory=False,
+                destination_id=None,
+                assumptions=[],
+            ),
+        ]
+    )
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    review = review_quality(plan, requirements, 0)
+    assert (review.meal_opportunities, review.rest_opportunities, review.local_transport_days) == (
+        1,
+        2,
+        1,
+    )
+    assert not any(w.code == "local_transfer_implicit" for w in review.warnings)
+    assert review.distinct_sightseeing_attractions == 1
+
+
+async def test_quality_flags_do_not_override_night_travel_constraints() -> None:
+    case = CASE_BY_NAME["mixed-quality-baseline"]
+    plan = fixture_itinerary(case)
+    leg = plan.days[0].activities[0]
+    leg.estimated_start_time = "05:30"
+    leg.estimated_end_time = "15:30"
+    provider = ScriptedProvider((plan, 1), (plan, 1))
+    response = await _post(case, provider)
+    assert response.status_code == 502
+    assert "night_travel" in {i["code"] for i in response.json()["validation"]["issues"]}
+
+
+def _structured_fixture() -> dict[str, Any]:
+    return dict(json.loads(fixture_itinerary(CASE_BY_NAME["single-city"]).model_dump_json()))
+
+
+def _candidate(text: str) -> dict[str, Any]:
+    return {
+        "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": text}]}}],
+        "usageMetadata": {
+            "promptTokenCount": 10,
+            "candidatesTokenCount": 20,
+            "totalTokenCount": 30,
+        },
+    }
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "error_type"),
+    [
+        ("accommodation", "private-nested-value", "model_type"),
+        ("day_type", "private-enum-value", "literal_error"),
+        ("day_number", "1", "int_type"),
+    ],
+)
+def test_output_diagnostics_identify_nested_schema_failures(
+    field: str,
+    value: object,
+    error_type: str,
+) -> None:
+    data = _structured_fixture()
+    data["days"][0][field] = value
+    response = GenerateContentResponse.model_validate(_candidate(json.dumps(data)))
+    with pytest.raises(AIProviderError) as raised:
+        parse_output(response, ItineraryResult)
+    diagnostics = raised.value.diagnostics
+    assert diagnostics is not None and diagnostics.category == "schema_validation"
+    assert [(issue.path, issue.error_type) for issue in diagnostics.issues] == [
+        (["days", 0, field], error_type),
+    ]
+    assert "private-" not in diagnostics.model_dump_json()
+
+
+def test_output_diagnostics_redact_unknown_keys_and_locate_malformed_json() -> None:
+    data = _structured_fixture()
+    data["days"][0]["private-echoed-key"] = "private-value"
+    response = GenerateContentResponse.model_validate(_candidate(json.dumps(data)))
+    with pytest.raises(AIProviderError) as raised:
+        parse_output(response, ItineraryResult)
+    diagnostics = raised.value.diagnostics
+    assert diagnostics is not None and not diagnostics.can_correct
+    assert diagnostics.issues[0].path == ["days", 0]
+    assert diagnostics.issues[0].error_type == "extra_forbidden"
+    assert "private-" not in diagnostics.model_dump_json()
+
+    response = GenerateContentResponse.model_validate(_candidate('{\n "private-echoed-key": }'))
+    with pytest.raises(AIProviderError) as malformed:
+        parse_output(response, ItineraryResult)
+    diagnostics = malformed.value.diagnostics
+    assert diagnostics is not None and diagnostics.category == "json_syntax"
+    assert diagnostics.line == 2 and diagnostics.column is not None
+    assert not diagnostics.can_correct
+    assert "private-" not in diagnostics.model_dump_json()
+
+
+def test_normalization_only_unwraps_json_and_trims_server_reference() -> None:
+    data = _structured_fixture()
+    data["destinations"][0]["request_ref"] = "  req-1  "
+    data["trip_title"] = "  Preserve this text  "
+    fence = chr(96) * 3
+    fenced = f"{fence}json\n{json.dumps(data)}\n{fence}"
+    result = parse_output(
+        GenerateContentResponse.model_validate(_candidate(fenced)), ItineraryResult
+    )
+    assert result.destinations[0].request_ref == "req-1"
+    assert result.trip_title == "  Preserve this text  "
+    with pytest.raises(AIProviderError):
+        parse_output(
+            GenerateContentResponse.model_validate(_candidate(fenced + " trailing prose")),
+            ItineraryResult,
+        )
+
+
+def test_model_level_reference_error_reports_the_specific_activity_field() -> None:
+    data = _structured_fixture()
+    data["days"][0]["activities"][0]["destination_id"] = "private-unlisted-reference"
+    response = GenerateContentResponse.model_validate(_candidate(json.dumps(data)))
+    with pytest.raises(AIProviderError) as raised:
+        parse_output(response, ItineraryResult)
+    diagnostics = raised.value.diagnostics
+    assert diagnostics is not None and diagnostics.can_correct
+    assert diagnostics.issues[0].path == ["days", 0, "activities", 0, "destination_id"]
+    assert diagnostics.issues[0].error_type == "itinerary_destination_reference"
+    assert "private-unlisted-reference" not in diagnostics.model_dump_json()
+
+
+def _sdk_script(
+    monkeypatch: pytest.MonkeyPatch,
+    *replies: tuple[int, dict[str, Any]],
+) -> tuple[GeminiProvider, list[dict[str, Any]]]:
+    monkeypatch.setenv("GEMINI_API_KEY", "private-fixture-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    monkeypatch.setattr("app.ai.gemini.uniform", lambda *_: 0)
+    remaining = deque(replies)
+    calls: list[dict[str, Any]] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content))
+        if not remaining:
+            pytest.fail("Unexpected additional provider attempt")
+        status, body = remaining.popleft()
+        return httpx.Response(status, json=body)
+
+    provider = GeminiProvider(Settings(_env_file=None))
+    provider._http = httpx.AsyncClient(transport=httpx.MockTransport(respond))
+    return provider, calls
+
+
+async def test_schema_correction_uses_the_remaining_shared_attempts(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    original = _structured_fixture()
+    bad = _structured_fixture()
+    del bad["days"][0]["accommodation"]
+    bad["trip_title"] = "private-model-output"
+    provider, calls = _sdk_script(
+        monkeypatch,
+        (503, {"error": {"message": "temporary"}}),
+        (200, _candidate(json.dumps(bad))),
+        (200, _candidate(json.dumps(original))),
+    )
+    caplog.set_level(logging.INFO, logger="smart_itinerary")
+    try:
+        response = await _post(CASE_BY_NAME["single-city"], provider)
+    finally:
+        await provider.aclose()
+    assert response.status_code == 200, response.text
+    generation = response.json()["generation"]
+    assert generation["provider_attempt_count"] == len(calls) == 3
+    assert generation["correction_count"] == 1
+    assert generation["token_usage"]["total_tokens"] == 60
+    diagnostics = generation["structured_output_failures"][0]
+    assert diagnostics["issues"][0]["path"] == ["days", 0, "accommodation"]
+    assert diagnostics["issues"][0]["error_type"] == "missing"
+    correction = calls[2]["contents"][0]["parts"][0]["text"]
+    assert json.loads(correction)["schema_issues"] == diagnostics["issues"]
+    assert "private-model-output" not in correction + response.text + caplog.text
+    assert "private-fixture-key" not in response.text + caplog.text
+    assert response.json()["validation"]["quality"] is not None
+
+
+@pytest.mark.parametrize("first_is_schema", [True, False])
+async def test_schema_and_itinerary_corrections_share_one_slot(
+    monkeypatch: pytest.MonkeyPatch,
+    first_is_schema: bool,
+) -> None:
+    missing = _structured_fixture()
+    del missing["trip_title"]
+    wrong_count = _structured_fixture()
+    wrong_count["trip_overview"]["traveller_count"] += 1
+    drafts = (missing, wrong_count) if first_is_schema else (wrong_count, missing)
+    provider, calls = _sdk_script(
+        monkeypatch,
+        *((200, _candidate(json.dumps(draft))) for draft in drafts),
+    )
+    try:
+        response = await _post(CASE_BY_NAME["single-city"], provider)
+    finally:
+        await provider.aclose()
+    assert response.status_code == 502 and len(calls) == 2
+    body = response.json()
+    expected = "itinerary_validation_failed" if first_is_schema else "ai_invalid_output"
+    assert body["error"]["code"] == expected
+    assert body["generation"]["correction_count"] == 1
+    assert body["generation"]["structured_output_failures"][0]["issues"][0]["path"] == [
+        "trip_title"
+    ]
+
+
+async def test_failed_schema_correction_reports_both_diagnostics_in_evaluation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bad = _structured_fixture()
+    del bad["trip_title"]
+    provider, calls = _sdk_script(
+        monkeypatch,
+        (200, _candidate(json.dumps(bad))),
+        (200, _candidate('{"partial":')),
+    )
+    try:
+        report = await evaluate_case(CASE_BY_NAME["single-city"], provider, live=False)
+    finally:
+        await provider.aclose()
+    assert len(calls) == 2 and report["outcome"] == "ai_invalid_output"
+    assert report["schema_valid"] is False and report["correction_count"] == 1
+    diagnostics = report["structured_output_failures"]
+    assert isinstance(diagnostics, list)
+    assert [item["category"] for item in diagnostics] == ["schema_validation", "json_syntax"]
+
+
+def _mixed_metadata_fixture() -> dict[str, Any]:
+    return dict(
+        json.loads(fixture_itinerary(CASE_BY_NAME["mixed-quality-baseline"]).model_dump_json())
+    )
+
+
+def _city_image() -> dict[str, str]:
+    return {
+        "attraction_name": "Jaipur",
+        "city": "Jaipur",
+        "region": "Rajasthan",
+        "country": "India",
+        "query": "Jaipur Rajasthan India",
+    }
+
+
+@pytest.mark.parametrize("error_type", ["itinerary_destination_source", "itinerary_image_hint"])
+def test_strict_parser_reproduces_previous_metadata_failures(error_type: str) -> None:
+    payload = _mixed_metadata_fixture()
+    city = payload["destinations"][0]
+    if error_type == "itinerary_destination_source":
+        city["source"] = "discovered"
+    else:
+        city["image_search"] = _city_image()
+    response = GenerateContentResponse.model_validate(_candidate(json.dumps(payload)))
+    with pytest.raises(AIProviderError) as raised:
+        parse_output(response, ItineraryResult)
+    diagnostics = raised.value.diagnostics
+    assert diagnostics is not None
+    assert diagnostics.issues[0].error_type == error_type
+    assert diagnostics.issues[0].path[:2] == ["destinations", 0]
+
+
+async def test_gemini_repairs_both_metadata_failures_and_builds_canonical_hints(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    payload = _mixed_metadata_fixture()
+    city, lake = payload["destinations"][:2]
+    city.update(source="discovered", image_search=_city_image())
+    lake["image_search"] = {"query": "https://invalid.example/image.png"}
+    provider, calls = _sdk_script(monkeypatch, (200, _candidate(json.dumps(payload))))
+    try:
+        response = await _post(CASE_BY_NAME["mixed-quality-baseline"], provider)
+    finally:
+        await provider.aclose()
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert len(calls) == result["generation"]["provider_attempt_count"] == 1
+    assert result["generation"]["correction_count"] == 0
+    assert result["generation"]["structured_output_failures"] == []
+    assert result["validation"]["provenance_repairs"] == 1
+    assert result["validation"]["image_hint_repairs"] >= 2
+    assert result["validation"]["metrics"]["scheduled_mandatory_attractions"] == 1
+    assert result["validation"]["quality"]["normalized_optional_sightseeing"] == 3
+    city, lake = result["itinerary"]["destinations"][:2]
+    assert (
+        city["request_ref"],
+        city["original_destination"],
+        city["source"],
+        city["image_search"],
+    ) == (
+        "req-1",
+        "Jaipur",
+        "requested",
+        None,
+    )
+    assert (
+        lake["mandatory"]
+        and lake["image_search"]["query"] == "Lake Pichola Udaipur Rajasthan India"
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "expected_code"),
+    [
+        ("contradictory_reference", "invalid_requested_reference"),
+        ("different_identity", "destination_label_unresolved"),
+        ("disputed_city_identity", "destination_label_unresolved"),
+        ("optional_requested_visit", "mandatory_visit_missing"),
+    ],
+)
+async def test_metadata_repair_never_accepts_genuine_itinerary_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    change: str,
+    expected_code: str,
+) -> None:
+    payload = _mixed_metadata_fixture()
+    city = payload["destinations"][0]
+    if change == "contradictory_reference":
+        city["request_ref"] = "req-2"
+    elif change == "different_identity":
+        city["recognized_name"] = "New Delhi"
+    elif change == "disputed_city_identity":
+        city["city"] = "New Delhi"
+    else:
+        lake = payload["destinations"][1]
+        lake.update(source="discovered", mandatory=False)
+        for day in payload["days"]:
+            for activity in day["activities"]:
+                if activity["destination_id"] == lake["destination_id"]:
+                    activity["mandatory"] = False
+    answer = (200, _candidate(json.dumps(payload)))
+    provider, calls = _sdk_script(monkeypatch, answer, answer)
+    try:
+        response = await _post(CASE_BY_NAME["mixed-quality-baseline"], provider)
+    finally:
+        await provider.aclose()
+    assert response.status_code == 502 and len(calls) == 2
+    result = response.json()
+    assert result["error"]["code"] == "itinerary_validation_failed"
+    assert expected_code in {issue["code"] for issue in result["validation"]["issues"]}
+
+
+def test_preparation_keeps_ambiguous_matches_and_unknown_metadata_fields_visible() -> None:
+    from app.itinerary.metadata import MetadataPreparation
+
+    payload = _mixed_metadata_fixture()
+    city = payload["destinations"][0]
+    city.update(source="discovered", original_destination="JAIPUR", image_search=_city_image())
+    prepare = MetadataPreparation(["Jaipur", "jaipur", "Lake Pichola", "Jodhpur"])
+    response = GenerateContentResponse.model_validate(_candidate(json.dumps(payload)))
+    with pytest.raises(AIProviderError) as raised:
+        parse_output(response, ItineraryResult, prepare)
+    assert raised.value.diagnostics is not None
+    assert raised.value.diagnostics.issues[0].error_type == "itinerary_destination_source"
+
+    payload = _mixed_metadata_fixture()
+    payload["destinations"][1]["image_search"]["private-provider-key"] = "private-value"
+    prepare = MetadataPreparation(["Jaipur", "Lake Pichola", "Jodhpur"])
+    response = GenerateContentResponse.model_validate(_candidate(json.dumps(payload)))
+    with pytest.raises(AIProviderError) as raised:
+        parse_output(response, ItineraryResult, prepare)
+    diagnostics = raised.value.diagnostics
+    assert diagnostics is not None and diagnostics.issues[0].error_type == "extra_forbidden"
+    assert "private-" not in diagnostics.model_dump_json()
+
+
+def test_canonical_hint_does_not_invent_missing_geography_or_use_url_fields() -> None:
+    from app.itinerary.metadata import MetadataPreparation
+
+    for change in ({"country": None}, {"city": "https://invalid.example/"}, {"region": None}):
+        payload = _mixed_metadata_fixture()
+        payload["destinations"][1].update(change)
+        response = GenerateContentResponse.model_validate(_candidate(json.dumps(payload)))
+        prepare = MetadataPreparation(["Jaipur", "Lake Pichola", "Jodhpur"])
+        result = parse_output(response, ItineraryResult, prepare)
+        hint = result.destinations[1].image_search
+        if "region" in change:
+            assert hint is not None and hint.region is None
+            assert hint.query == "Lake Pichola Udaipur India"
+        else:
+            assert hint is None

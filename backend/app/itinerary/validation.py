@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from unicodedata import normalize
 
 from app.itinerary.generation_profile import MAX_ITINERARY_DAYS
-from app.itinerary.provenance import candidate_ref, request_destinations
+from app.itinerary.provenance import candidate_ref, identity_matches, request_destinations
 from app.itinerary.provenance import label_key as _key
 from app.itinerary.report import (
     IssueArea,
@@ -370,18 +370,7 @@ def _check_destinations(
                 destination_id=item.destination_id,
             )
             continue
-        related = [item.city, item.region, item.country]
-        label_parts = _key(label)
-        recognition = _key(item.recognized_name)
-        if (
-            not recognition
-            or recognition[0] != label_parts[0]
-            or any(
-                part not in recognition[1:]
-                and not any(place and _key(place) == (part,) for place in related)
-                for part in label_parts[1:]
-            )
-        ):
+        if not identity_matches(item, label):
             _flag(
                 issues,
                 "destination_label_unresolved",

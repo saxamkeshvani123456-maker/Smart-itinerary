@@ -26,6 +26,25 @@ class ValidationMetrics(BaseModel):
     schedule_conflicts: int | None = None
 
 
+class QualityWarning(BaseModel):
+    code: str
+    day_number: int
+    message: str
+
+
+class ItineraryQuality(BaseModel):
+    duration_days: int
+    distinct_sightseeing_attractions: int
+    scheduled_discoveries: int
+    meal_opportunities: int
+    rest_opportunities: int
+    local_transport_days: int
+    overnight_location_changes: int
+    longest_identified_drive_minutes: int | None
+    normalized_optional_sightseeing: int
+    warnings: list[QualityWarning]
+
+
 class ItineraryValidationReport(BaseModel):
     schema_valid: Literal[True] = True
     internal_consistency: Literal["passed", "failed", "not_applicable"]
@@ -34,6 +53,8 @@ class ItineraryValidationReport(BaseModel):
     issues: list[ItineraryIssue] = Field(default_factory=list)
     metrics: ValidationMetrics
     provenance_repairs: int = 0
+    image_hint_repairs: int = 0
+    quality: ItineraryQuality | None = None
 
     @property
     def errors(self) -> list[ItineraryIssue]:

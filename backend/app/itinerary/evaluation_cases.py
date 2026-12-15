@@ -70,6 +70,14 @@ CASES = (
     _case("same-city-attractions", (FORT, PALACE)),
     _case("multiple-cities", (JAIPUR, JODHPUR)),
     _case("mixed-destinations", (JAIPUR, LAKE, JODHPUR), live=True, traveller_count=4),
+    _case(
+        "mixed-quality-baseline",
+        (JAIPUR, LAKE, JODHPUR),
+        live=True,
+        traveller_count=4,
+        avoid_preferences=["Night travel"],
+        special_instructions=("Include famous historical attractions and sufficient rest periods."),
+    ),
     _case("automatic-duration", (JAIPUR, LAKE)),
     _case(
         "fixed-dates",
@@ -103,6 +111,8 @@ CASES = (
 
 def fixture_itinerary(case: EvaluationCase) -> ItineraryResult:
     """Build a synthetic planning fixture. Its timing is not travel evidence."""
+    if case.name == "mixed-quality-baseline":
+        return _quality_baseline(case)
     inputs = normalize_requirements(case.inputs).normalized_requirements
     if case.expected in {"infeasible", "clarification_required"}:
         return ItineraryResult(
@@ -259,6 +269,52 @@ def _destination(place: Place, position: int) -> Destination:
         if place.kind == "attraction"
         else None,
     )
+
+
+def _quality_baseline(case: EvaluationCase) -> ItineraryResult:
+    """Reconstruct the reported symptoms without claiming to reproduce the live response."""
+    seed = EvaluationCase(
+        "mixed-quality-seed",
+        case.inputs.model_copy(update={"trip_duration_days": 9}),
+        case.places,
+        "draft",
+        False,
+    )
+    plan = fixture_itinerary(seed)
+    plan.days[0].activities = [
+        _activity("transportation", "Drive to Jaipur", "Ahmedabad to Jaipur", "08:00", "18:00", 600)
+    ]
+    for index, (name, city, day_index) in enumerate(
+        (
+            ("Hawa Mahal", "Jaipur", 0),
+            ("Mehrangarh Fort", "Jodhpur", 3),
+            ("Jaswant Thada", "Jodhpur", 4),
+        ),
+        start=4,
+    ):
+        place = _destination(Place(name, city, "attraction"), index)
+        place.source, place.mandatory, place.original_destination = "discovered", False, None
+        plan.destinations.append(place)
+        visit = _activity(
+            "sightseeing",
+            f"Visit {name}",
+            f"{name}, {city}",
+            "18:15" if day_index == 0 else "10:30",
+            "19:15" if day_index == 0 else "11:30",
+            60,
+            destination_id=place.destination_id,
+        )
+        day = plan.days[day_index]
+        if day_index == 0:
+            day.activities.append(visit)
+        else:
+            day.activities = [visit]
+    for day_index in (5, 6):
+        plan.days[day_index].day_type = "rest"
+    plan.days[7].activities = [
+        _activity("leisure", "Explore the neighborhood", "Jodhpur", "10:00", "12:00", 120),
+    ]
+    return ItineraryResult.model_validate_json(plan.model_dump_json(), strict=True)
 
 
 def _activity(
