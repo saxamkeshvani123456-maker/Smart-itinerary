@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Environment = Literal["development", "test", "production"]
@@ -24,3 +24,20 @@ class Settings(BaseSettings):
     port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     debug: bool = False
+
+    gemini_api_key: SecretStr | None = Field(
+        default=None, validation_alias="GEMINI_API_KEY", repr=False, exclude=True
+    )
+    gemini_model: str = Field(default="gemini-3.5-flash-lite", validation_alias="GEMINI_MODEL")
+    gemini_timeout_seconds: float = Field(
+        default=20, gt=0, le=120, validation_alias="GEMINI_TIMEOUT_SECONDS"
+    )
+    gemini_max_retries: int = Field(default=2, ge=0, le=5, validation_alias="GEMINI_MAX_RETRIES")
+    gemini_max_output_tokens: int = Field(
+        default=512, ge=1, le=65536, validation_alias="GEMINI_MAX_OUTPUT_TOKENS"
+    )
+
+    @field_validator("gemini_api_key", mode="before")
+    @classmethod
+    def normalize_gemini_key(cls, value: object) -> object:
+        return (value.strip() or None) if isinstance(value, str) else value

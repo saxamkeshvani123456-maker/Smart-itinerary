@@ -1,0 +1,192 @@
+import asyncio
+import json
+import logging
+import re
+from dataclasses import asdict
+from random import uniform
+
+import httpx
+from google import genai
+from google.genai import types
+from google.genai.errors import APIError
+from pydantic import BaseModel
+
+from app.ai.errors import AIProviderError, Failure, translate_gemini_error
+from app.ai.parsing import extract_usage, parse_output
+from app.ai.provider import GenerationResult, TokenUsage
+from app.core.config import Settings
+from app.core.observability import current_request_id
+
+logger = logging.getLogger("smart_itinerary.ai")
+MODEL_ID = re.compile(r"(?:models/)?gemini-[a-z0-9][a-z0-9.-]{0,100}")
+ATTEMPT_TIMEOUT_SECONDS = 10
+
+
+class GeminiProvider:
+    """Own one lazily opened SDK client for this application's lifespan."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+        self._client: genai.Client | None = None
+        self._http: httpx.AsyncClient | None = None
+        self._closed = False
+
+    def _get_client(self) -> genai.Client:
+        if self._closed:
+            raise AIProviderError(Failure.NOT_CONFIGURED)
+        if self._client is None:
+            secret = self._settings.gemini_api_key
+            if secret is None or not secret.get_secret_value():
+                raise AIProviderError(Failure.NOT_CONFIGURED)
+            try:
+                if self._http is None:
+                    self._http = httpx.AsyncClient(follow_redirects=False)
+                self._client = genai.Client(
+                    api_key=secret.get_secret_value(),
+                    enterprise=False,
+                    http_options=types.HttpOptions(
+                        base_url="https://generativelanguage.googleapis.com",
+                        api_version="v1beta",
+                        httpx_async_client=self._http,
+                        retry_options=types.HttpRetryOptions(attempts=1),
+                    ),
+                )
+            except Exception:
+                raise AIProviderError(Failure.NOT_CONFIGURED) from None
+        return self._client
+
+    async def aclose(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        try:
+            if self._client is not None:
+                try:
+                    await self._client.aio.aclose()
+                finally:
+                    self._client.close()
+        finally:
+            if self._http is not None:
+                await self._http.aclose()
+
+    async def _generate_once(
+        self, client: genai.Client, model: str, prompt: str, config: types.GenerateContentConfig
+    ) -> types.GenerateContentResponse:
+        try:
+            async with asyncio.timeout(ATTEMPT_TIMEOUT_SECONDS):
+                return await client.aio.models.generate_content(
+                    model=model, contents=prompt, config=config
+                )
+        except APIError as exc:
+            raise translate_gemini_error(exc) from None
+        except (TimeoutError, httpx.TimeoutException):
+            raise AIProviderError(Failure.TIMEOUT, retryable=True) from None
+        except (httpx.NetworkError, httpx.RemoteProtocolError, httpx.ProxyError):
+            raise AIProviderError(Failure.UNAVAILABLE, retryable=True) from None
+        except (ValueError, httpx.DecodingError):
+            raise AIProviderError(Failure.INVALID) from None
+        except Exception:
+            # SDK exception messages may include request or response data.
+            raise AIProviderError(Failure.REJECTED) from None
+
+    async def generate_structured[T: BaseModel](
+        self, *, system_instruction: str, user_input: str | BaseModel, response_schema: type[T]
+    ) -> GenerationResult[T]:
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        deadline = started + self._settings.gemini_timeout_seconds
+        model = self._settings.gemini_model.strip()
+        secret = self._settings.gemini_api_key
+        safe_model = MODEL_ID.fullmatch(model) is not None and not (
+            secret and secret.get_secret_value() in model
+        )
+        attempts = 0
+        provider_status = None
+        usage = None
+        status = "failed"
+        try:
+            async with asyncio.timeout_at(deadline):
+                if not safe_model:
+                    raise AIProviderError(Failure.MODEL)
+                client = self._get_client()
+                prompt = (
+                    user_input.model_dump_json(exclude_none=True)
+                    if isinstance(user_input, BaseModel)
+                    else user_input
+                )
+                config = types.GenerateContentConfig(
+                    system_instruction=system_instruction,
+                    response_mime_type="application/json",
+                    response_json_schema=response_schema.model_json_schema(),
+                    max_output_tokens=self._settings.gemini_max_output_tokens,
+                )
+                for attempt in range(1, self._settings.gemini_max_retries + 2):
+                    attempts = attempt
+                    provider_status = None
+                    try:
+                        response = await self._generate_once(client, model, prompt, config)
+                    except AIProviderError as exc:
+                        provider_status = exc.upstream_status
+                        if not exc.retryable or attempt > self._settings.gemini_max_retries:
+                            raise
+                        delay = max(
+                            exc.retry_after or 0, uniform(0, min(4, 0.5 * 2 ** (attempt - 1)))
+                        )
+                        if delay >= deadline - loop.time():
+                            raise
+                        await asyncio.sleep(delay)
+                    else:
+                        provider_status = 200
+                        usage = extract_usage(response)
+                        output = parse_output(response, response_schema)
+                        if loop.time() >= deadline:
+                            raise TimeoutError
+                        status = "ok"
+                        return GenerationResult(
+                            output, model, usage, attempts, round((loop.time() - started) * 1000, 2)
+                        )
+            raise AssertionError("The bounded generation loop must return or raise.")
+        except TimeoutError:
+            error = AIProviderError(Failure.TIMEOUT)
+            status = error.code
+            raise error from None
+        except AIProviderError as exc:
+            status = exc.code
+            raise
+        except asyncio.CancelledError:
+            status = "cancelled"
+            raise
+        finally:
+            self._log_result(
+                model if safe_model else None,
+                status,
+                provider_status,
+                attempts,
+                round((loop.time() - started) * 1000, 2),
+                usage,
+            )
+
+    @staticmethod
+    def _log_result(
+        model: str | None,
+        status: str,
+        provider_status: int | None,
+        attempts: int,
+        duration_ms: float,
+        usage: TokenUsage | None,
+    ) -> None:
+        event: dict[str, object] = {
+            "event": "ai_generation",
+            "request_id": current_request_id.get(),
+            "provider": "gemini",
+            "model": model,
+            "status": status,
+            "provider_status": provider_status,
+            "attempts": attempts,
+            "duration_ms": duration_ms,
+        }
+        if usage is not None:
+            event["usage"] = {
+                key: value for key, value in asdict(usage).items() if value is not None
+            }
+        logger.info(json.dumps(event))

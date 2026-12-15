@@ -3,11 +3,11 @@ import logging
 import uvicorn
 
 from app.core.config import Settings
-from app.core.observability import logger
 
 
 def main() -> None:
     settings = Settings()
+    logger = logging.getLogger("smart_itinerary")
     handler = logging.StreamHandler()
     handler.setFormatter(logging.Formatter("%(message)s"))
     logger.addHandler(handler)

@@ -1,6 +1,6 @@
 # Smart Itinerary
 
-Smart Itinerary is an AI-powered travel planner in development. Phase 1.2 adds deterministic travel input validation to the FastAPI foundation. See the [roadmap](docs/roadmap.md) for the rest of Phase 1.
+Smart Itinerary is an AI-powered travel planner in development. Phase 1.3 adds a Gemini provider and a local diagnostic to the FastAPI foundation and travel input validator. See the [roadmap](docs/roadmap.md) for the rest of Phase 1.
 
 ## Install and start on Windows
 
@@ -117,6 +117,37 @@ Invalid inputs return HTTP 422 with an `issues` array alongside `error` and `req
 }
 ```
 
+## Gemini integration
+
+The provider uses Google's official `google-genai` Python SDK with asynchronous requests and native JSON Schema structured output. It accepts system instructions, a user input string or Pydantic input model, and a Pydantic response model. Future callers can pass Phase 1.2's `normalized_requirements` directly. The provider validates returned JSON independently, including required fields and types, and rejects empty, blocked, truncated, or otherwise invalid output. Use response schemas supported by the [Gemini structured output API](https://aistudio.google.com/docs/structured-output?generate-content=true).
+
+The FastAPI lifespan owns one provider per application instance. The provider creates the SDK and HTTP clients on first use and closes them at shutdown. Health, status, and travel validation operate independently of Gemini. The diagnostic is a local command with a fixed, synthetic request.
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | Unset | Gemini Developer API key. Keep it in the ignored `backend/.env` or supply it through your environment. |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | A stable, lightweight model that supports structured output. The ID is configurable. |
+| `GEMINI_TIMEOUT_SECONDS` | `20` | Overall elapsed limit, including retries and backoff. Each attempt is also capped at 10 seconds. |
+| `GEMINI_MAX_RETRIES` | `2` | Additional attempts after the first, up to five configurable retries. |
+| `GEMINI_MAX_OUTPUT_TOKENS` | `512` | Maximum output tokens per request. Increase only if the calling feature needs more. |
+
+Use a key from [Google AI Studio](https://aistudio.google.com/docs/api-key). From the repository root, install the SDK in the existing virtual environment and open the ignored environment file. Set `GEMINI_API_KEY` in the editor, save it, and close the editor before running the diagnostic.
+
+```powershell
+Set-Location 'D:\Smart-itinerary\backend'
+$env:PIP_CACHE_DIR = Join-Path (Get-Location).Path '.venv\pip-cache'
+.\.venv\Scripts\python.exe -m pip install -e '.[dev]'
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+notepad.exe .env
+.\.venv\Scripts\python.exe -m app.ai.diagnose
+```
+
+Running the diagnostic makes a live Gemini request and can consume quota. Success prints a model ID, request ID, elapsed time, attempt count, and any token counts Gemini returned. Failure prints a sanitized JSON error and exits with status 1. An absent `usage` event field or a diagnostic `null` usage value means the provider supplied no counts. Individual missing counts are omitted.
+
+The application retries rate limits, timeouts, transient network failures, and HTTP 500, 502, 503, and 504 responses. It uses randomized exponential backoff and respects `Retry-After` or Google RPC retry hints when supplied. If the suggested delay will not fit in the remaining deadline, the provider returns the failure without retrying. The SDK is limited to one attempt per call. Authentication, model and request errors, safety blocks, and invalid structured responses are terminal.
+
+Structured events record the request ID where available, configured model, final outcome, upstream HTTP status when known, attempts, elapsed time, and reported token counts. Events omit keys, prompts, private instructions, and raw responses. Provider account access and model availability depend on the configured key and can be checked with the manual diagnostic. The offline test suite does not verify live provider access.
+
 ## Checks
 
 From `backend`, run:
@@ -129,4 +160,4 @@ From `backend`, run:
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-`app/main.py` assembles the application, `app/api/` owns HTTP routing, and `app/core/` owns configuration, error responses and request logging. `app/travel/` contains the travel schemas, normalization, and cross-field rules. The tests use local ASGI requests and require no credentials or external services.
+`app/main.py` assembles the application, `app/api/` owns HTTP routing, and `app/core/` owns configuration, error responses and request logging. `app/travel/` contains the travel schemas, normalization, and cross-field rules. `app/ai/` contains the typed provider contract, Gemini lifecycle and execution, response parsing, provider errors, and the diagnostic. Tests use local ASGI requests and mocked Gemini HTTP requests and need no credentials or external services.

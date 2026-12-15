@@ -1,6 +1,7 @@
 import json
 import logging
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from time import perf_counter
 from uuid import uuid4
@@ -11,6 +12,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from app.core.errors import error_response, internal_error
 
 logger = logging.getLogger("smart_itinerary.requests")
+current_request_id: ContextVar[str | None] = ContextVar("request_id", default=None)
 
 
 class RequestMiddleware(BaseHTTPMiddleware):
@@ -21,12 +23,15 @@ class RequestMiddleware(BaseHTTPMiddleware):
         request.state.request_id = request_id
         started = perf_counter()
         exception_type = None
+        token = current_request_id.set(request_id)
 
         try:
             response = await call_next(request)
         except Exception as exc:
             exception_type = type(exc).__name__
             response = internal_error(request)
+        finally:
+            current_request_id.reset(token)
 
         # The framework body limiter may reject a request before the route handler runs.
         if response.status_code == 413 and response.headers.get("content-type", "").startswith(

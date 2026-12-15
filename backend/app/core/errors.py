@@ -5,6 +5,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
+from app.ai.errors import AIProviderError
+
 
 class ErrorDetail(BaseModel):
     code: str
@@ -33,6 +35,11 @@ def error_response(request: Request, status: int, code: str, message: str) -> JS
 
 def internal_error(request: Request, status: int = 500) -> JSONResponse:
     return error_response(request, status, "internal_server_error", "An unexpected error occurred.")
+
+
+async def handle_ai_error(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, AIProviderError)
+    return error_response(request, exc.http_status, exc.code, str(exc))
 
 
 async def handle_http_error(request: Request, exc: Exception) -> Response:

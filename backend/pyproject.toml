@@ -11,11 +11,12 @@ dependencies = [
     "uvicorn>=0.34,<1",
     "pydantic>=2.9,<3",
     "pydantic-settings>=2.8,<3",
+    "google-genai>=3.9,<4",
+    "httpx>=0.28.1,<1",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "httpx>=0.28,<1",
     "pytest>=8.4,<10",
     "ruff>=0.11,<1",
     "mypy>=1.18,<3",

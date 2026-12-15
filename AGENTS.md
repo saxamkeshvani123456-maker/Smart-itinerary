@@ -4,7 +4,7 @@ Build a travel planner that captures user travel requirements and optional prefe
 
 ## Scope
 
-The current implementation scope is Phase 1.2, User Input Intelligence and Validation. Phase 1.3 and later require explicit approval to begin. Budget features are excluded from all of Phase 1, including fields, schemas, expense calculations, pricing services, plans and optimization. Phase 1.2 covers local validation and normalization. Gemini, itinerary generation, external destination lookup, images, persistence, and the frontend are outside this milestone.
+The current implementation scope is Phase 1.3, Gemini API Integration. Phase 1.4 and later require explicit approval to begin. Budget features are excluded from all of Phase 1, including fields, schemas, expense calculations, pricing services, plans and optimization. Phase 1.3 covers reusable structured generation and a local diagnostic. Itinerary prompts and generation, external destination lookup, images, persistence, and the frontend are outside this milestone.
 
 ## Travel input contract
 
@@ -12,6 +12,13 @@ The current implementation scope is Phase 1.2, User Input Intelligence and Valid
 - The only optional fields are `start_date`, `end_date`, `trip_duration_days`, `trip_type`, `ending_location`, `accommodation`, `avoid_preferences`, and `special_instructions`. Preserve geographic labels and destination order, and reject unknown fields.
 - Keep explicit preferences distinct from `applied_defaults` and `derived_values`. Preserve unspecified dates or duration when there is insufficient input, and use inclusive calendar days when deriving values.
 - Return safe field paths and messages on HTTP 422 without echoing input. Keep detailed instructions out of logs. See the [README contract and examples](README.md#travel-requirements).
+
+## Gemini integration
+
+- Depend on the typed provider contract in `app/ai/provider.py`. Reuse Phase 1.2's normalized model when supplying travel requirements to future generation features.
+- Use the official `google-genai` SDK, the FastAPI lifespan-managed Gemini adapter, and native JSON Schema output. Independently validate returned JSON with Pydantic. Keep and test the adapter's single bounded retry policy.
+- Configure the API key, model, timeout, retries, and output token cap through Pydantic Settings. See the [configuration and diagnostic commands](README.md#gemini-integration). Keep raw upstream exceptions, prompts, responses, and credentials out of logs.
+- Mock provider calls in tests. Never call Gemini during startup or health checks. Run the fixed live diagnostic only with credentials and explicit authorization.
 
 ## Engineering rules
 
