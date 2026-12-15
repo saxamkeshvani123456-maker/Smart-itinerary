@@ -1,0 +1,111 @@
+{
+  "planning_status": "draft",
+  "trip_title": "A day in southern Kyoto",
+  "trip_summary": "A flexible day for the requested shrine visit, a meal, and time to rest before returning to the starting area.",
+  "planning_assumptions": ["Times are local estimates. Allow extra time for transfers and walking."],
+  "warnings": ["Opening hours, transport schedules, and access conditions have not been checked."],
+  "clarification_questions": [],
+  "infeasibility_reasons": [],
+  "trip_overview": {
+    "starting_location": "Kyoto Station, Kyoto",
+    "ending_location": "Kyoto Station, Kyoto",
+    "trip_type": "round_trip",
+    "traveller_count": 2,
+    "duration_days": 1,
+    "overnight_stays": 0,
+    "start_date": null,
+    "end_date": null,
+    "transportation_modes": ["local rail", "walking"],
+    "ordered_regions": ["Kyoto"]
+  },
+  "destinations": [
+    {
+      "destination_id": "dest-1",
+      "original_destination": "Fushimi Inari Taisha",
+      "recognized_name": "Fushimi Inari Taisha",
+      "destination_type": "attraction",
+      "city": "Kyoto",
+      "region": "Kyoto Prefecture",
+      "country": "Japan",
+      "source": "requested",
+      "mandatory": true,
+      "associated_attraction_ids": [],
+      "uncertainty": null,
+      "image_search": {
+        "attraction_name": "Fushimi Inari Taisha",
+        "city": "Kyoto",
+        "region": "Kyoto Prefecture",
+        "country": "Japan",
+        "query": "Fushimi Inari Taisha shrine Kyoto Prefecture Japan"
+      }
+    }
+  ],
+  "days": [
+    {
+      "day_number": 1,
+      "date": null,
+      "title": "Shrine visit and a relaxed return",
+      "day_type": "mixed",
+      "starting_location": "Kyoto Station, Kyoto",
+      "ending_location": "Kyoto Station, Kyoto",
+      "activities": [
+        {
+          "activity_id": "d1-a1",
+          "activity_type": "transportation",
+          "name": "Travel to the shrine area",
+          "description": "Take local rail and allow time for the walk from the station.",
+          "location": "Kyoto Station to Fushimi Inari",
+          "estimated_start_time": "09:00",
+          "estimated_end_time": "09:45",
+          "estimated_duration_minutes": 45,
+          "mandatory": true,
+          "destination_id": "dest-1",
+          "assumptions": ["The estimate includes a wait and a walk."]
+        },
+        {
+          "activity_id": "d1-a2",
+          "activity_type": "sightseeing",
+          "name": "Visit Fushimi Inari Taisha",
+          "description": "Explore the shrine grounds at a comfortable pace.",
+          "location": "Fushimi Inari Taisha, Kyoto",
+          "estimated_start_time": "09:45",
+          "estimated_end_time": "11:45",
+          "estimated_duration_minutes": 120,
+          "mandatory": true,
+          "destination_id": "dest-1",
+          "assumptions": ["Choose a short walking route if the group needs more rest."]
+        },
+        {
+          "activity_id": "d1-a3",
+          "activity_type": "meal",
+          "name": "Lunch and a seated break",
+          "description": "Allow a leisurely meal before the return leg.",
+          "location": "Fushimi Inari area, Kyoto",
+          "estimated_start_time": "12:00",
+          "estimated_end_time": "13:15",
+          "estimated_duration_minutes": 75,
+          "mandatory": false,
+          "destination_id": null,
+          "assumptions": ["Choose a suitable restaurant on the day."]
+        },
+        {
+          "activity_id": "d1-a4",
+          "activity_type": "transportation",
+          "name": "Return to Kyoto Station",
+          "description": "Walk to local rail and allow time for the return transfer.",
+          "location": "Fushimi Inari to Kyoto Station",
+          "estimated_start_time": "13:30",
+          "estimated_end_time": "14:15",
+          "estimated_duration_minutes": 45,
+          "mandatory": true,
+          "destination_id": null,
+          "assumptions": ["The estimate includes time to reach the station."]
+        }
+      ],
+      "transportation_suggestions": ["Local rail with a walking buffer at each end."],
+      "overnight_location": null,
+      "accommodation": null,
+      "warnings": []
+    }
+  ]
+}

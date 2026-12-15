@@ -1,6 +1,6 @@
 # Smart Itinerary
 
-Smart Itinerary is an AI-powered travel planner in development. Phase 1.3 adds a Gemini provider and a local diagnostic to the FastAPI foundation and travel input validator. See the [roadmap](docs/roadmap.md) for the rest of Phase 1.
+Smart Itinerary is an AI-powered travel planner in development. Phase 1.4 defines the itinerary prompt and structured draft contract on top of the Gemini provider and travel input validator. See the [roadmap](docs/roadmap.md) for the rest of Phase 1.
 
 ## Install and start on Windows
 
@@ -129,7 +129,7 @@ The FastAPI lifespan owns one provider per application instance. The provider cr
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | A stable, lightweight model that supports structured output. The ID is configurable. |
 | `GEMINI_TIMEOUT_SECONDS` | `20` | Overall elapsed limit, including retries and backoff. Each attempt is also capped at 10 seconds. |
 | `GEMINI_MAX_RETRIES` | `2` | Additional attempts after the first, up to five configurable retries. |
-| `GEMINI_MAX_OUTPUT_TOKENS` | `512` | Maximum output tokens per request. Increase only if the calling feature needs more. |
+| `GEMINI_MAX_OUTPUT_TOKENS` | `512` | Maximum output tokens under the existing configuration, including the local diagnostic. |
 
 Use a key from [Google AI Studio](https://aistudio.google.com/docs/api-key). From the repository root, install the SDK in the existing virtual environment and open the ignored environment file. Set `GEMINI_API_KEY` in the editor, save it, and close the editor before running the diagnostic.
 
@@ -148,6 +148,44 @@ The application retries rate limits, timeouts, transient network failures, and H
 
 Structured events record the request ID where available, configured model, final outcome, upstream HTTP status when known, attempts, elapsed time, and reported token counts. Events omit keys, prompts, private instructions, and raw responses. Provider account access and model availability depend on the configured key and can be checked with the manual diagnostic. The offline test suite does not verify live provider access.
 
+## Itinerary prompt and draft contract
+
+`app/itinerary/prompts.py` builds `itinerary-v1.0.0` from ten reusable sections covering core planning, destination recognition, attraction discovery, dates and duration, routing, daily schedules, accommodation, preferences, structured output, and accuracy. Keep the version with evaluation fixtures and increment it when instructions or the response contract change. The builder takes the existing `NormalizedTravelRequirements` and returns trusted system instructions and a separate JSON user message. Untrusted destination labels and free text stay in that message. The model can use their travel intent within the planning rules. Treat the prompt boundary as a safeguard and validate model output separately.
+
+Requested attractions are mandatory visits, requested cities and regions are required stops, and discovered attractions are optional. The prompt asks the model to preserve input labels, distinguish likely aliases from genuinely different places, group nearby visits, and report location uncertainty. Significant ambiguity produces a focused clarification question. If time is short, drop optional discoveries first. A plan that still cannot satisfy mandatory constraints produces an infeasible result.
+
+Fixed dates and inclusive duration from Phase 1.2 constrain the plan. If duration is unspecified, the prompt asks for a recommendation based on destinations, travel, sightseeing, breaks, and lodging. With a single fixed date, the other dates must follow from that anchor and the proposed duration. Without any fixed date, days are numbered and all calendar dates stay null. Route instructions account for the origin, any stated destination order or endpoint, and the return leg of a round trip. Times, routes and travel durations are estimates. The prompt requires conflicts, uncertainty, and assumptions to be stated and treats lodging and special instructions as qualitative travel requirements.
+
+### Structured result
+
+| Part | Fields and meaning |
+| --- | --- |
+| Result | `planning_status` is `draft`, `clarification_required`, or `infeasible`. It includes a title, summary, assumptions, warnings, and a list of questions or reasons as appropriate. |
+| Overview | Origin and endpoint, trip type, traveller count, inclusive days, overnight count, known dates, modes, and cities or regions in visiting order. |
+| Destinations | Original label, recognized name and type, city, region, country, source, mandatory flag, linked attraction IDs, and uncertainty. |
+| Days and activities | Numbered dates where known, day type, start and end locations, ordered activities, local time estimates and durations, transport suggestions, accommodation needs, and warnings. |
+| Image search hint | Attraction and geographic terms for a future search, with no image URL field. |
+
+A draft has an overview and at least one day. For `clarification_required` or `infeasible`, the overview is null, days are empty, and the corresponding questions or reasons are required. Destinations can retain partial recognition information. All object fields are declared, extra fields are rejected, nullable values are explicit, and the application normalizes activity IDs to forms such as `d1-a2`. Activity IDs remain stable for the same day and activity positions within a draft. Destination IDs link the draft's activities and attractions.
+
+The [example structured itinerary](docs/itinerary-example.json) shows a flexible-date Kyoto round trip with a mandatory shrine visit, estimated local times, and a geographic image search hint. The example is illustrative, and the offline suite validates it as an `ItineraryResult`.
+
+The output uses non-recursive objects and arrays, enums, explicit nulls, and simple JSON Schema constraints. The mocked SDK test checks that the existing adapter submits the full schema as `responseJsonSchema` and parses the documented example as a typed result. Gemini supports a subset of JSON Schema and can reject schemas that exceed its complexity limits. The status and reference checks, strict typing, and local time checks are enforced in Pydantic after decoding. [Gemini structured output schema guidance](https://aistudio.google.com/docs/structured-output?generate-content=true#json-schema-support)
+
+### Proposed limits for Phase 1.5
+
+These profiles are starting points for future itinerary generation. They size the response for the expected length of the schedule and leave room for metadata and reasoning. They are separate from the working diagnostic settings and are not connected to the adapter yet.
+
+| Known duration | Output token cap | Per-attempt timeout | Overall deadline | Extra retries |
+| --- | ---: | ---: | ---: | ---: |
+| 1–3 days | 4,096 | 25 s | 35 s | 1 |
+| 4–7 days | 8,192 | 45 s | 60 s | 1 |
+| 8–14 days or duration still unknown | 16,384 | 70 s | 90 s | 1 |
+
+An unknown duration selects a bounded allowance and leaves the actual duration for the model to recommend. Known trips longer than 14 days have no single-call profile. Phase 1.5 should consider bounded segments or request a narrower plan. Keep retries inside the overall deadline and tune these starting limits from measured usage, latency, and truncation.
+
+Before wiring generation, add semantic checks against the original request for mandatory visits, dates and duration, route endpoints, applicable ordering, and overlaps including time-zone changes. Evaluate representative model results with approval to use live quota. Schema compliance does not confirm that a route, schedule, availability claim, or place recognition is correct. This milestone uses offline examples and transport mocks for the new itinerary contract.
+
 ## Checks
 
 From `backend`, run:
@@ -160,4 +198,4 @@ From `backend`, run:
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-`app/main.py` assembles the application, `app/api/` owns HTTP routing, and `app/core/` owns configuration, error responses and request logging. `app/travel/` contains the travel schemas, normalization, and cross-field rules. `app/ai/` contains the typed provider contract, Gemini lifecycle and execution, response parsing, provider errors, and the diagnostic. Tests use local ASGI requests and mocked Gemini HTTP requests and need no credentials or external services.
+`app/main.py` assembles the application, `app/api/` owns HTTP routing, and `app/core/` owns configuration, error responses and request logging. `app/travel/` contains the travel schemas, normalization, and cross-field rules. `app/ai/` contains the provider and diagnostic. `app/itinerary/` contains the prompt, response contract, and proposed generation profiles. Tests use local ASGI requests and mocked Gemini HTTP requests and need no credentials or external services.
