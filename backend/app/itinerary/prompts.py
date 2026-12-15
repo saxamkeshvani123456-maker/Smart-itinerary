@@ -1,8 +1,11 @@
+import json
 from dataclasses import dataclass, field
 
+from app.itinerary.provenance import request_destinations
 from app.travel.schemas import NormalizedTravelRequirements
 
 ITINERARY_PROMPT_VERSION = "itinerary-v1.0.0"
+GENERATION_PROMPT_VERSION = "itinerary-v1.2.0"
 
 CORE = """
 Plan a realistic, unverified trip draft using the supplied travel requirements. Read the
@@ -116,4 +119,51 @@ def build_itinerary_prompt(requirements: NormalizedTravelRequirements) -> Itiner
         version=ITINERARY_PROMPT_VERSION,
         system_instruction=_SYSTEM_INSTRUCTION,
         user_input=requirements.model_dump_json(),
+    )
+
+
+def build_generation_prompt(requirements: NormalizedTravelRequirements) -> ItineraryPrompt:
+    draft_prompt = build_itinerary_prompt(requirements)
+    rules = """
+Destination provenance: use each server-issued destination_requests reference once for its
+exact original label. Put that reference in request_ref, set source=requested and mandatory=true.
+Keep the original label separate from the recognized geographic name. Never invent references.
+Discovered attractions and inferred parent cities use source=discovered, mandatory=false,
+original_destination=null and request_ref=null. Link a parent city to its attraction by ID.
+Transit-only places belong in route and schedule fields.
+Example: for Jaipur, Lake Pichola and Jodhpur, Jaipur and Jodhpur are requested cities.
+Lake Pichola is a requested attraction and needs a mandatory scheduled visit. Udaipur is a
+discovered parent city unless separately requested. Hawa Mahal and Amer Fort are discovered
+attractions unless separately requested.
+Use the requested origin and any
+required ending label in the overview and route. Link each mandatory sightseeing visit to
+its requested attraction ID. Refer to requested stops in a day's endpoints or its activities.
+On round trips that leave the origin, schedule the return as a transportation activity on
+the last visit day or a later day. Preserve the trip type and the traveller count.
+For overnight and cross-zone legs include timing.end_day_offset and both local UTC offsets
+in minutes. Use one departure activity with the full elapsed duration, and record the
+next day's arrival and onward schedule without duplicating the leg. Count overnight
+locations as overnight stays; a night spent in transit does not require lodging.
+Do not propose a single draft above 14 days. If an automatically planned itinerary needs
+more than 14 days, report the single-draft limitation without dropping required stops.
+State factual limitations; use accommodation suggestions, not booking or availability claims.
+""".strip()
+    return ItineraryPrompt(
+        version=GENERATION_PROMPT_VERSION,
+        system_instruction=(
+            draft_prompt.system_instruction.replace(
+                ITINERARY_PROMPT_VERSION, GENERATION_PROMPT_VERSION, 1
+            ).replace(
+                "explain the timing assumptions and split multi-day legs at day boundaries.",
+                "explain the timing assumptions and supply local day and UTC offsets.",
+                1,
+            )
+            + "\n\nIndependent validation requirements\n"
+            + rules
+        ),
+        user_input=json.dumps(
+            requirements.model_dump(mode="json")
+            | {"destination_requests": request_destinations(requirements.destinations)},
+            ensure_ascii=False,
+        ),
     )

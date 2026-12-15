@@ -12,6 +12,14 @@ class TokenUsage:
 
 
 @dataclass(frozen=True, slots=True)
+class GenerationOptions:
+    max_output_tokens: int
+    attempt_timeout_seconds: float
+    overall_timeout_seconds: float
+    max_retries: int
+
+
+@dataclass(frozen=True, slots=True)
 class GenerationResult[T: BaseModel]:
     output: T
     model: str
@@ -22,5 +30,10 @@ class GenerationResult[T: BaseModel]:
 
 class AIProvider(Protocol):
     async def generate_structured[T: BaseModel](
-        self, *, system_instruction: str, user_input: str | BaseModel, response_schema: type[T]
+        self,
+        *,
+        system_instruction: str,
+        user_input: str | BaseModel,
+        response_schema: type[T],
+        options: GenerationOptions | None = None,
     ) -> GenerationResult[T]: ...

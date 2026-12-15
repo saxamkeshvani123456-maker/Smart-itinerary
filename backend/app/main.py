@@ -7,6 +7,8 @@ from starlette.exceptions import HTTPException
 
 from app.ai.errors import AIProviderError
 from app.ai.gemini import GeminiProvider
+from app.api.itineraries import handle_generation_error
+from app.api.itineraries import router as itineraries_router
 from app.api.status import status_router
 from app.api.travel_requirements import router as travel_requirements_router
 from app.core.config import Settings
@@ -17,6 +19,7 @@ from app.core.errors import (
     handle_validation_error,
 )
 from app.core.observability import RequestMiddleware
+from app.itinerary.service import ItineraryGenerationError
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -41,8 +44,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.add_exception_handler(HTTPException, handle_http_error)
     application.add_exception_handler(RequestValidationError, handle_validation_error)
     application.add_exception_handler(AIProviderError, handle_ai_error)
+    application.add_exception_handler(ItineraryGenerationError, handle_generation_error)
     application.include_router(status_router(config))
     application.include_router(travel_requirements_router)
+    application.include_router(itineraries_router)
     return application
 
 

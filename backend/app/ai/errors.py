@@ -5,6 +5,8 @@ from enum import Enum
 
 from google.genai.errors import APIError
 
+from app.ai.provider import TokenUsage
+
 
 class Failure(Enum):
     NOT_CONFIGURED = ("ai_not_configured", 503, "AI generation is not configured.")
@@ -33,6 +35,9 @@ class AIProviderError(Exception):
         self.retryable = retryable
         self.upstream_status = upstream_status
         self.retry_after = retry_after
+        self.attempts = 0
+        self.model: str | None = None
+        self.usage: TokenUsage | None = None
         super().__init__(message)
 
 

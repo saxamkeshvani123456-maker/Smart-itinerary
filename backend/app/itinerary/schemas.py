@@ -73,9 +73,15 @@ class Destination(ItineraryModel):
     associated_attraction_ids: list[str]
     uncertainty: str | None
     image_search: ImageSearchHint | None
+    request_ref: Annotated[
+        str | None, Field(description="Server-issued reference for a requested destination.")
+    ] = None
 
     @model_validator(mode="after")
     def check_source(self) -> Self:
+        if self.request_ref is not None:
+            # The application independently checks the binding before accepting metadata.
+            return self
         if self.source == "requested":
             if not self.original_destination or not self.original_destination.strip():
                 raise ValueError("A requested destination requires its original label.")
@@ -84,6 +90,14 @@ class Destination(ItineraryModel):
         elif self.original_destination is not None or self.mandatory:
             raise ValueError("A discovered attraction must be optional and have no original label.")
         return self
+
+
+class ActivityTiming(ItineraryModel):
+    end_day_offset: Annotated[
+        int, Field(ge=-1, le=2, description="Arrival's local day relative to departure day.")
+    ]
+    start_utc_offset_minutes: Annotated[int, Field(ge=-720, le=840)]
+    end_utc_offset_minutes: Annotated[int, Field(ge=-720, le=840)]
 
 
 class Activity(ItineraryModel):
@@ -100,6 +114,10 @@ class Activity(ItineraryModel):
     mandatory: bool
     destination_id: str | None
     assumptions: list[str]
+    timing: Annotated[
+        ActivityTiming | None,
+        Field(description="Supply for overnight or time-zone-changing transportation."),
+    ] = None
 
 
 class AccommodationPlan(ItineraryModel):

@@ -153,7 +153,12 @@ def test_documented_example_is_a_draft_with_mandatory_visit_and_search_hint() ->
     activity = result.days[0].activities[1]
     assert activity.destination_id == destination.destination_id
     assert activity.activity_type == "sightseeing" and activity.mandatory
-    assert result.model_dump(mode="json") == _example()
+    serialized = result.model_dump(mode="json")
+    for destination in serialized["destinations"]:
+        assert destination.pop("request_ref") is None
+    for activity in serialized["days"][0]["activities"]:
+        assert activity.pop("timing") is None
+    assert serialized == _example()
 
 
 def test_application_normalizes_activity_ids_across_days() -> None:
@@ -264,6 +269,8 @@ def test_gemini_schema_uses_simple_supported_shapes() -> None:
         "enum",
         "anyOf",
         "minimum",
+        "maximum",
+        "default",
         "format",
     }
 
@@ -273,7 +280,7 @@ def test_gemini_schema_uses_simple_supported_shapes() -> None:
             assert node["$ref"].removeprefix("#/$defs/") in schema["$defs"]
         if node.get("type") == "object":
             assert node["additionalProperties"] is False
-            assert set(node["required"]) == node["properties"].keys()
+            assert set(node["required"]) == node["properties"].keys() - {"timing", "request_ref"}
         for children in (node.get("$defs", {}), node.get("properties", {})):
             for child in children.values():
                 check(child)

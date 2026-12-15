@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from app.ai.errors import AIProviderError, Failure, translate_gemini_error
 from app.ai.parsing import extract_usage, parse_output
-from app.ai.provider import GenerationResult, TokenUsage
+from app.ai.provider import GenerationOptions, GenerationResult, TokenUsage
 from app.core.config import Settings
 from app.core.observability import current_request_id
 
@@ -70,10 +70,15 @@ class GeminiProvider:
                 await self._http.aclose()
 
     async def _generate_once(
-        self, client: genai.Client, model: str, prompt: str, config: types.GenerateContentConfig
+        self,
+        client: genai.Client,
+        model: str,
+        prompt: str,
+        config: types.GenerateContentConfig,
+        attempt_timeout_seconds: float,
     ) -> types.GenerateContentResponse:
         try:
-            async with asyncio.timeout(ATTEMPT_TIMEOUT_SECONDS):
+            async with asyncio.timeout(attempt_timeout_seconds):
                 return await client.aio.models.generate_content(
                     model=model, contents=prompt, config=config
                 )
@@ -90,11 +95,22 @@ class GeminiProvider:
             raise AIProviderError(Failure.REJECTED) from None
 
     async def generate_structured[T: BaseModel](
-        self, *, system_instruction: str, user_input: str | BaseModel, response_schema: type[T]
+        self,
+        *,
+        system_instruction: str,
+        user_input: str | BaseModel,
+        response_schema: type[T],
+        options: GenerationOptions | None = None,
     ) -> GenerationResult[T]:
+        limits = options or GenerationOptions(
+            max_output_tokens=self._settings.gemini_max_output_tokens,
+            attempt_timeout_seconds=ATTEMPT_TIMEOUT_SECONDS,
+            overall_timeout_seconds=self._settings.gemini_timeout_seconds,
+            max_retries=self._settings.gemini_max_retries,
+        )
         loop = asyncio.get_running_loop()
         started = loop.time()
-        deadline = started + self._settings.gemini_timeout_seconds
+        deadline = started + limits.overall_timeout_seconds
         model = self._settings.gemini_model.strip()
         secret = self._settings.gemini_api_key
         safe_model = MODEL_ID.fullmatch(model) is not None and not (
@@ -118,16 +134,18 @@ class GeminiProvider:
                     system_instruction=system_instruction,
                     response_mime_type="application/json",
                     response_json_schema=response_schema.model_json_schema(),
-                    max_output_tokens=self._settings.gemini_max_output_tokens,
+                    max_output_tokens=limits.max_output_tokens,
                 )
-                for attempt in range(1, self._settings.gemini_max_retries + 2):
+                for attempt in range(1, limits.max_retries + 2):
                     attempts = attempt
                     provider_status = None
                     try:
-                        response = await self._generate_once(client, model, prompt, config)
+                        response = await self._generate_once(
+                            client, model, prompt, config, limits.attempt_timeout_seconds
+                        )
                     except AIProviderError as exc:
                         provider_status = exc.upstream_status
-                        if not exc.retryable or attempt > self._settings.gemini_max_retries:
+                        if not exc.retryable or attempt > limits.max_retries:
                             raise
                         delay = max(
                             exc.retry_after or 0, uniform(0, min(4, 0.5 * 2 ** (attempt - 1)))
@@ -148,9 +166,13 @@ class GeminiProvider:
             raise AssertionError("The bounded generation loop must return or raise.")
         except TimeoutError:
             error = AIProviderError(Failure.TIMEOUT)
+            error.attempts, error.usage = attempts, usage
+            error.model = model if safe_model else None
             status = error.code
             raise error from None
         except AIProviderError as exc:
+            exc.attempts, exc.usage = attempts, usage
+            exc.model = model if safe_model else None
             status = exc.code
             raise
         except asyncio.CancelledError:
