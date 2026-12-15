@@ -1,6 +1,6 @@
 # Smart Itinerary
 
-Smart Itinerary is an AI-powered travel planner in development. Phase 1.4 defines the itinerary prompt and structured draft contract on top of the Gemini provider and travel input validator. See the [roadmap](docs/roadmap.md) for the rest of Phase 1.
+Smart Itinerary is an AI-powered travel planner in development. Phase 1.5 adds itinerary generation, independent validation, and a reproducible quality evaluation suite. See the [roadmap](docs/roadmap.md) for the rest of Phase 1.
 
 ## Install and start on Windows
 
@@ -35,6 +35,7 @@ Creating `.env` is optional. The application reads `backend/.env` if present and
 | `GET /health` | Process liveness as `{"status":"ok"}` |
 | `GET /api/v1/status` | Status, application name, version and environment |
 | `POST /api/v1/travel-requirements/validate` | Normalized travel requirements, applied defaults, derived values and warnings |
+| `POST /api/v1/itineraries/generate` | Independently checked draft, clarification request, or infeasibility explanation |
 | `GET /docs` | Swagger UI |
 | `GET /openapi.json` | OpenAPI document |
 
@@ -144,17 +145,21 @@ notepad.exe .env
 
 Running the diagnostic makes a live Gemini request and can consume quota. Success prints a model ID, request ID, elapsed time, attempt count, and any token counts Gemini returned. Failure prints a sanitized JSON error and exits with status 1. An absent `usage` event field or a diagnostic `null` usage value means the provider supplied no counts. Individual missing counts are omitted.
 
-The application retries rate limits, timeouts, transient network failures, and HTTP 500, 502, 503, and 504 responses. It uses randomized exponential backoff and respects `Retry-After` or Google RPC retry hints when supplied. If the suggested delay will not fit in the remaining deadline, the provider returns the failure without retrying. The SDK is limited to one attempt per call. Authentication, model and request errors, safety blocks, and invalid structured responses are terminal.
+The adapter retries rate limits, timeouts, transient network failures, and HTTP 500, 502, 503, and 504 responses. It uses randomized exponential backoff and respects `Retry-After` or Google RPC retry hints within the remaining deadline. The SDK is limited to one attempt per call. Authentication failures, permanent request errors, safety blocks, and invalid structured responses are not transport retries. The itinerary service can use its single semantic correction on eligible schema violations.
 
 Structured events record the request ID where available, configured model, final outcome, upstream HTTP status when known, attempts, elapsed time, and reported token counts. Events omit keys, prompts, private instructions, and raw responses. Provider account access and model availability depend on the configured key and can be checked with the manual diagnostic. The offline test suite does not verify live provider access.
 
 ## Itinerary prompt and draft contract
 
-`app/itinerary/prompts.py` builds `itinerary-v1.0.0` from ten reusable sections covering core planning, destination recognition, attraction discovery, dates and duration, routing, daily schedules, accommodation, preferences, structured output, and accuracy. Keep the version with evaluation fixtures and increment it when instructions or the response contract change. The builder takes the existing `NormalizedTravelRequirements` and returns trusted system instructions and a separate JSON user message. Untrusted destination labels and free text stay in that message. The model can use their travel intent within the planning rules. Treat the prompt boundary as a safeguard and validate model output separately.
+`app/itinerary/prompts.py` uses `itinerary-v1.5.0` for generation. It sends server-issued `req-N` references and their exact normalized labels with the rest of the travel data. It asks Gemini to leave `image_search` null. The public input fields are unchanged.
 
 Requested attractions are mandatory visits, requested cities and regions are required stops, and discovered attractions are optional. The prompt asks the model to preserve input labels, distinguish likely aliases from genuinely different places, group nearby visits, and report location uncertainty. Significant ambiguity produces a focused clarification question. If time is short, drop optional discoveries first. A plan that still cannot satisfy mandatory constraints produces an infeasible result.
 
+The backend reconciles destination metadata before validating each draft. A reference must agree with its original label. A legacy record without a reference can bind by an exact or uniquely normalized label that retains its geographic qualifiers. Inferred parent cities and discovered attractions carry no request reference, and transit-only locations belong in the route or schedule. When all requested labels are uniquely accounted for, a clearly separate unreferenced destination mislabeled as requested can be marked discovered locally. Duplicate or conflicting references, unresolved aliases, and missing mandatory visits still block a draft. Reconciliation leaves the activities intact.
+
 Fixed dates and inclusive duration from Phase 1.2 constrain the plan. If duration is unspecified, the prompt asks for a recommendation based on destinations, travel, sightseeing, breaks, and lodging. With a single fixed date, the other dates must follow from that anchor and the proposed duration. Without any fixed date, days are numbered and all calendar dates stay null. Route instructions account for the origin, any stated destination order or endpoint, and the return leg of a round trip. Times, routes and travel durations are estimates. The prompt requires conflicts, uncertainty, and assumptions to be stated and treats lodging and special instructions as qualitative travel requirements.
+
+The prompt asks for a brief duration rationale, varied nearby discoveries with no attraction quota, and full rest days only when requested or justified. It asks for alternate visiting orders and transport modes where helpful, explicit meal and transfer time, and lodging areas that fit the route with fewer avoidable moves. A sightseeing activity linked to a known optional discovery is normalized to optional when its name does not match a requested destination. A requested attraction must still have a linked mandatory visit.
 
 ### Structured result
 
@@ -170,21 +175,132 @@ A draft has an overview and at least one day. For `clarification_required` or `i
 
 The [example structured itinerary](docs/itinerary-example.json) shows a flexible-date Kyoto round trip with a mandatory shrine visit, estimated local times, and a geographic image search hint. The example is illustrative, and the offline suite validates it as an `ItineraryResult`.
 
-The output uses non-recursive objects and arrays, enums, explicit nulls, and simple JSON Schema constraints. The mocked SDK test checks that the existing adapter submits the full schema as `responseJsonSchema` and parses the documented example as a typed result. Gemini supports a subset of JSON Schema and can reject schemas that exceed its complexity limits. The status and reference checks, strict typing, and local time checks are enforced in Pydantic after decoding. [Gemini structured output schema guidance](https://aistudio.google.com/docs/structured-output?generate-content=true#json-schema-support)
+The adapter submits the itinerary schema as `responseJsonSchema`. It decodes Gemini's JSON, runs the itinerary's metadata preparation step, then applies strict Pydantic validation. The independent itinerary validator still checks the parsed result against the normalized request. Phase 1.5.4 preserves required fields and schema types, and never adds a missing destination or changes a scheduled activity. [Gemini structured output schema guidance](https://aistudio.google.com/docs/structured-output?generate-content=true#json-schema-support)
 
-### Proposed limits for Phase 1.5
+The previous strict parser could reject conflicting destination metadata or an invalid image hint before provenance reconciliation ran. The preparation step now binds unambiguous destinations to the server's references and original labels before those checks. Conflicting references, ambiguous labels, and unsupported fields still reach the validation and diagnostic path. For a resolved attraction, the backend builds search text from the recognized name, city, country, and region when available. If the known fields are insufficient or contain a URL, it leaves the hint null. For an unambiguously classified non-attraction, it clears inappropriate hints. Geographic facts supplied by Gemini remain unverified. The validation report tracks `provenance_repairs` and `image_hint_repairs` separately.
 
-These profiles are starting points for future itinerary generation. They size the response for the expected length of the schedule and leave room for metadata and reasoning. They are separate from the working diagnostic settings and are not connected to the adapter yet.
+## Itinerary generation
 
-| Known duration | Output token cap | Per-attempt timeout | Overall deadline | Extra retries |
-| --- | ---: | ---: | ---: | ---: |
-| 1–3 days | 4,096 | 25 s | 35 s | 1 |
-| 4–7 days | 8,192 | 45 s | 60 s | 1 |
-| 8–14 days or duration still unknown | 16,384 | 70 s | 90 s | 1 |
+The generation endpoint accepts the same JSON fields as travel validation. The service normalizes requirements, selects a profile, calls the lifespan-managed Gemini provider, and checks the model's structured result against the normalized request. The diagnostic keeps its original settings. The default Gemini 3.5 Flash-Lite model documents a 65,536-token output limit, above all three itinerary caps. The model remains configurable. [Gemini 3.5 Flash-Lite model limits](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
 
-An unknown duration selects a bounded allowance and leaves the actual duration for the model to recommend. Known trips longer than 14 days have no single-call profile. Phase 1.5 should consider bounded segments or request a narrower plan. Keep retries inside the overall deadline and tune these starting limits from measured usage, latency, and truncation.
+| Known duration | Output token cap per attempt | Per-attempt timeout | Shared deadline |
+| --- | ---: | ---: | ---: |
+| 1–3 days | 4,096 | 25 s | 35 s |
+| 4–7 days | 8,192 | 45 s | 60 s |
+| 8–14 days or duration still unknown | 16,384 | 70 s | 90 s |
 
-Before wiring generation, add semantic checks against the original request for mandatory visits, dates and duration, route endpoints, applicable ordering, and overlaps including time-zone changes. Evaluate representative model results with approval to use live quota. Schema compliance does not confirm that a route, schedule, availability claim, or place recognition is correct. This milestone uses offline examples and transport mocks for the new itinerary contract.
+Unknown duration selects a bounded allowance and leaves the duration for the model to recommend. Requests over 14 days return `itinerary_duration_unsupported` without calling Gemini. An automatically proposed draft over 14 days receives the same controlled error. A model may also return a feasible clarification question or explain that it cannot plan within the supported duration.
+
+The total cap is **three provider attempts** across initial generation, one shared transient retry, and one semantic correction. Recognized schema violations, such as a missing required field or an invalid enum, can use the same correction slot as a draft with correctable itinerary issues. Schema correction receives the original requirements and sanitized diagnostics. Draft correction also receives the previously validated draft. Both return a complete replacement, which is checked independently. Malformed JSON, forbidden extra fields, truncated or blocked output, and valid clarification or infeasibility outcomes do not trigger semantic correction. The deadline includes retries, backoff, and correction. Token usage totals include reported counts only, and `token_usage_complete` indicates whether all attempts reported all counts.
+
+### Structured-output diagnostics
+
+`generation.structured_output_failures` appears in itinerary results and errors that have generation metadata, and the local evaluator also surfaces it directly. Categories distinguish JSON syntax, schema validation, candidate finish, and provider-response decoding. Schema failures report a total count and up to 12 issues with schema field paths, error types, and fixed guidance. Array indices are kept. Unknown field names are omitted, so an extra field is reported at its containing object. JSON syntax failures can include line and column numbers when available. These diagnostics contain no rejected values, raw responses, prompts, or credentials.
+
+Git commit `40faeac` contains `itinerary-v1.2.0`. Compared with that commit, the Phase 1.5.2 working-tree prompt retained the core structured-output section, compressed several planning and timing instructions, and left the itinerary schema and parser unchanged. The reported v1.3.0 failure had usage metadata and no truncation signal, but the old `ai_invalid_output` code did not distinguish invalid JSON, schema or model-validator errors, non-success candidate completion, and some SDK decoding failures. The rejected output is unavailable, so the exact cause is unknown. The lightweight diagnostic used a smaller schema and does not resolve that uncertainty.
+
+### Policy checks and limits
+
+- The validator checks traveller count, trip type, requested place labels and qualifiers, city or region stops, linked mandatory attraction visits, and supported explicit destination ordering. Ambiguous aliases require clarification or a consistent draft. Text matching cannot establish real-world identity or infer attraction types with independent geographic evidence.
+- It checks start and end anchors, inclusive days, calendar dates, route continuity, a scheduled round-trip return, and lodging nights. Same-zone overnight legs can be checked from elapsed time. For cross-zone travel the validator uses reported offsets. The checked timeline does not establish that those offsets or travel times are accurate.
+- It checks chronological ordering, duration and overlaps across activity types, accommodation preference conflicts, image search hint consistency, and selected objective restrictions. Explicit night travel uses 22:00–06:00 local time, and recognized driving activities count toward supported daily driving limits. Other free-text constraints are flagged as partially checked. Missing usable image hints raise warnings.
+- Extra fields are rejected at the schema boundary. The validator also flags recognizable monetary amounts and affirmative booking claims in generated prose. Phrase matching does not verify all factual claims or interpret arbitrary language.
+
+The report distinguishes schema validity, internal consistency, request compliance, and external verification. Issues include a code, path, severity, description, correction eligibility, and activity ID where applicable. Location identity, routes, schedules, opening hours, and availability remain unverified. No provider prompt or rejected draft is included in generation error responses.
+
+### Request and response
+
+With the backend running and Gemini configured, submit a fixed-duration trip using the existing input contract:
+
+```powershell
+$body = @{
+    starting_location = 'Kyoto Station, Kyoto'
+    destinations = @('Fushimi Inari Taisha')
+    traveller_count = 2
+    trip_duration_days = 1
+} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/v1/itineraries/generate' -ContentType 'application/json' -Body $body
+```
+
+A successful HTTP 200 response has `request_id`, `itinerary`, `normalized_requirements`, `generation`, `validation`, and `data_limitations`. The [illustrative itinerary](docs/itinerary-example.json) shows the itinerary object. This excerpt shows sample metadata for a draft with one mandatory attraction:
+
+```json
+{
+  "request_id": "6c99a1bcaf704516955cb7d3ef6a5969",
+  "generation": {
+    "prompt_version": "itinerary-v1.5.0",
+    "model": "gemini-3.5-flash-lite",
+    "duration_ms": 2400,
+    "provider_attempt_count": 1,
+    "correction_count": 0,
+    "token_usage": null,
+    "token_usage_complete": false
+  },
+  "validation": {
+    "schema_valid": true,
+    "internal_consistency": "passed",
+    "request_constraints": "passed",
+    "external_verification": "unverified",
+    "issues": [],
+    "provenance_repairs": 0,
+    "image_hint_repairs": 1,
+    "metrics": {
+      "requested_destinations": 1,
+      "covered_destinations": 1,
+      "recognized_mandatory_attractions": 1,
+      "scheduled_mandatory_attractions": 1,
+      "date_consistent": true,
+      "duration_consistent": true,
+      "schedule_conflicts": 0
+    }
+  }
+}
+```
+
+Invalid input and unsupported duration return HTTP 422. Missing credentials and unavailable providers return HTTP 503. Failed draft validation or malformed or truncated model output returns HTTP 502, and expired deadlines return HTTP 504. Provider safety blocks return HTTP 422 with `ai_blocked_output`. HTTP errors carry a sanitized code and request ID, and include generation or validation metadata when available. Legitimate `clarification_required` and `infeasible` results are HTTP 200 planning outcomes.
+
+### Quality evaluation
+
+From `backend`, run the deterministic offline suite. It replays 15 synthetic cases without spending Gemini quota. The new `mixed-quality-baseline` case reconstructs the reported nine-day draft's symptoms rather than replaying the original response. It covers sparse sightseeing, unexplained rest days, a 600-minute drive, missing meal or transfer detail, and mandatory flags on optional discoveries. Evaluation reports destination coverage, schedule and accommodation consistency, elapsed time, token usage where reported, and correction count. Offline timing measures replay overhead.
+
+Successful drafts include a separate `validation.quality` report with activity counts, overnight location changes, and descriptive warnings. Meal checks use local windows around 08:00–10:00, 12:00–14:00, and 18:00–20:00 on schedules that span most of a window. Driving checks flag identifiable individual legs over four estimated hours. A rest-only day is flagged when the request does not ask for one and the schedule gives no recognizable recovery reason. Transfer checks flag schedules where movement may be implicit. These checks are proxies: they do not establish whether a route is efficient, an attraction is relevant, or a meal or transfer is actually available. Quality warnings do not trigger correction or rejection. Existing checks such as explicit night-travel and driving restrictions still apply independently.
+
+```powershell
+.\.venv\Scripts\python.exe -m app.itinerary.evaluate
+```
+
+With explicit authorization and a configured key, run one live case at a time. These commands use your configured model and print actual reported token usage, elapsed time, schema status, truncation, and any validation issues or corrections. Each invocation evaluates one case and may use the same bounded attempts as the endpoint.
+
+```powershell
+.\.venv\Scripts\python.exe -m app.itinerary.evaluate --live --case single-city
+.\.venv\Scripts\python.exe -m app.itinerary.evaluate --live --case mixed-destinations
+.\.venv\Scripts\python.exe -m app.itinerary.evaluate --live --case mixed-quality-baseline
+.\.venv\Scripts\python.exe -m app.itinerary.evaluate --live --case fixed-dates
+```
+
+### Replay the mixed-destination provenance regression
+
+After configuring Gemini, start the backend with `Set-Location 'D:\Smart-itinerary\backend'` and `.\.venv\Scripts\python.exe -m app`. Run this exact request from a second PowerShell window only when you intend to make a live call:
+
+```powershell
+$body = @{
+    starting_location = 'Ahmedabad'
+    destinations = @('Jaipur', 'Lake Pichola', 'Jodhpur')
+    traveller_count = 4
+    accommodation = 'auto'
+    avoid_preferences = @('Night travel')
+    special_instructions = 'Include famous historical attractions and sufficient rest periods.'
+} | ConvertTo-Json -Depth 4
+try {
+    $result = Invoke-RestMethod -Method Post -ContentType 'application/json' -Body $body -Uri 'http://127.0.0.1:8000/api/v1/itineraries/generate'
+} catch {
+    if (-not $_.ErrorDetails.Message) { throw }
+    $result = $_.ErrorDetails.Message | ConvertFrom-Json
+}
+$result | Select-Object request_id, error, generation, validation | ConvertTo-Json -Depth 10
+```
+
+Compare `generation.correction_count`, `provider_attempt_count`, `duration_ms`, and reported token totals with `validation.provenance_repairs`, destination coverage, quality warnings, and validation issue codes. The subsequent successful `itinerary-v1.2.0` run took 11,654.34 ms and used 6,851 reported tokens, one provider attempt, and no correction. That single sample describes the observed draft, not a benchmark. Repeat the same input and model across a small authorized sample to compare planning outcomes and quality signals. No live requests were run for Phase 1.5.2.
 
 ## Checks
 

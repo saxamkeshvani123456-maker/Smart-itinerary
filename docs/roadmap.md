@@ -8,7 +8,11 @@ Smart Itinerary turns travel requirements and optional preferences into a valida
 | 1.2 User input intelligence and validation | Validate required and optional inputs, preserve destination order, and report applied defaults, date derivations and safe field errors | Complete |
 | 1.3 Gemini API integration | Async Gemini provider, structured response validation, bounded retries, token metadata, and a local diagnostic | Complete with offline verification |
 | 1.4 Itinerary prompt engineering and structured output | Versioned planning prompts, typed draft and blocked results, image search hints, and bounded generation profiles | Complete with offline verification |
-| 1.5 Itinerary generation and validation | Generate itineraries, determine trip duration and daily schedules, then validate the results | Planned |
+| 1.5 Itinerary generation, independent validation and quality evaluation | Generate a structured draft or planning outcome, check it against the normalized request, apply bounded correction, and evaluate representative cases | Complete with offline verification |
+| 1.5.1 Destination provenance reliability | Bind requested destinations to server-issued references and reconcile unambiguous metadata before correction | Complete with offline verification |
+| 1.5.2 Itinerary quality enhancement | Improve duration, discovery, routes, daily schedules and activity semantics, with offline quality signals | Complete with offline verification |
+| 1.5.3 Structured output reliability | Distinguish JSON and schema failures, improve output instructions, and share the bounded correction across schema and itinerary issues | Complete with offline verification |
+| 1.5.4 Deterministic metadata reliability | Reconcile unambiguous provenance and build image search hints before strict validation | Complete with offline verification |
 | 1.6 Automatic destination image retrieval | Retrieve authentic destination and attraction images with source attribution | Planned |
 | 1.7 Manual image management | Support manual image uploads and replacement when retrieval is unavailable | Planned |
 | 1.8 Data persistence | Store and retrieve validated itineraries and image references | Planned |
@@ -19,4 +23,14 @@ Phase 1.2 exposes `POST /api/v1/travel-requirements/validate`. The [travel input
 
 Phase 1.3 provides a typed provider that can consume those normalized requirements. The [Gemini integration guide](../README.md#gemini-integration) documents the SDK, model configuration, retry policy, and authorized live diagnostic. The [local checks](../README.md#checks) cover Gemini behavior with mocked HTTP calls.
 
-Phase 1.4 uses the normalized requirements to build `itinerary-v1.0.0`. The [draft contract and proposed limits](../README.md#itinerary-prompt-and-draft-contract) cover destination recognition, mandatory visits, duration planning, uncertainty, and structured responses. The [example itinerary](itinerary-example.json) is validated in the offline suite. Live itinerary evaluation and request-specific validation belong to Phase 1.5.
+Phase 1.4 introduced the versioned prompt and [structured draft contract](../README.md#itinerary-prompt-and-draft-contract). The [example itinerary](itinerary-example.json) is validated in the offline suite.
+
+Phase 1.5 exposes `POST /api/v1/itineraries/generate` with `itinerary-v1.1.0`, independent checks, and one correction within a shared deadline. See the [generation endpoint and limits](../README.md#itinerary-generation) and the [offline and authorized live evaluation commands](../README.md#quality-evaluation). Live model quality and external factual accuracy remain unverified for this milestone.
+
+Phase 1.5.1 uses `itinerary-v1.2.0` to distinguish user-requested places from inferred parent cities and discovered attractions. See the [exact live replay command](../README.md#replay-the-mixed-destination-provenance-regression).
+
+Phase 1.5.2 uses `itinerary-v1.3.0` and adds [quality evaluation](../README.md#quality-evaluation) for the reported mixed-destination schedule. Heuristics remain separate from hard validation. The reported live evaluation returned `ai_invalid_output`.
+
+Phase 1.5.3 uses `itinerary-v1.4.0` and adds [sanitized diagnostics and bounded schema correction](../README.md#structured-output-diagnostics). A reported live evaluation failed on destination source and image search metadata.
+
+Phase 1.5.4 uses `itinerary-v1.5.0` with [deterministic metadata preparation](../README.md#itinerary-prompt-and-draft-contract). Offline SDK fixtures reproduce the reported failure categories and repair the safe cases in one attempt. Live verification of this revision remains pending.

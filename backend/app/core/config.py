@@ -29,6 +29,15 @@ class Settings(BaseSettings):
         default=None, validation_alias="GEMINI_API_KEY", repr=False, exclude=True
     )
     gemini_model: str = Field(default="gemini-3.5-flash-lite", validation_alias="GEMINI_MODEL")
+    gemini_thinking_level: Literal["LOW"] | None = Field(
+        default=None, validation_alias="GEMINI_THINKING_LEVEL"
+    )
+
+    @field_validator("gemini_thinking_level", mode="before")
+    @classmethod
+    def normalize_thinking_level(cls, value: object) -> object:
+        return (value.strip().upper() or None) if isinstance(value, str) else value
+
     gemini_timeout_seconds: float = Field(
         default=20, gt=0, le=120, validation_alias="GEMINI_TIMEOUT_SECONDS"
     )

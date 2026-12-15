@@ -4,7 +4,7 @@ Build a travel planner that captures user travel requirements and optional prefe
 
 ## Scope
 
-The current implementation scope is Phase 1.4, Itinerary Prompt Engineering and Structured Output Design. Phase 1.5 and later require explicit approval to begin. Budget features are excluded from all of Phase 1, including fields, schemas, expense calculations, pricing services, plans and optimization. Phase 1.4 covers prompt design, structured drafts, and recommended generation limits. A generation pipeline or endpoint, external destination and route lookup, image retrieval, persistence, and the frontend are outside this milestone.
+The current implementation scope is Phase 1.5.4, Deterministic Metadata Reliability. Phase 1.6 and later require explicit approval to begin. Budget features are excluded from all of Phase 1, including fields, schemas, expense calculations, pricing services, plans and optimization. External destination and route lookup, image retrieval, persistence, and the frontend are outside this milestone.
 
 ## Travel input contract
 
@@ -22,10 +22,13 @@ The current implementation scope is Phase 1.4, Itinerary Prompt Engineering and 
 
 ## Itinerary prompt and structured drafts
 
-- Build from `NormalizedTravelRequirements` with `app/itinerary/prompts.py`. Keep the `itinerary-v1.0.0` system instructions separate from untrusted JSON travel data. Increment the version when the instructions or output contract change.
+- Build from `NormalizedTravelRequirements` with `app/itinerary/prompts.py`. Keep the `itinerary-v1.5.0` generation instructions separate from untrusted JSON travel data. Prepare destination metadata after JSON decoding and before strict schema validation. Server-issued references and normalized labels remain authoritative. Build image search hints in Python from available fields. Preserve mandatory visit checks and reject conflicting bindings.
+- Keep output validation strict. Share one semantic correction across eligible schema and itinerary errors. Expose only sanitized error categories, known schema paths, and stable error codes.
+- Report heuristic quality observations separately from independent validation errors. Keep optional discoveries optional, retain known mandatory visits, and preserve explicit timing constraints. Quality warnings do not trigger provider calls.
 - Prompt for mandatory requested visits, optional discoveries, a practical route, and realistic local-time schedules. Respect fixed dates and duration. Report material ambiguity or incompatible requirements. Keep travel estimates distinct from verified information.
-- Use `ItineraryResult` for drafts, clarification questions, and infeasibility reasons. Use geographic image search hints without URLs. Treat schema compliance as structural validation. Validate real-world and request-specific assumptions in the generation milestone.
-- Keep length-based itinerary limits separate from the existing Gemini diagnostic. See the [contract, proposed limits, and example](README.md#itinerary-prompt-and-draft-contract).
+- Serve the existing input contract at `POST /api/v1/itineraries/generate`. Independently validate drafts against the normalized request. Track request compliance, internal consistency, and external verification separately. Image search hints use geographic text without URLs.
+- Keep itinerary limits separate from the diagnostic. Allow at most one correction and one shared transient retry under the generation deadline. Never return a draft known to fail required checks. See the [endpoint, limits, and example](README.md#itinerary-generation).
+- Run the [offline quality evaluation](README.md#quality-evaluation) for representative fixtures. Live case evaluation requires explicit authorization and configured credentials.
 
 ## Engineering rules
 

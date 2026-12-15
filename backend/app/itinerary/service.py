@@ -16,6 +16,7 @@ from app.itinerary.prompts import (
 )
 from app.itinerary.provenance import reconcile_provenance
 from app.itinerary.quality import normalize_optional_sightseeing, review_quality
+from app.itinerary.repairs import repair_draft
 from app.itinerary.report import DATA_LIMITATIONS, ItineraryValidationReport
 from app.itinerary.schemas import ItineraryResult
 from app.itinerary.validation import validate_itinerary
@@ -223,6 +224,7 @@ class ItineraryGenerationService:
                         raise
                     draft = await correct(_schema_correction_prompt(prompt, exc.diagnostics))
                 draft, repairs = reconcile_provenance(draft, requirements.destinations)
+                draft = repair_draft(draft, requirements)
                 draft, optional_fixes = normalize_optional_sightseeing(draft, requirements)
                 last_report = validate_itinerary(draft, requirements)
                 last_report.provenance_repairs = repairs + prepared_provenance
@@ -238,6 +240,7 @@ class ItineraryGenerationService:
                     draft, additional_repairs = reconcile_provenance(
                         draft, requirements.destinations
                     )
+                    draft = repair_draft(draft, requirements)
                     draft, optional_fixes = normalize_optional_sightseeing(draft, requirements)
                     last_report = validate_itinerary(draft, requirements)
                     last_report.provenance_repairs = (

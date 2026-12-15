@@ -138,6 +138,11 @@ class GeminiProvider:
                     response_mime_type="application/json",
                     response_json_schema=response_schema.model_json_schema(),
                     max_output_tokens=limits.max_output_tokens,
+                    thinking_config=(
+                        types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW)
+                        if self._settings.gemini_thinking_level == "LOW"
+                        else None
+                    ),
                 )
                 for attempt in range(1, limits.max_retries + 2):
                     attempts = attempt

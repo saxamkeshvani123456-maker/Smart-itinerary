@@ -198,6 +198,32 @@ async def test_invalid_local_configuration_never_initializes_sdk(
         await provider.aclose()
 
 
+@pytest.mark.parametrize("level", [None, "", "LOW"])
+async def test_optional_thinking_level_serializes_through_sdk(
+    monkeypatch: pytest.MonkeyPatch,
+    settings: Settings,
+    level: str | None,
+) -> None:
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-3.5-flash")
+    if level is None:
+        monkeypatch.delenv("GEMINI_THINKING_LEVEL", raising=False)
+    else:
+        monkeypatch.setenv("GEMINI_THINKING_LEVEL", level)
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        assert request.url.path.endswith("/gemini-3.5-flash:generateContent")
+        config = json.loads(request.content)["generationConfig"]
+        if level:
+            if config.get("thinkingConfig") != {"thinking_level": "LOW"}:
+                pytest.fail(f"Unexpected thinking config: {config.get('thinkingConfig')!r}")
+        else:
+            assert "thinkingConfig" not in config
+        return httpx.Response(200, json=completion())
+
+    async with mocked_provider(Settings(_env_file=None), respond) as provider:
+        assert (await generate(provider)).attempts == 1
+
+
 @pytest.mark.parametrize("transient", [429, 500, 503, 504, "network", "timeout"])
 async def test_transient_failures_can_recover(settings: Settings, transient: int | str) -> None:
     attempts = 0

@@ -20,6 +20,7 @@ from app.itinerary.evaluation_cases import CASES, EvaluationCase, fixture_itiner
 from app.itinerary.generation_profile import ItineraryGenerationProfile
 from app.itinerary.provenance import reconcile_provenance
 from app.itinerary.quality import review_quality
+from app.itinerary.repairs import repair_draft
 from app.itinerary.schemas import (
     AccommodationPlan,
     Activity,
@@ -1076,3 +1077,75 @@ def test_canonical_hint_does_not_invent_missing_geography_or_use_url_fields() ->
             assert hint.query == "Lake Pichola Udaipur India"
         else:
             assert hint is None
+
+
+async def test_seven_wrong_sightseeing_links_and_small_rest_overlap_repair_locally() -> None:
+    case = CASE_BY_NAME["single-city"]
+    draft = fixture_itinerary(case)
+    day = draft.days[0]
+    for index in range(7):
+        name = f"Site-{index}"
+        attraction = _extra_stop(name, "attraction", incorrect=False)
+        draft.destinations.append(attraction)
+        day.activities.append(
+            day.activities[1].model_copy(
+                update={
+                    "name": f"Visit {name}",
+                    "activity_type": "sightseeing",
+                    "location": "Jaipur",
+                    "estimated_start_time": f"12:{index * 5:02}",
+                    "estimated_end_time": f"12:{index * 5 + 5:02}",
+                    "estimated_duration_minutes": 5,
+                    "mandatory": False,
+                }
+            )
+        )
+    for name, start, end in [("Rest", "12:34", "12:44"), ("Lunch", "12:50", "13:00")]:
+        day.activities.append(
+            day.activities[1].model_copy(
+                update={
+                    "name": name,
+                    "activity_type": "rest" if name == "Rest" else "meal",
+                    "location": "Jaipur",
+                    "destination_id": None,
+                    "mandatory": False,
+                    "estimated_start_time": start,
+                    "estimated_end_time": end,
+                    "estimated_duration_minutes": 10,
+                }
+            )
+        )
+    draft = ItineraryResult.model_validate_json(draft.model_dump_json(), strict=True)
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    errors = [issue.code for issue in validate_itinerary(draft, requirements).errors]
+    assert errors.count("sightseeing_reference") == 7 and errors.count("activity_overlap") == 1
+    provider = ScriptedProvider((draft, 1))
+    response = await _post(case, provider)
+    assert response.status_code == 200, response.text
+    assert len(provider.calls) == 1 and response.json()["generation"]["correction_count"] == 0
+    activities = response.json()["itinerary"]["days"][0]["activities"]
+    assert activities[-2]["estimated_start_time"] == "12:35"
+    assert [a["destination_id"] for a in activities if a["activity_type"] == "sightseeing"] == [
+        f"extra-site-{index}" for index in range(7)
+    ]
+    requirements.special_instructions = "Rest must start at 12:34."
+    assert "activity_overlap" in {
+        issue.code
+        for issue in validate_itinerary(repair_draft(draft, requirements), requirements).errors
+    }
+
+
+def test_ambiguous_sightseeing_identity_keeps_validation_error() -> None:
+    case = CASE_BY_NAME["single-city"]
+    draft = fixture_itinerary(case)
+    extra = _extra_stop("Museum", "attraction", incorrect=False)
+    draft.destinations.extend([extra, extra.model_copy(update={"destination_id": "second"})])
+    visit = draft.days[0].activities[1]
+    visit.name, visit.activity_type, visit.location = "Visit Museum", "sightseeing", "Jaipur"
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    repaired = repair_draft(draft, requirements)
+    assert repaired.days[0].activities[1].destination_id == visit.destination_id
+    assert any(
+        issue.code == "sightseeing_reference"
+        for issue in validate_itinerary(repaired, requirements).errors
+    )
