@@ -4,7 +4,9 @@ from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse
 
 from app.ai.provider import AIProvider
+from app.api.history_access import HistoryKey, history_store
 from app.api.travel_requirements import TravelValidationRoute
+from app.core.config import Settings
 from app.core.errors import ErrorDetail, ErrorResponse, ValidationErrorResponse
 from app.itinerary.report import ItineraryValidationReport
 from app.itinerary.service import (
@@ -72,6 +74,7 @@ router = APIRouter(
 )
 async def generate_itinerary(
     request: Request,
+    key: HistoryKey,
     requirements: Annotated[
         TravelRequirementsInput,
         Body(
@@ -85,7 +88,12 @@ async def generate_itinerary(
         ),
     ],
 ) -> GeneratedItinerary:
+    store = history_store(request, key, optional=True)
     provider: AIProvider = request.app.state.ai_provider
-    return await ItineraryGenerationService(provider).generate(
+    settings: Settings = request.app.state.settings
+    draft = await ItineraryGenerationService(provider, settings=settings).generate(
         requirements, request_id=request.state.request_id
     )
+    if store is not None and draft.itinerary.planning_status == "draft":
+        draft.itinerary_id = await store.save(await request.json(), draft)
+    return draft

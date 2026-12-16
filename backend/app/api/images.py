@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
+from app.api.history_access import HistoryKey, require_history
 from app.images.manual import MAX_UPLOAD_BYTES
 from app.images.postgres import AsyncSQLiteImageStore, PostgresImageStore
 from app.images.schemas import ImageRetrievalRequest, ImageRetrievalResponse
@@ -26,7 +27,7 @@ ManualImageStore = AsyncSQLiteImageStore | PostgresImageStore
 router = APIRouter(prefix="/api/v1/itineraries", tags=["itinerary images"])
 
 
-gallery_key = APIKeyHeader(name="X-Gallery-Key", auto_error=False)
+gallery_key = APIKeyHeader(name="X-Gallery-Key", scheme_name="GalleryKey", auto_error=False)
 GalleryKey = Annotated[str | None, Security(gallery_key)]
 
 
@@ -79,8 +80,20 @@ async def retrieve_itinerary_images(
     request: Request,
     body: Annotated[ImageRetrievalRequest, Body()],
     key: GalleryKey,
+    history_key: HistoryKey,
+    itinerary_id: UUID | None = None,
     gallery_id: UUID | None = None,
 ) -> ImageRetrievalResponse:
+    history = require_history(request, history_key) if itinerary_id is not None else None
+    trip = await history.get(itinerary_id) if history is not None and itinerary_id else None
+    if trip is not None and trip.draft.itinerary != body.itinerary:
+        raise HTTPException(404, "Itinerary not found.")
+    if (
+        trip is not None
+        and gallery_id is not None
+        and gallery_id not in trip.manual_gallery_ids.values()
+    ):
+        raise HTTPException(404, "Gallery not found.")
     destination_id = None
     manual = []
     if gallery_id is not None:
@@ -100,6 +113,8 @@ async def retrieve_itinerary_images(
 
     service = request.app.state.image_service
     images = await service.retrieve_itinerary(body.itinerary, images_per_site=body.images_per_site)
+    if history is not None and itinerary_id is not None:
+        await history.remember_images(itinerary_id, body.itinerary, images)
     for result in images:
         if result.destination_id == destination_id:
             result.manual_gallery = manual

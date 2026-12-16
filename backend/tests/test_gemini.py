@@ -8,11 +8,13 @@ from pathlib import Path
 import httpx
 import pytest
 from fastapi import FastAPI
+from google import genai
+from google.genai import types
 
 from app.ai.diagnose import DiagnosticOutput, diagnose
-from app.ai.errors import AIProviderError
+from app.ai.errors import AIProviderError, Failure
 from app.ai.gemini import GeminiProvider
-from app.ai.provider import GenerationResult
+from app.ai.provider import GenerationOptions, GenerationResult
 from app.core.config import Settings
 from app.main import create_app
 from app.travel.schemas import TravelRequirementsInput
@@ -298,8 +300,9 @@ async def test_overall_deadline_cancels_inflight_request(settings: Settings) -> 
             cancelled = True
         raise AssertionError("Request must be cancelled.")
 
-    settings.gemini_timeout_seconds = 0.1
+    settings.gemini_timeout_seconds = 0.5
     async with mocked_provider(settings, respond) as provider:
+        provider._get_client()
         with pytest.raises(AIProviderError) as error:
             await generate(provider)
     assert error.value.code == "ai_timeout"
@@ -431,3 +434,38 @@ def test_gemini_dotenv_key_is_redacted(tmp_path: Path, monkeypatch: pytest.Monke
     assert config.gemini_api_key.get_secret_value() == SECRET
     assert SECRET not in repr(config)
     assert "gemini_api_key" not in config.model_dump()
+
+
+async def test_provider_recomputes_attempt_timeout_after_retry(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    limits: list[float] = []
+
+    async def attempt(
+        self: GeminiProvider,
+        client: genai.Client,
+        model: str,
+        prompt: str,
+        config: types.GenerateContentConfig,
+        attempt_timeout_seconds: float,
+    ) -> types.GenerateContentResponse:
+        limits.append(attempt_timeout_seconds)
+        if len(limits) == 1:
+            await asyncio.sleep(0.02)
+        raise AIProviderError(Failure.TIMEOUT, retryable=True)
+
+    provider = GeminiProvider(settings)
+    monkeypatch.setattr(GeminiProvider, "_generate_once", attempt)
+    try:
+        with pytest.raises(AIProviderError) as raised:
+            await provider.generate_structured(
+                system_instruction="Return an ok status.",
+                user_input=PROMPT,
+                response_schema=DiagnosticOutput,
+                options=GenerationOptions(512, 10, 1, 1),
+            )
+    finally:
+        await provider.aclose()
+    assert len(limits) == raised.value.attempts == 2
+    assert 0 < limits[1] < limits[0] <= 1
+    assert raised.value.timeout_stage == "provider attempt"

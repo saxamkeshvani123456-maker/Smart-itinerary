@@ -38,6 +38,7 @@ class AIProviderError(Exception):
         self.upstream_status = upstream_status
         self.retry_after = retry_after
         self.diagnostics = diagnostics
+        self.timeout_stage: str | None = None
         self.attempts = 0
         self.model: str | None = None
         self.usage: TokenUsage | None = None

@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from hashlib import sha256
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
@@ -12,6 +13,7 @@ from app.api.database import router as database_router
 from app.api.images import router as images_router
 from app.api.itineraries import handle_generation_error
 from app.api.itineraries import router as itineraries_router
+from app.api.saved_itineraries import router as saved_itineraries_router
 from app.api.status import status_router
 from app.api.travel_requirements import router as travel_requirements_router
 from app.core.config import Settings
@@ -61,6 +63,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
         responses={500: {"model": ErrorResponse, "description": "Internal server error"}},
     )
+    application.state.settings = config
+    history_key = config.itinerary_access_key
+    if (
+        config.environment == "development"
+        and config.host in {"localhost", "127.0.0.1", "::1"}
+        and history_key
+        and history_key.get_secret_value()
+    ):
+        application.state.history_owner = sha256(
+            history_key.get_secret_value().encode()
+        ).hexdigest()
     application.add_middleware(RequestMiddleware)
     application.add_exception_handler(DatabaseUnavailable, handle_database_unavailable)
     application.add_exception_handler(HTTPException, handle_http_error)
@@ -71,6 +84,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(travel_requirements_router)
     application.include_router(itineraries_router)
     application.include_router(images_router)
+    application.include_router(saved_itineraries_router)
     application.include_router(database_router)
     return application
 

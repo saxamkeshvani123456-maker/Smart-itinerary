@@ -116,9 +116,9 @@ async def test_api_correction_revalidates_and_uses_remaining_attempt_budget() ->
     first, second = provider.calls
     assert first[1] is not None and second[1] is not None
     assert first[1].max_output_tokens == 16384
-    assert first[1].attempt_timeout_seconds == 70
+    assert first[1].attempt_timeout_seconds == 135
     assert first[1].max_retries == 1 and second[1].max_retries == 0
-    assert second[1].overall_timeout_seconds < first[1].overall_timeout_seconds <= 90
+    assert second[1].overall_timeout_seconds < first[1].overall_timeout_seconds <= 180
     assert isinstance(second[0], str)
     correction = json.loads(second[0])
     assert correction["requirements"]["traveller_count"] == 2
@@ -170,9 +170,9 @@ async def test_over_limit_requests_and_automatic_drafts_are_not_shortened() -> N
 @pytest.mark.parametrize(
     ("days", "tokens", "attempt", "deadline"),
     [
-        (3, 4096, 25, 35),
-        (5, 8192, 45, 60),
-        (10, 16384, 70, 90),
+        (3, 4096, 60, 75),
+        (5, 8192, 90, 120),
+        (10, 16384, 135, 180),
     ],
 )
 async def test_profile_reaches_provider(
@@ -193,7 +193,9 @@ async def test_profile_reaches_provider(
     assert deadline - 1 <= options.overall_timeout_seconds <= deadline
 
 
-async def test_generation_deadline_also_cancels_correction(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_generation_deadline_also_cancels_correction(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
     case = CASE_BY_NAME["single-city"]
     draft = fixture_itinerary(case)
     assert draft.trip_overview is not None
@@ -232,7 +234,12 @@ async def test_generation_deadline_also_cancels_correction(monkeypatch: pytest.M
     with pytest.raises(ItineraryGenerationError) as raised:
         await ItineraryGenerationService(provider).generate(case.inputs, request_id="deadline")
     assert raised.value.code == "itinerary_timeout"
+    assert "itinerary correction" in str(raised.value)
     assert correction_started and cancelled
+    event = json.loads(caplog.records[-1].message)
+    assert event["stage"] == "itinerary correction"
+    assert event["correction_count"] == 1
+    assert event["request_id"] == "deadline"
 
 
 def test_independent_validator_catches_dates_duration_numbering_and_refs() -> None:
@@ -1149,3 +1156,42 @@ def test_ambiguous_sightseeing_identity_keeps_validation_error() -> None:
         issue.code == "sightseeing_reference"
         for issue in validate_itinerary(repaired, requirements).errors
     )
+
+
+async def test_configured_deadline_reaches_api_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ITINERARY_SHORT_TIMEOUT_SECONDS", "50")
+    case = CASE_BY_NAME["mandatory-attraction"]
+    case = EvaluationCase(
+        case.name,
+        case.inputs.model_copy(update={"trip_duration_days": 3}),
+        case.places,
+        case.expected,
+        False,
+    )
+    provider = ScriptedProvider((fixture_itinerary(case), 1))
+    assert (await _post(case, provider)).status_code == 200
+    options = provider.calls[0][1]
+    assert options is not None
+    assert options.attempt_timeout_seconds == 40
+    assert 49 < options.overall_timeout_seconds <= 50
+
+
+async def test_provider_timeout_is_sanitized_in_api_and_logs(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    timeout = AIProviderError(Failure.TIMEOUT)
+    timeout.timeout_stage = "provider attempt"
+    response = await _post(CASE_BY_NAME["mandatory-attraction"], ScriptedProvider(timeout))
+    assert response.status_code == 504
+    error = response.json()["error"]
+    assert error["code"] == "ai_timeout"
+    assert error["message"] == (
+        "The AI provider timed out during initial generation (provider attempt)."
+    )
+    event = next(
+        json.loads(record.message)
+        for record in caplog.records
+        if record.name == "smart_itinerary.itinerary"
+    )
+    assert event["stage"] == "initial generation"
+    assert event["request_id"] == response.headers["X-Request-ID"]

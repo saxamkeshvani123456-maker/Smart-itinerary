@@ -4,7 +4,7 @@ Build a travel planner that captures user travel requirements and optional prefe
 
 ## Scope
 
-Phase 1.8.2 covers manual image migration to PostgreSQL. Later phases require explicit approval. Budget features are excluded from Phase 1.
+Phase 1.8.3 covers itinerary and gallery persistence in PostgreSQL. Later phases require explicit approval. Budget features are excluded from Phase 1.
 
 ## Travel input contract
 
@@ -43,6 +43,8 @@ Phase 1.8.2 covers manual image migration to PostgreSQL. Later phases require ex
 
 - Use the lifespan-owned async SQLAlchemy and Psycopg pool and typed transaction context in `app/db/`. Keep credentials in environment settings and report failures without provider details.
 - Manage PostgreSQL schema changes through Alembic. Run integration tests only against a separately provisioned database. See the [PostgreSQL setup](README.md#postgresql-foundation).
+
+- Keep saved itinerary access local and require the trip-history key. Require the private gallery key as well when attaching an existing manual gallery. Keep external provider calls outside database transactions. Preserve standalone gallery data when removing an itinerary.
 
 ## Engineering rules
 

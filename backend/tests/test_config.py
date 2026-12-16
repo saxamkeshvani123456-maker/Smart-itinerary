@@ -30,3 +30,12 @@ def test_invalid_environment_configuration_fails_at_startup(
     monkeypatch.setenv(key, value)
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+@pytest.mark.parametrize("value", ["0", "301", "nan", "inf"])
+def test_invalid_itinerary_deadline_is_rejected(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    monkeypatch.setenv("ITINERARY_SHORT_TIMEOUT_SECONDS", value)
+    with pytest.raises(ValidationError, match="ITINERARY_SHORT_TIMEOUT_SECONDS"):
+        Settings(_env_file=None)

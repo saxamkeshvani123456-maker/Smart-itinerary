@@ -46,7 +46,9 @@ def photo(format_name: str = "PNG", size: tuple[int, int] = (20, 10)) -> bytes:
 
 def test_manual_storage_restart_and_access(tmp_path: Path, draft: dict[str, object]) -> None:
     path = tmp_path / "images.sqlite3"
-    settings = Settings(IMAGE_DATABASE_PATH=str(path), environment="development")
+    settings = Settings(
+        IMAGE_DATABASE_PATH=str(path), IMAGE_STORAGE_BACKEND="sqlite", environment="development"
+    )
     with TestClient(
         create_app(settings), base_url="http://localhost", client=("127.0.0.1", 1234)
     ) as client:
@@ -88,7 +90,9 @@ def test_manual_storage_restart_and_access(tmp_path: Path, draft: dict[str, obje
 
 def test_upload_rejections_and_limit(tmp_path: Path, draft: dict[str, object]) -> None:
     settings = Settings(
-        IMAGE_DATABASE_PATH=str(tmp_path / "images.sqlite3"), environment="development"
+        IMAGE_DATABASE_PATH=str(tmp_path / "images.sqlite3"),
+        IMAGE_STORAGE_BACKEND="sqlite",
+        environment="development",
     )
     with TestClient(
         create_app(settings), base_url="http://localhost", client=("127.0.0.1", 1234)
@@ -124,7 +128,11 @@ def test_composition_and_production_gate(tmp_path: Path, draft: dict[str, object
             ]
 
     app = create_app(
-        Settings(IMAGE_DATABASE_PATH=str(tmp_path / "images.sqlite3"), environment="development")
+        Settings(
+            IMAGE_DATABASE_PATH=str(tmp_path / "images.sqlite3"),
+            IMAGE_STORAGE_BACKEND="sqlite",
+            environment="development",
+        )
     )
     with TestClient(app, base_url="http://localhost", client=("127.0.0.1", 1234)) as client:
         app.state.image_service = AutomaticImages()

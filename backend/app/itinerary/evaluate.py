@@ -79,7 +79,7 @@ def _measures(validation: ItineraryValidationReport | None) -> dict[str, object]
 
 
 async def evaluate_case(
-    case: EvaluationCase, provider: AIProvider, *, live: bool
+    case: EvaluationCase, provider: AIProvider, *, live: bool, settings: Settings | None = None
 ) -> dict[str, object]:
     correlation = uuid4().hex
     token = current_request_id.set(correlation)
@@ -89,7 +89,7 @@ async def evaluate_case(
     report: ItineraryValidationReport | None
     schema_valid: bool | None
     try:
-        answer = await ItineraryGenerationService(provider).generate(
+        answer = await ItineraryGenerationService(provider, settings=settings).generate(
             case.inputs, request_id=correlation
         )
         outcome = answer.itinerary.planning_status
@@ -142,7 +142,7 @@ async def _run(args: argparse.Namespace) -> int:
         settings = Settings()
         provider = GeminiProvider(settings)
         try:
-            reports.append(await evaluate_case(selected[0], provider, live=True))
+            reports.append(await evaluate_case(selected[0], provider, live=True, settings=settings))
         finally:
             await provider.aclose()
     else:

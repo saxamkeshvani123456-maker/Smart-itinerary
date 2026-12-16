@@ -1,12 +1,15 @@
 import asyncio
 import json
+import logging
 from dataclasses import asdict
+from uuid import UUID
 
 from pydantic import BaseModel
 
 from app.ai.errors import AIProviderError
 from app.ai.output_diagnostics import OutputDiagnostics
 from app.ai.provider import AIProvider, GenerationOptions, TokenUsage
+from app.core.config import Settings
 from app.itinerary.generation_profile import MAX_ITINERARY_DAYS, recommend_generation_profile
 from app.itinerary.metadata import MetadataPreparation
 from app.itinerary.prompts import (
@@ -23,6 +26,8 @@ from app.itinerary.validation import validate_itinerary
 from app.travel.schemas import NormalizedTravelRequirements, TravelRequirementsInput
 from app.travel.service import normalize_requirements
 
+logger = logging.getLogger("smart_itinerary.itinerary")
+
 
 class GenerationMetadata(BaseModel):
     prompt_version: str = GENERATION_PROMPT_VERSION
@@ -37,6 +42,7 @@ class GenerationMetadata(BaseModel):
 
 class GeneratedItinerary(BaseModel):
     request_id: str
+    itinerary_id: UUID | None = None
     itinerary: ItineraryResult
     normalized_requirements: NormalizedTravelRequirements
     generation: GenerationMetadata
@@ -119,8 +125,9 @@ def _schema_correction_prompt(
 
 
 class ItineraryGenerationService:
-    def __init__(self, provider: AIProvider) -> None:
+    def __init__(self, provider: AIProvider, *, settings: Settings | None = None) -> None:
         self._provider = provider
+        self._settings = settings
 
     async def generate(
         self, inputs: TravelRequirementsInput, *, request_id: str
@@ -128,7 +135,11 @@ class ItineraryGenerationService:
         loop = asyncio.get_running_loop()
         started = loop.time()
         requirements = normalize_requirements(inputs).normalized_requirements
-        profile = recommend_generation_profile(requirements.trip_duration_days)
+        profile = (
+            recommend_generation_profile(requirements.trip_duration_days, self._settings)
+            if self._settings is not None
+            else recommend_generation_profile(requirements.trip_duration_days)
+        )
         if profile is None:
             raise ItineraryGenerationError(
                 "itinerary_duration_unsupported",
@@ -137,7 +148,8 @@ class ItineraryGenerationService:
                 422,
             )
         prompt = build_generation_prompt(requirements)
-        deadline = started + profile.overall_timeout_seconds
+        deadline_seconds = profile.overall_timeout_seconds
+        deadline = started + deadline_seconds
         # One shared transient retry plus at most one semantic correction.
         max_attempts = 2 + profile.max_retries
         attempt_count = correction_count = 0
@@ -147,6 +159,7 @@ class ItineraryGenerationService:
         last_report: ItineraryValidationReport | None = None
         request_pending = False
         prepared_provenance = prepared_images = 0
+        stage = "initial generation"
 
         def metadata() -> GenerationMetadata:
             return GenerationMetadata(
@@ -163,6 +176,23 @@ class ItineraryGenerationService:
                     all(count is not None for count in asdict(item).values()) for item in usage
                 ),
                 structured_output_failures=tuple(output_failures),
+            )
+
+        def log_timeout(code: str, provider_phase: str | None = None) -> None:
+            logger.warning(
+                json.dumps(
+                    {
+                        "event": "itinerary_generation_timeout",
+                        "request_id": request_id,
+                        "code": code,
+                        "stage": stage,
+                        "provider_phase": provider_phase,
+                        "deadline_seconds": deadline_seconds,
+                        "duration_ms": round((loop.time() - started) * 1000, 2),
+                        "completed_provider_attempts": attempt_count,
+                        "correction_count": correction_count,
+                    }
+                )
             )
 
         async def submit(current: ItineraryPrompt, retries: int) -> ItineraryResult:
@@ -222,7 +252,9 @@ class ItineraryGenerationService:
                         or attempt_count >= max_attempts
                     ):
                         raise
+                    stage = "schema correction"
                     draft = await correct(_schema_correction_prompt(prompt, exc.diagnostics))
+                stage = "validation"
                 draft, repairs = reconcile_provenance(draft, requirements.destinations)
                 draft = repair_draft(draft, requirements)
                 draft, optional_fixes = normalize_optional_sightseeing(draft, requirements)
@@ -236,7 +268,9 @@ class ItineraryGenerationService:
                     and all(issue.auto_correctable for issue in last_report.errors)
                     and attempt_count < max_attempts
                 ):
+                    stage = "itinerary correction"
                     draft = await correct(_correction_prompt(prompt, draft, last_report))
+                    stage = "corrected itinerary validation"
                     draft, additional_repairs = reconcile_provenance(
                         draft, requirements.destinations
                     )
@@ -247,6 +281,8 @@ class ItineraryGenerationService:
                         repairs + additional_repairs + prepared_provenance
                     )
                     last_report.image_hint_repairs = prepared_images
+                if loop.time() >= deadline:
+                    raise TimeoutError
                 if last_report.errors:
                     if any(
                         issue.code == "duration_unsupported" and not issue.auto_correctable
@@ -268,6 +304,7 @@ class ItineraryGenerationService:
                         validation=last_report,
                     )
                 if draft.planning_status == "draft":
+                    stage = "quality review"
                     last_report.quality = review_quality(draft, requirements, optional_fixes)
                 if loop.time() >= deadline:
                     raise TimeoutError
@@ -279,17 +316,23 @@ class ItineraryGenerationService:
                     validation=last_report,
                 )
         except TimeoutError:
+            log_timeout("itinerary_timeout")
             raise ItineraryGenerationError(
                 "itinerary_timeout",
-                "The itinerary generation deadline elapsed.",
+                f"The itinerary generation deadline elapsed during {stage}.",
                 504,
                 generation=metadata(),
                 validation=last_report,
             ) from None
         except AIProviderError as exc:
+            message = str(exc)
+            if exc.code == "ai_timeout":
+                log_timeout(exc.code, exc.timeout_stage)
+                detail = f" ({exc.timeout_stage})" if exc.timeout_stage else ""
+                message = f"The AI provider timed out during {stage}{detail}."
             raise ItineraryGenerationError(
                 exc.code,
-                str(exc),
+                message,
                 exc.http_status,
                 generation=metadata(),
                 validation=last_report,

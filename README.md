@@ -186,13 +186,15 @@ The generation endpoint accepts the same JSON fields as travel validation. The s
 
 | Known duration | Output token cap per attempt | Per-attempt timeout | Shared deadline |
 | --- | ---: | ---: | ---: |
-| 1–3 days | 4,096 | 25 s | 35 s |
-| 4–7 days | 8,192 | 45 s | 60 s |
-| 8–14 days or duration still unknown | 16,384 | 70 s | 90 s |
+| 1–3 days | 4,096 | 60 s | 75 s |
+| 4–7 days | 8,192 | 90 s | 120 s |
+| 8–14 days or duration still unknown | 16,384 | 135 s | 180 s |
+
+`ITINERARY_SHORT_TIMEOUT_SECONDS`, `ITINERARY_MEDIUM_TIMEOUT_SECONDS`, and `ITINERARY_LONG_TIMEOUT_SECONDS` override the shared deadlines. Each accepts 1 to 300 seconds. The initial attempt cap is 80% of the short deadline and 75% of the medium and long deadlines. Each retry and correction is capped by the time still available. Restart the backend after editing `.env`.
 
 Unknown duration selects a bounded allowance and leaves the duration for the model to recommend. Requests over 14 days return `itinerary_duration_unsupported` without calling Gemini. An automatically proposed draft over 14 days receives the same controlled error. A model may also return a feasible clarification question or explain that it cannot plan within the supported duration.
 
-The total cap is **three provider attempts** across initial generation, one shared transient retry, and one semantic correction. Recognized schema violations, such as a missing required field or an invalid enum, can use the same correction slot as a draft with correctable itinerary issues. Schema correction receives the original requirements and sanitized diagnostics. Draft correction also receives the previously validated draft. Both return a complete replacement, which is checked independently. Malformed JSON, forbidden extra fields, truncated or blocked output, and valid clarification or infeasibility outcomes do not trigger semantic correction. The deadline includes retries, backoff, and correction. Token usage totals include reported counts only, and `token_usage_complete` indicates whether all attempts reported all counts.
+The total cap is **three provider attempts** across initial generation, one shared transient retry, and one semantic correction. Recognized schema violations, such as a missing required field or an invalid enum, can use the same correction slot as a draft with correctable itinerary issues. Schema correction receives the original requirements and sanitized diagnostics. Draft correction also receives the previously validated draft. Both return a complete replacement, which is checked independently. Malformed JSON, forbidden extra fields, truncated or blocked output, and valid clarification or infeasibility outcomes do not trigger semantic correction. The deadline includes retries, backoff, correction, and validation. Timeout responses and correlated logs report the stage, such as initial generation, correction, or validation. Provider logs can further identify the attempt, backoff, or provider response validation. Only a successfully validated draft reaches persistence. Token usage totals include reported counts only, and `token_usage_complete` indicates whether all attempts reported all counts.
 
 ### Structured-output diagnostics
 
@@ -357,7 +359,7 @@ On Windows, both `python -m app` and the diagnostic select an asyncio selector l
 
 The read-only `SELECT 1` probe reports connection status and exits with 0 on success or 1 on failure. With the app running, `Invoke-RestMethod http://127.0.0.1:8000/api/v1/status/database` performs the same check. A failed database probe returns HTTP 503 with `database_unavailable`. The separate `/health` endpoint reports process liveness.
 
-Alembic configuration lives in `backend/alembic.ini` and `backend/migrations/`. Check the migration setup offline with `.\.venv\Scripts\python.exe -m alembic upgrade head --sql`. The manual image revision is `1802_manual_images`.
+Alembic configuration lives in `backend/alembic.ini` and `backend/migrations/`. Check the migration setup offline with `.\.venv\Scripts\python.exe -m alembic upgrade head --sql`. The manual image revision is `1802_manual_images` and the saved itinerary revision is `1803_saved_itineraries`.
 
 The default test suite uses mocked PostgreSQL connections. To run the optional integration test, first provision a separate database such as `smart_itinerary_test` and grant the configured user access. Run from `backend`.
 
@@ -397,6 +399,36 @@ The final dry run should report `previously_verified: true` with zero records to
 In the editor set `IMAGE_STORAGE_BACKEND=postgresql`, then start the app with `.\.venv\Scripts\python.exe -m app`. Verify an existing photograph through its file and thumbnail routes using the original gallery key. PostgreSQL storage requires the committed verification record. A missing record or PostgreSQL failure returns HTTP 503 for manual storage operations.
 
 The migration integration test requires `MANUAL_IMAGES_TEST_URL` from local secret tooling. Use a `postgresql+psycopg` URL for a disposable database ending in `_test`. The test creates an isolated schema in that database. Run `.\.venv\Scripts\python.exe -m pytest tests/test_postgres_images.py` from `backend`.
+
+## Saved itineraries
+
+Phase 1.8.3 stores the original request, validated itinerary, normalized requirements, validation report and generation metadata in PostgreSQL JSONB. Trip history lists indexed summaries. Automatic gallery records contain URLs and attribution metadata. Manual galleries keep their existing PostgreSQL BYTEA storage.
+
+Run the migration using the configured PostgreSQL connection.
+
+```powershell
+Set-Location 'D:\Smart-itinerary\backend'
+.\.venv\Scripts\python.exe -m alembic upgrade head
+if ($LASTEXITCODE) { throw 'Schema migration failed.' }
+.\.venv\Scripts\python.exe -m alembic current
+Start-Process notepad.exe -ArgumentList '.env' -Wait
+```
+
+In `.env`, use `APP_ENVIRONMENT=development`, `APP_HOST=127.0.0.1`, and `IMAGE_STORAGE_BACKEND=postgresql`. Set `ITINERARY_ACCESS_KEY` privately to a random high-entropy secret. Start with `.\.venv\Scripts\python.exe -m app`. When configured, local generation requires this key and saves successful drafts automatically. Generation without configured history keeps its stateless behavior. A save failure returns HTTP 503 and does not retry Gemini.
+
+In Swagger at `http://127.0.0.1:8000/docs`, authorize `X-Itinerary-Key` with the configured value. Generate a draft with the following request body. This operation uses Gemini.
+
+```json
+{"starting_location":"Kyoto, Japan","destinations":["Fushimi Inari Taisha, Kyoto, Japan"],"traveller_count":2,"trip_duration_days":2}
+```
+
+1. Send the body to `POST /api/v1/itineraries/generate` and save the returned `itinerary_id` and the full `itinerary` object.
+2. Call `GET /api/v1/itineraries/saved/{itinerary_id}` for the snapshot and stored image references. Call `GET /api/v1/itineraries/saved?limit=10&offset=0` for summaries. Continue using the returned `next_offset` when present. Both GET operations read PostgreSQL only.
+3. Call `POST /api/v1/itineraries/images` with the ID in the `itinerary_id` query parameter and body `{"itinerary": <full itinerary object>, "images_per_site": 4}`, replacing the placeholder with the returned JSON object. This operation uses Wikimedia, and saves successful results. Partial success is retained and missing or unavailable provider results do not replace stored photos.
+4. To use manual photos, create a gallery with the same itinerary and a saved attraction's destination ID, or use an existing gallery created from that exact itinerary. Authorize `X-Gallery-Key` as well. Call `POST /api/v1/itineraries/saved/{itinerary_id}/galleries` with `{"gallery_id":"<existing-gallery-uuid>"}`, replacing the placeholder with its UUID. For a combined view send another image request as in step 3, adding the `gallery_id` query parameter and keeping both keys authorized.
+5. Call `DELETE /api/v1/itineraries/saved/{itinerary_id}` to delete the snapshot, its automatic image metadata and its gallery links. The independently keyed manual galleries remain available through their existing routes.
+
+Trip history uses one local shared access key. The database stores its hash as the owner identifier. Keep the key and database private, and keep the app on loopback without a proxy. Changing the configured key changes which saved records are visible. Production use requires user authentication, per-user ownership and a supported key rotation process. The integration test uses the same isolated `MANUAL_IMAGES_TEST_URL` setup as the image migration test. To run it from `backend`, use `.\.venv\Scripts\python.exe -m pytest tests/test_saved_itineraries.py`.
 
 ## Checks
 

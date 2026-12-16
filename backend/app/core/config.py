@@ -32,6 +32,10 @@ class Settings(BaseSettings):
         default="sqlite", validation_alias="IMAGE_STORAGE_BACKEND"
     )
 
+    itinerary_access_key: SecretStr | None = Field(
+        default=None, validation_alias="ITINERARY_ACCESS_KEY", repr=False, exclude=True
+    )
+
     db_host: str = Field(default="localhost", min_length=1, validation_alias="DB_HOST")
     db_port: int = Field(default=5432, ge=1, le=65535, validation_alias="DB_PORT")
     db_name: str = Field(default="smart_itinerary", min_length=1, validation_alias="DB_NAME")
@@ -64,6 +68,16 @@ class Settings(BaseSettings):
     gemini_max_retries: int = Field(default=2, ge=0, le=5, validation_alias="GEMINI_MAX_RETRIES")
     gemini_max_output_tokens: int = Field(
         default=512, ge=1, le=65536, validation_alias="GEMINI_MAX_OUTPUT_TOKENS"
+    )
+
+    itinerary_short_timeout_seconds: float = Field(
+        default=75, ge=1, le=300, validation_alias="ITINERARY_SHORT_TIMEOUT_SECONDS"
+    )
+    itinerary_medium_timeout_seconds: float = Field(
+        default=120, ge=1, le=300, validation_alias="ITINERARY_MEDIUM_TIMEOUT_SECONDS"
+    )
+    itinerary_long_timeout_seconds: float = Field(
+        default=180, ge=1, le=300, validation_alias="ITINERARY_LONG_TIMEOUT_SECONDS"
     )
 
     @field_validator("gemini_api_key", mode="before")

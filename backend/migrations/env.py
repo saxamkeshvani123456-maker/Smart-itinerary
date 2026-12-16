@@ -6,7 +6,7 @@ from sqlalchemy.pool import NullPool
 
 from app.core.config import Settings
 from app.db.database import CONNECT_TIMEOUT_SECONDS, database_url
-from app.images.tables import metadata as target_metadata
+from app.itinerary.tables import metadata as target_metadata
 
 
 def run_migrations() -> None:
