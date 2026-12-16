@@ -4,7 +4,7 @@ Build a travel planner that captures user travel requirements and optional prefe
 
 ## Scope
 
-The current implementation scope is Phase 1.5.4, Deterministic Metadata Reliability. Phase 1.6 and later require explicit approval to begin. Budget features are excluded from all of Phase 1, including fields, schemas, expense calculations, pricing services, plans and optimization. External destination and route lookup, image retrieval, persistence, and the frontend are outside this milestone.
+The current implementation scope is Phase 1.6, Automatic Image Retrieval. Phase 1.7 and later require explicit approval to begin. Budget features are excluded from all of Phase 1, including fields, schemas, expense calculations, pricing services, plans and optimization. Manual uploads, persistence, and the frontend remain outside this milestone.
 
 ## Travel input contract
 
@@ -29,6 +29,13 @@ The current implementation scope is Phase 1.5.4, Deterministic Metadata Reliabil
 - Serve the existing input contract at `POST /api/v1/itineraries/generate`. Independently validate drafts against the normalized request. Track request compliance, internal consistency, and external verification separately. Image search hints use geographic text without URLs.
 - Keep itinerary limits separate from the diagnostic. Allow at most one correction and one shared transient retry under the generation deadline. Never return a draft known to fail required checks. See the [endpoint, limits, and example](README.md#itinerary-generation).
 - Run the [offline quality evaluation](README.md#quality-evaluation) for representative fixtures. Live case evaluation requires explicit authorization and configured credentials.
+
+## Image retrieval
+
+- Use `app/images/` as an independent asynchronous Wikimedia Commons and Wikipedia discovery service. It consumes existing itinerary attraction metadata and server-generated image hints; it never calls Gemini.
+- Keep provider requests bounded by concurrency, timeout, a single retry, duplicate request coalescing, and bounded TTL cache. Use a descriptive User-Agent.
+- Accept only HTTPS Wikimedia image URLs and Wikimedia source/license URLs from provider responses. Require a relevant attraction and geographic match plus usable license metadata. Sanitize attribution and return `found`, `missing`, or `unavailable` per attraction.
+- Expose image discovery at `POST /api/v1/itineraries/images`. Image retrieval failures do not modify or invalidate itinerary results. Do not fetch caller-supplied URLs.
 
 ## Engineering rules
 

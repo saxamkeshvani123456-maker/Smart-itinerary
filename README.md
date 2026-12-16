@@ -36,6 +36,7 @@ Creating `.env` is optional. The application reads `backend/.env` if present and
 | `GET /api/v1/status` | Status, application name, version and environment |
 | `POST /api/v1/travel-requirements/validate` | Normalized travel requirements, applied defaults, derived values and warnings |
 | `POST /api/v1/itineraries/generate` | Independently checked draft, clarification request, or infeasibility explanation |
+| `POST /api/v1/itineraries/images` | Licensed image metadata for attractions in an existing itinerary |
 | `GET /docs` | Swagger UI |
 | `GET /openapi.json` | OpenAPI document |
 
@@ -258,6 +259,20 @@ A successful HTTP 200 response has `request_id`, `itinerary`, `normalized_requir
 ```
 
 Invalid input and unsupported duration return HTTP 422. Missing credentials and unavailable providers return HTTP 503. Failed draft validation or malformed or truncated model output returns HTTP 502, and expired deadlines return HTTP 504. Provider safety blocks return HTTP 422 with `ai_blocked_output`. HTTP errors carry a sanitized code and request ID, and include generation or validation metadata when available. Legitimate `clarification_required` and `infeasible` results are HTTP 200 planning outcomes.
+
+### Automatic image retrieval
+
+Submit an existing itinerary object, such as the `itinerary` value returned by the generation endpoint. The API selects attraction destinations and returns one result per attraction. It searches Wikimedia Commons first and uses Wikipedia page image discovery as a fallback; fallback images still require Wikimedia license metadata. Retrieval is independent of Gemini and never changes itinerary validation.
+
+```powershell
+$generated = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/v1/itineraries/generate' -ContentType 'application/json' -Body $body
+$images = @{ itinerary = $generated.itinerary } | ConvertTo-Json -Depth 30
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/v1/itineraries/images' -ContentType 'application/json' -Body $images | ConvertTo-Json -Depth 10
+```
+
+Each result includes a destination ID and `found`, `missing`, or `unavailable` status. Found results contain original and thumbnail URLs, provider, image title, sanitized author and attribution, license name and URL, source page, and available dimensions. Requests use a descriptive User-Agent, bounded concurrency, short timeouts, one retry for rate limits or provider errors, duplicate request coalescing, and an in-memory TTL cache. Only HTTPS Wikimedia image hosts and source pages are accepted. Tests mock provider responses and make no live Wikimedia calls.
+
+Run focused checks from `backend` with `.\.venv\Scripts\python.exe -m pytest tests\test_images.py`.
 
 ### Quality evaluation
 

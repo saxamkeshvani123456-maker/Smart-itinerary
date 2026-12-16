@@ -13,7 +13,7 @@ Smart Itinerary turns travel requirements and optional preferences into a valida
 | 1.5.2 Itinerary quality enhancement | Improve duration, discovery, routes, daily schedules and activity semantics, with offline quality signals | Complete with offline verification |
 | 1.5.3 Structured output reliability | Distinguish JSON and schema failures, improve output instructions, and share the bounded correction across schema and itinerary issues | Complete with offline verification |
 | 1.5.4 Deterministic metadata reliability | Reconcile unambiguous provenance and build image search hints before strict validation | Complete with offline verification |
-| 1.6 Automatic destination image retrieval | Retrieve authentic destination and attraction images with source attribution | Planned |
+| 1.6 Automatic destination image retrieval | Retrieve authentic destination and attraction images with source attribution | Complete with mocked verification |
 | 1.7 Manual image management | Support manual image uploads and replacement when retrieval is unavailable | Planned |
 | 1.8 Data persistence | Store and retrieve validated itineraries and image references | Planned |
 | 1.9 Complete API integration | Connect input, generation, validation, images and persistence through the API | Planned |
@@ -34,3 +34,5 @@ Phase 1.5.2 uses `itinerary-v1.3.0` and adds [quality evaluation](../README.md#q
 Phase 1.5.3 uses `itinerary-v1.4.0` and adds [sanitized diagnostics and bounded schema correction](../README.md#structured-output-diagnostics). A reported live evaluation failed on destination source and image search metadata.
 
 Phase 1.5.4 uses `itinerary-v1.5.0` with [deterministic metadata preparation](../README.md#itinerary-prompt-and-draft-contract). Offline SDK fixtures reproduce the reported failure categories and repair the safe cases in one attempt. Live verification of this revision remains pending.
+
+Phase 1.6 adds `POST /api/v1/itineraries/images`, which searches Wikimedia Commons and falls back to Wikipedia image discovery for licensed attraction photographs. Requests are asynchronous, bounded and cached; response statuses distinguish `found`, `missing`, and `unavailable`. Provider behavior is covered by mocked tests; no live Wikimedia requests are part of the test suite.
