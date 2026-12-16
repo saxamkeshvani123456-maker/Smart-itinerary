@@ -28,6 +28,19 @@ class Settings(BaseSettings):
         default="data/manual-images.sqlite3", validation_alias="IMAGE_DATABASE_PATH"
     )
 
+    db_host: str = Field(default="localhost", min_length=1, validation_alias="DB_HOST")
+    db_port: int = Field(default=5432, ge=1, le=65535, validation_alias="DB_PORT")
+    db_name: str = Field(default="smart_itinerary", min_length=1, validation_alias="DB_NAME")
+    db_user: str = Field(default="smart_itinerary_user", min_length=1, validation_alias="DB_USER")
+    db_password: SecretStr = Field(
+        default=SecretStr(""), validation_alias="DB_PASSWORD", repr=False, exclude=True
+    )
+
+    @field_validator("db_password", mode="before")
+    @classmethod
+    def preserve_database_password(cls, value: object) -> object:
+        return SecretStr(value) if isinstance(value, str) else value
+
     gemini_api_key: SecretStr | None = Field(
         default=None, validation_alias="GEMINI_API_KEY", repr=False, exclude=True
     )

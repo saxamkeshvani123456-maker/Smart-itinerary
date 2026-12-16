@@ -3,6 +3,7 @@ import logging
 import uvicorn
 
 from app.core.config import Settings
+from app.core.event_loop import server_loop
 
 
 def main() -> None:
@@ -21,6 +22,7 @@ def main() -> None:
         port=settings.port,
         log_level="debug" if settings.debug else settings.log_level.lower(),
         access_log=False,
+        loop=server_loop(),
     )
 
 

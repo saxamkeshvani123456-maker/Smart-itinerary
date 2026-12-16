@@ -332,6 +332,41 @@ Manual image management runs in development on loopback only. Keep the API on yo
 5. For a combined gallery, send the same itinerary to `POST /api/v1/itineraries/images` with the optional `gallery_id` query parameter and the gallery key. This also runs automatic image discovery. Manual images are appended, and the automatic status and cover fields keep their existing meaning.
 6. Run `DELETE /api/v1/itineraries/images/manual/{gallery_id}/{image_id}` with the same IDs and key. Expect HTTP 204. Repeating the GET should return HTTP 404.
 
+## PostgreSQL foundation
+
+Phase 1.8.1 adds a pooled PostgreSQL connection using SQLAlchemy 2 and Psycopg 3. FastAPI owns one async engine per process, opens connections on demand, and disposes the pool at shutdown. The typed transaction context in `app/db/database.py` commits or rolls back and closes its session. The pool allows five concurrent connections per process with no overflow. Pool acquisition and each connection attempt have five-second limits. The app sets a five-second PostgreSQL statement timeout. Manual photographs continue to use the Phase 1.7 SQLite store.
+
+Run this in PowerShell and edit the ignored file locally.
+
+```powershell
+Set-Location 'D:\Smart-itinerary\backend'
+$env:PIP_CACHE_DIR = Join-Path (Get-Location).Path '.venv\pip-cache'
+.\.venv\Scripts\python.exe -m pip install -e '.[dev]'
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+Start-Process notepad.exe -ArgumentList '.env' -Wait
+```
+
+Set `DB_HOST=localhost`, `DB_PORT=5432`, `DB_NAME=smart_itinerary`, and `DB_USER=smart_itinerary_user`. Set `DB_PASSWORD` to your password in the editor. Use dotenv quoting for spaces or comment characters and enter the password as text without URL encoding. For a password containing a literal dotenv expansion such as `${NAME}`, supply `DB_PASSWORD` as a process environment variable via your local secret tooling. The connection URL is built from separate fields and is never written to Alembic configuration.
+
+```powershell
+.\.venv\Scripts\python.exe -m app.db.diagnose
+$LASTEXITCODE
+```
+
+On Windows, both `python -m app` and the diagnostic select an asyncio selector loop for async Psycopg. If launching Uvicorn directly on Windows, pass `--loop app.core.event_loop:selector_loop`. Alembic uses synchronous Psycopg.
+
+The read-only `SELECT 1` probe reports connection status and exits with 0 on success or 1 on failure. With the app running, `Invoke-RestMethod http://127.0.0.1:8000/api/v1/status/database` performs the same check. A failed database probe returns HTTP 503 with `database_unavailable`. The separate `/health` endpoint reports process liveness.
+
+Alembic configuration lives in `backend/alembic.ini` and `backend/migrations/`. Check the migration setup offline with `.\.venv\Scripts\python.exe -m alembic upgrade head --sql`. This phase has no schema revisions.
+
+The default test suite uses mocked PostgreSQL connections. To run the optional integration test, first provision a separate database such as `smart_itinerary_test` and grant the configured user access. Run from `backend`.
+
+```powershell
+$env:DB_TEST_NAME = 'smart_itinerary_test'
+.\.venv\Scripts\python.exe -m pytest tests/test_database.py -k integration
+Remove-Item Env:DB_TEST_NAME
+```
+
 ## Checks
 
 From `backend`, run:

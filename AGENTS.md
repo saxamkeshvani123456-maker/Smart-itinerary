@@ -4,7 +4,7 @@ Build a travel planner that captures user travel requirements and optional prefe
 
 ## Scope
 
-Phase 1.7 covers local manual image uploads and SQLite image storage. Phase 1.8 and later require explicit approval. Budget features are excluded from Phase 1.
+Phase 1.8.1 covers the PostgreSQL foundation. Phase 1.8.2 and later require explicit approval. SQLite remains the manual image store for this phase. Budget features are excluded from Phase 1.
 
 ## Travel input contract
 
@@ -38,6 +38,11 @@ Phase 1.7 covers local manual image uploads and SQLite image storage. Phase 1.8 
 - Expose image discovery at `POST /api/v1/itineraries/images`. Image retrieval failures do not modify or invalidate itinerary results. Do not fetch caller-supplied URLs.
 
 - Keep manual galleries scoped to a server-issued gallery ID, a per-gallery access key, and the supplied itinerary. Store optimized photographs and thumbnails as SQLite BLOBs. Enable manual routes only in local development.
+
+## PostgreSQL
+
+- Use the lifespan-owned async SQLAlchemy and Psycopg pool and typed transaction context in `app/db/`. Keep credentials in environment settings and report failures without provider details.
+- Manage PostgreSQL schema changes through Alembic. Run integration tests only against a separately provisioned database. See the [PostgreSQL setup](README.md#postgresql-foundation).
 
 ## Engineering rules
 
