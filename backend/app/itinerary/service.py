@@ -27,6 +27,12 @@ from app.travel.schemas import NormalizedTravelRequirements, TravelRequirementsI
 from app.travel.service import normalize_requirements
 
 logger = logging.getLogger("smart_itinerary.itinerary")
+MAX_MINIMUM_CORRECTION_SECONDS = 15.0
+MINIMUM_CORRECTION_FRACTION = 0.2
+
+
+class CorrectionBudgetExhausted(TimeoutError):
+    """The remaining shared deadline cannot accommodate a correction attempt."""
 
 
 class GenerationMetadata(BaseModel):
@@ -191,6 +197,7 @@ class ItineraryGenerationService:
                         "duration_ms": round((loop.time() - started) * 1000, 2),
                         "completed_provider_attempts": attempt_count,
                         "correction_count": correction_count,
+                        "remaining_seconds": round(max(0, deadline - loop.time()), 3),
                     }
                 )
             )
@@ -235,8 +242,11 @@ class ItineraryGenerationService:
 
         async def correct(current: ItineraryPrompt) -> ItineraryResult:
             nonlocal correction_count
-            if loop.time() >= deadline:
-                raise TimeoutError
+            minimum = min(
+                MAX_MINIMUM_CORRECTION_SECONDS, deadline_seconds * MINIMUM_CORRECTION_FRACTION
+            )
+            if deadline - loop.time() < minimum:
+                raise CorrectionBudgetExhausted
             correction_count = 1
             return await submit(current, max_attempts - attempt_count - 1)
 
@@ -315,11 +325,21 @@ class ItineraryGenerationService:
                     generation=metadata(),
                     validation=last_report,
                 )
-        except TimeoutError:
-            log_timeout("itinerary_timeout")
+        except TimeoutError as exc:
+            log_timeout(
+                "itinerary_timeout",
+                "insufficient correction time"
+                if isinstance(exc, CorrectionBudgetExhausted)
+                else None,
+            )
+            message = (
+                f"The time remaining for {stage} was insufficient."
+                if isinstance(exc, CorrectionBudgetExhausted)
+                else f"The itinerary generation deadline elapsed during {stage}."
+            )
             raise ItineraryGenerationError(
                 "itinerary_timeout",
-                f"The itinerary generation deadline elapsed during {stage}.",
+                message,
                 504,
                 generation=metadata(),
                 validation=last_report,

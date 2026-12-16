@@ -44,6 +44,8 @@ The server assigns an `X-Request-ID` to each response and includes the same iden
 
 ## Unified itinerary planning
 
+See the [frontend integration guide](docs/frontend-integration.md) for the endpoint and response reference, and the [backend final report](docs/backend-final-report.md) for measurements and live smoke commands.
+
 POST /api/v1/itineraries/plan accepts the same flat JSON as itinerary generation plus optional images_per_site (integer 1 to 8, default 4). It validates the generated draft, saves it when local history is authorized, then looks up attraction photos and saves their metadata. Provider calls run outside database transactions. Clarification and infeasibility outcomes skip persistence and photo lookup.
 
 The version 1.0 response adds outcome, automatic_images keyed by destination ID, manual_gallery_ids, image_availability, missing_image_destination_ids, warnings, stages, and total_duration_ms to the existing generation fields. The original generation metadata and validation report remain available. Galleries contain URLs and attribution metadata. A newly generated itinerary has no manual associations. Retrieve the saved itinerary to see associations added later.
@@ -59,7 +61,7 @@ The existing generation deadlines still apply. ITINERARY_PLAN_IMAGE_TIMEOUT_SECO
 
 With authorized trip history, send an optional Idempotency-Key header of 1 to 128 letters, digits, periods, underscores, colons or hyphens. Identical input under the same key shares one operation within a single server process. Replays retain the original stage results, set replayed to true, and receive a new request ID. Omitting images_per_site is equivalent to explicitly sending 4. Different input under an active key returns HTTP 409 with idempotency_conflict.
 
-The process keeps up to 32 keys for 15 minutes after completion. It returns HTTP 503 with idempotency_capacity when full. A disconnected caller does not cancel shared keyed work. Graceful shutdown cancels pending work. Generation errors release the key for an explicit retry. A response with an unconfirmed save remains replayable within the retention period. Replaying a deleted saved trip returns 404. Restarts, multiple workers, and expiry limit the guarantee. External provider execution and database commits are not exactly once.
+The process keeps up to 32 keys for 15 minutes after completion. It returns HTTP 503 with idempotency_capacity when full. A disconnected caller does not cancel shared keyed work. Graceful shutdown cancels pending work. Generation errors release the key for an explicit retry. A response with an unconfirmed save remains replayable within the retention period. A replay with a saved ID reads the current authorized draft and gallery references from PostgreSQL. The warnings and timings describe the original attempt. Replaying a deleted saved trip returns 404. Restarts, multiple workers, and expiry limit the guarantee. External provider execution and database commits are not exactly once.
 
 Keep the shared history key server-side. Existing loopback and ownership rules apply. Manual galleries still require their own key. Production use requires separate authentication and durable idempotency design. No schema migration is needed beyond 1803_saved_itineraries.
 
@@ -206,13 +208,15 @@ notepad.exe .env
 
 Running the diagnostic makes a live Gemini request and can consume quota. Success prints a model ID, request ID, elapsed time, attempt count, and any token counts Gemini returned. Failure prints a sanitized JSON error and exits with status 1. An absent `usage` event field or a diagnostic `null` usage value means the provider supplied no counts. Individual missing counts are omitted.
 
-The adapter retries rate limits, timeouts, transient network failures, and HTTP 500, 502, 503, and 504 responses. It uses randomized exponential backoff and respects `Retry-After` or Google RPC retry hints within the remaining deadline. The SDK is limited to one attempt per call. Authentication failures, permanent request errors, safety blocks, and invalid structured responses are not transport retries. The itinerary service can use its single semantic correction on eligible schema violations.
+The adapter retries rate limits, timeouts, transient network failures, and HTTP 500, 502, 503, and 504 responses. It uses randomized exponential backoff and respects `Retry-After` or Google RPC retry hints within the remaining deadline. For a rate limit with a positive retry hint, it keeps the `ai_rate_limited` error if waiting would leave less than one configured attempt window. The SDK is limited to one attempt per call. Authentication failures, permanent request errors, safety blocks, and invalid structured responses are not transport retries. The itinerary service can use its single semantic correction on eligible schema violations.
+
+On failure, the diagnostic reports sanitized fields such as `failure_kind`, `upstream_status`, `last_attempt_ms`, `retry_after_seconds`, and `retry_skipped` when available. `upstream_quota` means Gemini returned quota details with HTTP 429. `upstream_http` with status 503 means Gemini returned an unavailable response. Local deadlines and connection/read timeouts have separate categories. For a one-request live diagnostic, set `GEMINI_MAX_RETRIES=0` in the current shell before running the command and restore your prior shell setting afterward. This does not require editing `.env`. No raw provider errors or credential values are printed.
 
 Structured events record the request ID where available, configured model, final outcome, upstream HTTP status when known, attempts, elapsed time, and reported token counts. Events omit keys, prompts, private instructions, and raw responses. Provider account access and model availability depend on the configured key and can be checked with the manual diagnostic. The offline test suite does not verify live provider access.
 
 ## Itinerary prompt and draft contract
 
-`app/itinerary/prompts.py` uses `itinerary-v1.5.0` for generation. It sends server-issued `req-N` references and their exact normalized labels with the rest of the travel data. It asks Gemini to leave `image_search` null. The public input fields are unchanged.
+`app/itinerary/prompts.py` uses `itinerary-v1.5.1` for generation. It sends server-issued `req-N` references and their exact normalized labels with the rest of the travel data. It asks Gemini to leave `image_search` null. The public input fields are unchanged.
 
 Requested attractions are mandatory visits, requested cities and regions are required stops, and discovered attractions are optional. The prompt asks the model to preserve input labels, distinguish likely aliases from genuinely different places, group nearby visits, and report location uncertainty. Significant ambiguity produces a focused clarification question. If time is short, drop optional discoveries first. A plan that still cannot satisfy mandatory constraints produces an infeasible result.
 
@@ -250,7 +254,7 @@ The generation endpoint accepts the same JSON fields as travel validation. The s
 | 4–7 days | 8,192 | 90 s | 120 s |
 | 8–14 days or duration still unknown | 16,384 | 135 s | 180 s |
 
-`ITINERARY_SHORT_TIMEOUT_SECONDS`, `ITINERARY_MEDIUM_TIMEOUT_SECONDS`, and `ITINERARY_LONG_TIMEOUT_SECONDS` override the shared deadlines. Each accepts 1 to 300 seconds. The initial attempt cap is 80% of the short deadline and 75% of the medium and long deadlines. Each retry and correction is capped by the time still available. Restart the backend after editing `.env`.
+`ITINERARY_SHORT_TIMEOUT_SECONDS`, `ITINERARY_MEDIUM_TIMEOUT_SECONDS`, and `ITINERARY_LONG_TIMEOUT_SECONDS` override the shared deadlines. Each accepts 1 to 300 seconds. The initial attempt cap is 80% of the short deadline and 75% of the medium and long deadlines. Each retry and correction is capped by the time still available. A correction starts only when at least 20% of the shared deadline remains, capped at a 15-second minimum. If less time remains, the response reports the insufficient correction budget and retains any existing validation report. Restart the backend after editing `.env`.
 
 Unknown duration selects a bounded allowance and leaves the duration for the model to recommend. Requests over 14 days return `itinerary_duration_unsupported` without calling Gemini. An automatically proposed draft over 14 days receives the same controlled error. A model may also return a feasible clarification question or explain that it cannot plan within the supported duration.
 
@@ -291,7 +295,7 @@ A successful HTTP 200 response has `request_id`, `itinerary`, `normalized_requir
 {
   "request_id": "6c99a1bcaf704516955cb7d3ef6a5969",
   "generation": {
-    "prompt_version": "itinerary-v1.5.0",
+    "prompt_version": "itinerary-v1.5.1",
     "model": "gemini-3.5-flash-lite",
     "duration_ms": 2400,
     "provider_attempt_count": 1,

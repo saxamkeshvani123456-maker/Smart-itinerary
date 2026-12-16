@@ -85,10 +85,34 @@ class GeminiProvider:
                 )
         except APIError as exc:
             raise translate_gemini_error(exc) from None
-        except (TimeoutError, httpx.TimeoutException):
-            raise AIProviderError(Failure.TIMEOUT, retryable=True) from None
-        except (httpx.NetworkError, httpx.RemoteProtocolError, httpx.ProxyError):
-            raise AIProviderError(Failure.UNAVAILABLE, retryable=True) from None
+        except TimeoutError:
+            raise AIProviderError(
+                Failure.TIMEOUT,
+                retryable=True,
+                failure_kind="attempt_deadline",
+            ) from None
+        except httpx.TimeoutException as exc:
+            kind = (
+                "connect_timeout"
+                if isinstance(exc, httpx.ConnectTimeout)
+                else "read_timeout"
+                if isinstance(exc, httpx.ReadTimeout)
+                else "write_timeout"
+                if isinstance(exc, httpx.WriteTimeout)
+                else "pool_timeout"
+                if isinstance(exc, httpx.PoolTimeout)
+                else "transport_timeout"
+            )
+            raise AIProviderError(Failure.TIMEOUT, retryable=True, failure_kind=kind) from None
+        except (httpx.NetworkError, httpx.RemoteProtocolError, httpx.ProxyError) as exc:
+            kind = (
+                "proxy_error"
+                if isinstance(exc, httpx.ProxyError)
+                else "connect_error"
+                if isinstance(exc, httpx.ConnectError)
+                else "transport_error"
+            )
+            raise AIProviderError(Failure.UNAVAILABLE, retryable=True, failure_kind=kind) from None
         except (ValueError, httpx.DecodingError):
             raise AIProviderError(
                 Failure.INVALID, diagnostics=OutputDiagnostics(category="provider_response")
@@ -123,6 +147,9 @@ class GeminiProvider:
         provider_status = None
         usage = None
         status = "failed"
+        error: AIProviderError | None = None
+        attempt_started: float | None = None
+        last_attempt_ms: float | None = None
         phase = "provider setup"
         try:
             async with asyncio.timeout_at(deadline):
@@ -152,6 +179,7 @@ class GeminiProvider:
                     phase = "provider attempt"
                     attempts = attempt
                     provider_status = None
+                    attempt_started = loop.time()
                     try:
                         response = await self._generate_once(
                             client,
@@ -161,17 +189,27 @@ class GeminiProvider:
                             min(limits.attempt_timeout_seconds, remaining),
                         )
                     except AIProviderError as exc:
+                        last_attempt_ms = round((loop.time() - attempt_started) * 1000, 2)
+                        attempt_started = None
                         provider_status = exc.upstream_status
                         if not exc.retryable or attempt > limits.max_retries:
                             raise
                         delay = max(
                             exc.retry_after or 0, uniform(0, min(4, 0.5 * 2 ** (attempt - 1)))
                         )
-                        if delay >= deadline - loop.time():
+                        remaining = deadline - loop.time()
+                        # A quota-advised wait must leave time for the next configured attempt.
+                        quota_wait = exc.code == "ai_rate_limited" and (exc.retry_after or 0) > 0
+                        if delay >= remaining or (
+                            quota_wait and remaining - delay < limits.attempt_timeout_seconds
+                        ):
+                            exc.retry_skipped = "insufficient_remaining_budget"
                             raise
                         phase = "retry backoff"
                         await asyncio.sleep(delay)
                     else:
+                        last_attempt_ms = round((loop.time() - attempt_started) * 1000, 2)
+                        attempt_started = None
                         provider_status = 200
                         phase = "provider response validation"
                         usage = extract_usage(response)
@@ -184,13 +222,14 @@ class GeminiProvider:
                         )
             raise AssertionError("The bounded generation loop must return or raise.")
         except TimeoutError:
-            error = AIProviderError(Failure.TIMEOUT)
+            error = AIProviderError(Failure.TIMEOUT, failure_kind="overall_deadline")
             error.timeout_stage = phase
             error.attempts, error.usage = attempts, usage
             error.model = model if safe_model else None
             status = error.code
             raise error from None
         except AIProviderError as exc:
+            error = exc
             if exc.code == "ai_timeout":
                 exc.timeout_stage = phase
             exc.attempts, exc.usage = attempts, usage
@@ -201,14 +240,21 @@ class GeminiProvider:
             status = "cancelled"
             raise
         finally:
+            duration_ms = round((loop.time() - started) * 1000, 2)
+            if attempt_started is not None:
+                last_attempt_ms = round((loop.time() - attempt_started) * 1000, 2)
+            if error is not None:
+                error.duration_ms = duration_ms
+                error.last_attempt_ms = last_attempt_ms
             self._log_result(
                 model if safe_model else None,
                 status,
                 provider_status,
                 attempts,
-                round((loop.time() - started) * 1000, 2),
+                duration_ms,
                 usage,
                 phase if status in {"ai_timeout", "cancelled"} else None,
+                error,
             )
 
     @staticmethod
@@ -220,6 +266,7 @@ class GeminiProvider:
         duration_ms: float,
         usage: TokenUsage | None,
         timeout_stage: str | None,
+        error: AIProviderError | None,
     ) -> None:
         event: dict[str, object] = {
             "event": "ai_generation",
@@ -233,6 +280,8 @@ class GeminiProvider:
         }
         if timeout_stage is not None:
             event["stage"] = timeout_stage
+        if error is not None:
+            event.update(error.diagnostic_context())
         if usage is not None:
             event["usage"] = {
                 key: value for key, value in asdict(usage).items() if value is not None

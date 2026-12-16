@@ -16,11 +16,11 @@ from app.core.event_loop import database_loop_factory
 from app.db.database import DatabaseUnavailable
 from app.images.schemas import GalleryImage, RetrievedImage
 from app.images.service import ImageRetrievalService
-from app.itinerary.evaluation_cases import fixture_itinerary
+from app.itinerary.evaluation_cases import EvaluationCase, fixture_itinerary
 from app.itinerary.persistence import SavedItineraries
 from app.itinerary.plan_contract import PlanResponse
 from app.itinerary.plan_keys import PlanKeyError, PlanKeys
-from app.itinerary.schemas import Destination, ItineraryResult
+from app.itinerary.schemas import ActivityTiming, Destination, ItineraryResult
 from app.main import create_app
 
 BASE = "/api/v1/itineraries"
@@ -315,7 +315,7 @@ def test_postgres_failure_returns_draft_and_replays_without_regenerating(
 def test_measure_mocked_plan_endpoint_overhead() -> None:
     async def run() -> None:
         samples = 24
-        provider = ScriptedProvider(*[(fixture_itinerary(CASE), 1)] * (2 * (samples + 2)))
+        provider = ScriptedProvider(*[(fixture_itinerary(CASE), 1)] * (3 * samples + 4))
         images = Images()
         async with client_for(provider, images) as client:
             durations: dict[str, list[float]] = {"generate": [], "plan": []}
@@ -336,6 +336,21 @@ def test_measure_mocked_plan_endpoint_overhead() -> None:
             for name, values in (durations | {"plan_after_generation": enrichment}).items():
                 p95 = quantiles(values, n=20, method="inclusive")[18]
                 print(f"{name}: n={samples}, median={median(values):.2f} ms, p95={p95:.2f} ms")
+
+            async def timed_plan() -> float:
+                started = perf_counter()
+                response = await client.post(f"{BASE}/plan", json=REQUEST)
+                assert response.status_code == 200
+                return (perf_counter() - started) * 1000
+
+            concurrent = []
+            for _ in range(3):
+                concurrent.extend(await asyncio.gather(*(timed_plan() for _ in range(8))))
+            p95 = quantiles(concurrent, n=20, method="inclusive")[18]
+            print(
+                f"concurrent_plan: n={samples}, median={median(concurrent):.2f} ms, "
+                f"p95={p95:.2f} ms"
+            )
 
     asyncio.run(run())
 
@@ -379,5 +394,175 @@ def test_image_coalescing_cancels_only_after_last_waiter() -> None:
             assert provider_cancelled.is_set() and calls == 1
             assert not service._pending and not service._waiters
             await service.aclose()
+
+    asyncio.run(run())
+
+
+def test_frontend_plan_matrix_on_postgres(database_sandbox: Sandbox) -> None:
+    database_sandbox.upgrade()
+    cases = [
+        CASE_BY_NAME[name]
+        for name in (
+            "same-city-attractions",
+            "multiple-cities",
+            "mixed-destinations",
+            "automatic-duration",
+            "fixed-dates",
+            "one-way",
+            "overnight",
+            "ambiguous",
+            "insufficient-duration",
+        )
+    ]
+    cases.append(
+        EvaluationCase(
+            "one-day",
+            CASE_BY_NAME["mandatory-attraction"].inputs.model_copy(
+                update={
+                    "starting_location": "Jaipur",
+                    "trip_duration_days": 1,
+                }
+            ),
+            CASE_BY_NAME["mandatory-attraction"].places,
+            "draft",
+            False,
+        )
+    )
+    cases.append(
+        EvaluationCase(
+            "long",
+            CASE.inputs.model_copy(update={"trip_duration_days": 14}),
+            CASE.places,
+            "draft",
+            False,
+        )
+    )
+    international = cases[6]
+    cases.append(
+        EvaluationCase(
+            "overnight",
+            international.inputs.model_copy(update={"starting_location": "Dubai, UAE"}),
+            international.places,
+            "draft",
+            False,
+        )
+    )
+    plans = [fixture_itinerary(case) for case in cases]
+    leg = plans[-1].days[0].activities[0]
+    leg.name = "Overnight flight to Jaipur"
+    leg.timing = ActivityTiming(
+        end_day_offset=1, start_utc_offset_minutes=240, end_utc_offset_minutes=330
+    )
+    leg.estimated_duration_minutes = 390
+
+    async def run() -> None:
+        provider = ScriptedProvider(*[(item, 1) for item in plans])
+        images = Images()
+        async with client_for(provider, images, database_sandbox) as client:
+            for case in cases:
+                before = images.calls
+                response = await client.post(
+                    f"{BASE}/plan",
+                    headers=AUTH,
+                    json=case.inputs.model_dump(mode="json", exclude_unset=True),
+                )
+                assert response.status_code == 200, (case.name, response.text)
+                body = response.json()
+                assert body["outcome"] == case.expected
+                if case.expected != "draft":
+                    assert body["itinerary_id"] is None and images.calls == before
+                    continue
+                assert body["validation"]["metrics"]["schedule_conflicts"] == 0
+                assert body["validation"]["metrics"]["scheduled_mandatory_attractions"] == sum(
+                    place.kind == "attraction" for place in case.places
+                )
+                saved = await client.get(f"{BASE}/saved/{body['itinerary_id']}", headers=AUTH)
+                assert saved.json()["draft"]["itinerary"] == body["itinerary"]
+                assert body["generation"]["correction_count"] == 0
+            assert len(provider.calls) == len(cases)
+
+    asyncio.run(run(), loop_factory=database_loop_factory())
+
+
+def test_replay_reads_current_gallery_state_and_respects_deletion(
+    database_sandbox: Sandbox,
+) -> None:
+    database_sandbox.upgrade()
+    database_sandbox.enable_images()
+
+    async def run() -> None:
+        provider = ScriptedProvider((fixture_itinerary(CASE), 1))
+        images = Images("fail")
+        headers = AUTH | {"Idempotency-Key": "fixture-replay"}
+        async with client_for(provider, images, database_sandbox) as client:
+            response = await client.post(f"{BASE}/plan", json=REQUEST, headers=headers)
+            assert response.status_code == 200, response.text
+            original = response.json()
+            assert original["image_availability"] == "unavailable"
+            trip_id = original["itinerary_id"]
+            target = f"{BASE}/saved/{trip_id}"
+            itinerary = original["itinerary"]
+            attraction = next(
+                place
+                for place in itinerary["destinations"]
+                if place["destination_type"] == "attraction"
+            )
+            gallery = await client.post(
+                f"{BASE}/images/manual/galleries",
+                json={"itinerary": itinerary, "destination_id": attraction["destination_id"]},
+            )
+            assert gallery.status_code == 201, gallery.text
+            gallery_id = gallery.json()["gallery_id"]
+            attachment = await client.post(
+                f"{target}/galleries",
+                json={"gallery_id": gallery_id},
+                headers=AUTH | {"X-Gallery-Key": gallery.json()["access_key"]},
+            )
+            assert attachment.status_code == 204
+            images.mode = "complete"
+            refresh = await client.post(
+                f"{BASE}/images",
+                params={"itinerary_id": trip_id},
+                json={"itinerary": itinerary},
+                headers=AUTH,
+            )
+            assert refresh.status_code == 200
+            before_replay = images.calls
+            replay = await client.post(f"{BASE}/plan", json=REQUEST, headers=headers)
+            assert replay.status_code == 200, replay.text
+            result = replay.json()
+            assert result["replayed"] and result["image_availability"] == "complete"
+            assert result["manual_gallery_ids"] == {attraction["destination_id"]: gallery_id}
+            assert result["stages"] == original["stages"]
+            assert images.calls == before_replay
+            assert (await client.delete(target, headers=AUTH)).status_code == 204
+            assert (
+                await client.post(f"{BASE}/plan", json=REQUEST, headers=headers)
+            ).status_code == 404
+            assert len(provider.calls) == 1
+
+    asyncio.run(run(), loop_factory=database_loop_factory())
+
+
+def test_plan_body_limit_and_openapi_security() -> None:
+    app = create_app(Settings(_env_file=None, environment="test"))
+    schema = app.openapi()
+    assert schema["paths"][f"{BASE}/plan"]["post"]["security"] == [{"ItineraryKey": []}]
+    assert schema["paths"][f"{BASE}/saved/{{itinerary_id}}/galleries"]["post"]["security"] == [
+        {"ItineraryKey": [], "GalleryKey": []}
+    ]
+
+    async def run() -> None:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://localhost",
+        ) as client:
+            response = await client.post(
+                f"{BASE}/plan",
+                content=b" " * (256 * 1024 + 1),
+                headers={"Content-Type": "application/json"},
+            )
+            assert response.status_code == 413
+            assert response.json()["request_id"] == response.headers["X-Request-ID"]
 
     asyncio.run(run())

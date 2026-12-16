@@ -32,6 +32,7 @@ class AIProviderError(Exception):
         upstream_status: int | None = None,
         retry_after: float | None = None,
         diagnostics: OutputDiagnostics | None = None,
+        failure_kind: str | None = None,
     ) -> None:
         self.code, self.http_status, message = failure.value
         self.retryable = retryable
@@ -39,10 +40,28 @@ class AIProviderError(Exception):
         self.retry_after = retry_after
         self.diagnostics = diagnostics
         self.timeout_stage: str | None = None
+        self.failure_kind = failure_kind
+        self.retry_skipped: str | None = None
+        self.duration_ms: float | None = None
+        self.last_attempt_ms: float | None = None
         self.attempts = 0
         self.model: str | None = None
         self.usage: TokenUsage | None = None
         super().__init__(message)
+
+    def diagnostic_context(self) -> dict[str, object]:
+        return {
+            key: value
+            for key, value in {
+                "failure_kind": self.failure_kind,
+                "upstream_status": self.upstream_status,
+                "stage": self.timeout_stage,
+                "retry_after_seconds": self.retry_after,
+                "retry_skipped": self.retry_skipped,
+                "last_attempt_ms": self.last_attempt_ms,
+            }.items()
+            if value is not None
+        }
 
 
 def _retry_after_header(value: str | None) -> float | None:
@@ -63,6 +82,7 @@ def translate_gemini_error(exc: APIError) -> AIProviderError:
     error = payload.get("error", payload)
     details = error.get("details", []) if isinstance(error, dict) else []
     auth_error = False
+    quota_error = False
     retry_hint = None
     for detail in details if isinstance(details, list) else []:
         if not isinstance(detail, dict):
@@ -74,6 +94,7 @@ def translate_gemini_error(exc: APIError) -> AIProviderError:
             "API_KEY_HTTP_REFERRER_BLOCKED",
             "API_KEY_IP_ADDRESS_BLOCKED",
         )
+        quota_error |= detail.get("@type") == "type.googleapis.com/google.rpc.QuotaFailure"
         delay = detail.get("retryDelay")
         if (
             detail.get("@type") == "type.googleapis.com/google.rpc.RetryInfo"
@@ -105,4 +126,5 @@ def translate_gemini_error(exc: APIError) -> AIProviderError:
         retryable=retryable,
         upstream_status=code,
         retry_after=retry_hint,
+        failure_kind="upstream_quota" if code == 429 and quota_error else "upstream_http",
     )

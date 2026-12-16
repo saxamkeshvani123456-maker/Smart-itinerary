@@ -142,15 +142,12 @@ async def plan_itinerary(
     )
     original = dict(await request.json())
     original.pop("images_per_site", None)
-    inputs = TravelRequirementsInput.model_validate_json(
-        requirements.model_dump_json(exclude={"images_per_site"}, exclude_unset=True)
-    )
     request_id: str = request.state.request_id
     images_per_site = requirements.images_per_site
 
     async def execute() -> PlanResponse:
         return await service.plan(
-            inputs, original, request_id=request_id, images_per_site=images_per_site
+            requirements, original, request_id=request_id, images_per_site=images_per_site
         )
 
     if idempotency_key is None:
@@ -168,9 +165,9 @@ async def plan_itinerary(
         except PlanKeyError as exc:
             return error_response(request, exc.status, exc.code, str(exc))
         if replayed:
-            if result.itinerary_id is not None:
-                await store.require_saved(result.itinerary_id)
             result = result.model_copy(update={"request_id": request_id, "replayed": True})
+            if result.itinerary_id is not None:
+                result.refresh_saved(await store.get(result.itinerary_id), images_per_site)
     if result.outcome == "persistence_failed":
         return JSONResponse(status_code=503, content=result.model_dump(mode="json"))
     return result

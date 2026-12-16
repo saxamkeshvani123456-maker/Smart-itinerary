@@ -26,7 +26,7 @@ class _MediaWikiAPIError(ValueError):
 
 
 def _words(value: str) -> set[str]:
-    return {word.casefold() for word in re.findall(r"[\w]+", value) if len(word) > 1}
+    return {word.casefold() for word in re.findall(r"[^\W_]+", value) if len(word) > 1}
 
 
 def _safe_text(value: object, limit: int = 500) -> str | None:
@@ -475,7 +475,12 @@ def _image_from_info(
         return None
     author = _plain(meta("Artist")) or "Author not provided"
     credit = _plain(meta("Credit"))
-    attribution = _safe_text(f"{author}. {credit}" if credit and credit != author else author)
+    cleaned_author = author.rstrip(" .")
+    cleaned_credit = (credit or "").strip(" .")
+    if cleaned_credit and cleaned_credit.casefold() != cleaned_author.casefold():
+        attribution = _safe_text(f"{cleaned_author}. {cleaned_credit}")
+    else:
+        attribution = _safe_text(author)
     return GalleryImage(
         file_page=file_page,
         image_url=image_url,

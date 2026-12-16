@@ -4,7 +4,7 @@ Build a travel planner that captures user travel requirements and optional prefe
 
 ## Scope
 
-Phase 1.9 covers the integrated itinerary planning workflow. Later phases require explicit approval. Budget features are excluded from Phase 1.
+Phase 1.10 completes backend testing and frontend integration documentation. Frontend implementation and production deployment require separate approval. Budget features are excluded from Phase 1.
 
 ## Travel input contract
 
@@ -22,7 +22,7 @@ Phase 1.9 covers the integrated itinerary planning workflow. Later phases requir
 
 ## Itinerary prompt and structured drafts
 
-- Build from `NormalizedTravelRequirements` with `app/itinerary/prompts.py`. Keep the `itinerary-v1.5.0` generation instructions separate from untrusted JSON travel data. Prepare destination metadata after JSON decoding and before strict schema validation. Server-issued references and normalized labels remain authoritative. Build image search hints in Python from available fields. Preserve mandatory visit checks and reject conflicting bindings.
+- Build from `NormalizedTravelRequirements` with `app/itinerary/prompts.py`. Keep the `itinerary-v1.5.1` generation instructions separate from untrusted JSON travel data. Prepare destination metadata after JSON decoding and before strict schema validation. Server-issued references and normalized labels remain authoritative. Build image search hints in Python from available fields. Preserve mandatory visit checks and reject conflicting bindings.
 - Keep output validation strict. Share one semantic correction across eligible schema and itinerary errors. Expose only sanitized error categories, known schema paths, and stable error codes.
 - Report heuristic quality observations separately from independent validation errors. Keep optional discoveries optional, retain known mandatory visits, and preserve explicit timing constraints. Quality warnings do not trigger provider calls.
 - Prompt for mandatory requested visits, optional discoveries, a practical route, and realistic local-time schedules. Respect fixed dates and duration. Report material ambiguity or incompatible requirements. Keep travel estimates distinct from verified information.
@@ -50,6 +50,7 @@ Phase 1.9 covers the integrated itinerary planning workflow. Later phases requir
 
 - Use `POST /api/v1/itineraries/plan` to coordinate generation, validation, history and image services. Save valid drafts before enrichment and keep provider calls outside database transactions.
 - Treat photo lookup and photo metadata failures as recoverable. Keep replay keys scoped to authorized local trip history and bounded per process. Report completed stage timings separately from live progress.
+- On replay, read saved itinerary and gallery state through the existing owner-scoped PostgreSQL store. Keep original stage timings historical. Use the [frontend integration contract](docs/frontend-integration.md) and [final backend report](docs/backend-final-report.md) when changing client behavior.
 
 ## Engineering rules
 

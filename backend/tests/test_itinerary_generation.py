@@ -16,8 +16,9 @@ from app.ai.parsing import parse_output
 from app.ai.provider import GenerationOptions, GenerationResult, TokenUsage
 from app.core.config import Settings
 from app.itinerary.evaluate import FixtureProvider, evaluate_case
-from app.itinerary.evaluation_cases import CASES, EvaluationCase, fixture_itinerary
+from app.itinerary.evaluation_cases import CASES, EvaluationCase, Place, fixture_itinerary
 from app.itinerary.generation_profile import ItineraryGenerationProfile
+from app.itinerary.prompts import build_generation_prompt
 from app.itinerary.provenance import reconcile_provenance
 from app.itinerary.quality import review_quality
 from app.itinerary.repairs import repair_draft
@@ -31,6 +32,7 @@ from app.itinerary.schemas import (
 from app.itinerary.service import ItineraryGenerationError, ItineraryGenerationService
 from app.itinerary.validation import validate_itinerary
 from app.main import create_app
+from app.travel.schemas import TravelRequirementsInput
 from app.travel.service import normalize_requirements
 
 pytestmark = pytest.mark.anyio
@@ -107,7 +109,7 @@ async def test_api_correction_revalidates_and_uses_remaining_attempt_budget() ->
     assert response.status_code == 200, response.text
     data = response.json()
     assert data["request_id"] == response.headers["X-Request-ID"]
-    assert data["generation"]["prompt_version"] == "itinerary-v1.5.0"
+    assert data["generation"]["prompt_version"] == "itinerary-v1.5.1"
     assert data["generation"]["provider_attempt_count"] == 3
     assert data["generation"]["correction_count"] == 1
     assert data["generation"]["token_usage"]["total_tokens"] == 60
@@ -1195,3 +1197,202 @@ async def test_provider_timeout_is_sanitized_in_api_and_logs(
     )
     assert event["stage"] == "initial generation"
     assert event["request_id"] == response.headers["X-Request-ID"]
+
+
+@pytest.mark.parametrize("name", ["mandatory-attraction", "mixed-destinations", "fixed-dates"])
+def test_compact_prompt_preserves_normalized_data(name: str) -> None:
+    requirements = normalize_requirements(CASE_BY_NAME[name].inputs).normalized_requirements
+    prompt = build_generation_prompt(requirements)
+    data = json.loads(prompt.user_input)
+    legacy = json.dumps(data, ensure_ascii=False)
+    assert len(prompt.user_input.encode()) < len(legacy.encode())
+    assert json.loads(prompt.user_input) == json.loads(legacy)
+    assert prompt.version == "itinerary-v1.5.1"
+
+
+@pytest.mark.parametrize(("second_start", "warn"), [("13:15", False), ("12:55", True)])
+def test_meal_quality_distinguishes_visible_break_from_short_gap(
+    second_start: str,
+    warn: bool,
+) -> None:
+    case = CASE_BY_NAME["mandatory-attraction"]
+    plan = fixture_itinerary(case)
+    day = plan.days[0]
+    activity = day.activities[0]
+    day.activities = [
+        activity.model_copy(
+            update={"estimated_start_time": "11:00", "estimated_end_time": "12:40"}
+        ),
+        activity.model_copy(
+            update={"estimated_start_time": second_start, "estimated_end_time": "15:00"}
+        ),
+    ]
+    report = review_quality(plan, normalize_requirements(case.inputs).normalized_requirements, 0)
+    missing = any(
+        warning.code == "meal_opportunity_missing" and warning.day_number == 1
+        for warning in report.warnings
+    )
+    assert missing is warn
+
+
+def _jaipur_fort_case(label: str = "Amer Fort, Jaipur, Rajasthan, India") -> EvaluationCase:
+    hawa = "Hawa Mahal, Jaipur, Rajasthan, India"
+    return EvaluationCase(
+        "jaipur-fort",
+        TravelRequirementsInput(
+            starting_location="Jaipur",
+            destinations=[hawa, label],
+            traveller_count=2,
+            trip_duration_days=2,
+        ),
+        (Place(hawa, "Jaipur", "attraction"), Place(label, "Jaipur", "attraction")),
+        "draft",
+        False,
+    )
+
+
+@pytest.mark.parametrize(
+    ("label", "recognized", "city", "echo_alias"),
+    [
+        ("Amer Fort, Jaipur, Rajasthan, India", "Amber Fort", "Jaipur", False),
+        ("Amer Fort, Jaipur, Rajasthan, India", "Amber Fort", "Amer", False),
+        ("Amber Fort, Jaipur, Rajasthan, India", "Amer Fort", "Jaipur", False),
+        (
+            "Amer Fort, Jaipur, Rajasthan, India",
+            "Amber Palace, Rajasthan, India",
+            "Amer, Jaipur",
+            True,
+        ),
+    ],
+)
+async def test_jaipur_fort_validated_alias_skips_correction(
+    monkeypatch: pytest.MonkeyPatch,
+    label: str,
+    recognized: str,
+    city: str,
+    echo_alias: bool,
+) -> None:
+    case = _jaipur_fort_case(label)
+    plan = fixture_itinerary(case)
+    fort = plan.destinations[1]
+    fort.request_ref = "req-2"
+    fort.recognized_name = recognized
+    fort.city = city
+    fort.image_search = None
+    if echo_alias:
+        fort.original_destination = recognized
+    # Deliberately use the requested spelling for the linked activity.
+    plan.days[1].activities[0].location = label
+    provider, calls = _sdk_script(monkeypatch, (200, _candidate(plan.model_dump_json())))
+    try:
+        response = await _post(case, provider)
+    finally:
+        await provider.aclose()
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["generation"]["correction_count"] == 0
+    assert len(calls) == 1
+    assert result["validation"]["metrics"]["scheduled_mandatory_attractions"] == 2
+    assert result["validation"]["metrics"]["covered_destinations"] == 2
+    assert result["itinerary"]["destinations"][1]["original_destination"] == label
+    assert result["itinerary"]["destinations"][1]["recognized_name"] == recognized
+
+
+@pytest.mark.parametrize(
+    ("recognized", "city", "label", "uncertainty", "code"),
+    [
+        (
+            "Jaigarh Fort",
+            "Jaipur",
+            "Amer Fort, Jaipur, Rajasthan, India",
+            None,
+            "destination_label_unresolved",
+        ),
+        (
+            "Amber Fort",
+            "Delhi",
+            "Amer Fort, Jaipur, Rajasthan, India",
+            None,
+            "destination_label_unresolved",
+        ),
+        ("Amber Fort", None, "Amer Fort", None, "destination_label_unresolved"),
+        ("Amber Fort", "Jaipur", "Amer Fort, Agra, India", None, "destination_label_unresolved"),
+        (
+            "Amber Fort",
+            "Jaipur",
+            "Amer Fort",
+            "Conflicting place identities",
+            "destination_identity_unresolved",
+        ),
+        (
+            "Amber Fort, Delhi",
+            "Jaipur",
+            "Amer Fort, Jaipur, Rajasthan, India",
+            None,
+            "destination_label_unresolved",
+        ),
+    ],
+)
+def test_jaipur_reference_does_not_prove_identity(
+    recognized: str, city: str | None, label: str, uncertainty: str | None, code: str
+) -> None:
+    case = _jaipur_fort_case(label)
+    plan = fixture_itinerary(case)
+    fort = plan.destinations[1]
+    fort.request_ref = "req-2"
+    fort.recognized_name = recognized
+    fort.city = city
+    fort.uncertainty = uncertainty
+    fort.image_search = None
+    report = validate_itinerary(plan, normalize_requirements(case.inputs).normalized_requirements)
+    assert code in {issue.code for issue in report.errors}
+    assert report.metrics.covered_destinations == 1
+    assert report.metrics.scheduled_mandatory_attractions == 1
+
+
+def test_jaipur_alias_does_not_accept_duplicate_attraction() -> None:
+    case = _jaipur_fort_case()
+    plan = fixture_itinerary(case)
+    fort = plan.destinations[1]
+    alias = fort.model_copy(
+        update={
+            "destination_id": "duplicate",
+            "recognized_name": "Amber Palace",
+            "city": "Amer, Jaipur",
+            "original_destination": None,
+            "source": "discovered",
+            "mandatory": False,
+            "image_search": None,
+        }
+    )
+    plan.destinations.append(alias)
+    assert "duplicate_attraction" in _validate(case, plan)
+
+
+async def test_insufficient_correction_time_does_not_call_provider_again(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    case = _jaipur_fort_case()
+    plan = fixture_itinerary(case)
+    plan.destinations[1].recognized_name = "Jaigarh Fort"
+    plan.destinations[1].image_search = None
+    # Use the full profile deadline as the minimum to simulate a depleted correction budget
+    # without depending on sleeps, scheduling latency or real provider calls.
+    monkeypatch.setattr("app.itinerary.service.MINIMUM_CORRECTION_FRACTION", 1)
+    monkeypatch.setattr("app.itinerary.service.MAX_MINIMUM_CORRECTION_SECONDS", 300)
+    provider = ScriptedProvider((plan, 2))
+    response = await _post(case, provider)
+    assert response.status_code == 504
+    payload = response.json()
+    assert payload["error"]["code"] == "itinerary_timeout"
+    assert "time remaining" in payload["error"]["message"]
+    assert len(provider.calls) == 1
+    assert payload["generation"]["correction_count"] == 0
+    assert payload["generation"]["provider_attempt_count"] == 2
+    assert payload["validation"]["metrics"]["covered_destinations"] == 1
+    assert any(
+        json.loads(record.message).get("provider_phase") == "insufficient correction time"
+        for record in caplog.records
+        if record.name == "smart_itinerary.itinerary"
+    )

@@ -5,7 +5,7 @@ from app.itinerary.provenance import request_destinations
 from app.travel.schemas import NormalizedTravelRequirements
 
 ITINERARY_PROMPT_VERSION = "itinerary-v1.0.0"
-GENERATION_PROMPT_VERSION = "itinerary-v1.5.0"
+GENERATION_PROMPT_VERSION = "itinerary-v1.5.1"
 
 CORE = """
 Plan a realistic, unverified trip draft using the supplied travel requirements. Read the
@@ -130,6 +130,7 @@ def build_generation_prompt(requirements: NormalizedTravelRequirements) -> Itine
             requirements.model_dump(mode="json")
             | {"destination_requests": request_destinations(requirements.destinations)},
             ensure_ascii=False,
+            separators=(",", ":"),
         ),
     )
 
@@ -148,8 +149,11 @@ Keep day numbering consecutive, destination IDs unique, and each reference tied 
 destination of the correct type.
 
 Destinations and activities
-Bind each server-issued destination_requests reference once to its exact original label.
-Keep recognized names separate. Requested cities and regions are required stops. Requested
+For each requested record, copy the destination_requests reference to request_ref and its
+label verbatim to original_destination, including geographic qualifiers. Put recognition in
+recognized_name and geography fields; use the requested attraction name when it names the
+same place, rather than substituting an alternate spelling. Requested cities and regions are
+required stops. Requested
 attractions require a linked mandatory sightseeing visit. For discovered attractions and
 inferred parent cities, set source=discovered, mandatory=false, original_destination=null
 and request_ref=null. For example, Lake Pichola can be requested while Udaipur is an inferred

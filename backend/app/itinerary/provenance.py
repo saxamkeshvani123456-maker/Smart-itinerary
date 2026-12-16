@@ -4,6 +4,12 @@ from unicodedata import normalize
 
 from app.itinerary.schemas import DestinationDetails, ItineraryResult
 
+# The Government of India's tourism guide identifies Amer Fort, Amber Fort and Amber Palace
+# as the same attraction near Jaipur: https://www.incredibleindia.gov.in/en/rajasthan/jaipur/amber-fort
+_AMER_FORT_NAMES = {"amer fort", "amber fort", "amber palace"}
+_AMER_LOCALITIES = {"amer", "amber", "jaipur", "jaipur district"}
+_AMER_GEOGRAPHY = _AMER_LOCALITIES | {"rajasthan", "india"}
+
 
 def label_key(label: str) -> tuple[str, ...]:
     text = normalize("NFC", label).casefold()
@@ -26,6 +32,45 @@ def match_label(label: str | None, requests: dict[str, str]) -> str | None:
     return matches[0] if len(matches) == 1 else None
 
 
+def _fort_geography_consistent(item: DestinationDetails) -> bool:
+    recognized = label_key(item.recognized_name or "")
+    return (
+        set(recognized[1:]) <= _AMER_GEOGRAPHY
+        and set(label_key(item.city or "")) <= _AMER_GEOGRAPHY
+        and set(label_key(item.region or "")) <= {"jaipur", "jaipur district", "rajasthan", "india"}
+        and label_key(item.country or "") in {(), ("india",)}
+    )
+
+
+def jaipur_fort_identity(item: DestinationDetails) -> bool:
+    recognized = label_key(item.recognized_name or "")
+    # Use provider geography independent of the echoed original label or request_ref.
+    geography = (
+        set(recognized[1:]) | set(label_key(item.city or "")) | set(label_key(item.region or ""))
+    )
+    return (
+        item.destination_type == "attraction"
+        and not item.uncertainty
+        and bool(recognized)
+        and recognized[0] in _AMER_FORT_NAMES
+        and _fort_geography_consistent(item)
+        and (
+            bool(geography & {"jaipur", "jaipur district"})
+            or (bool(geography & {"amer", "amber"}) and "rajasthan" in geography)
+        )
+    )
+
+
+def jaipur_fort_matches(item: DestinationDetails, label: str) -> bool:
+    expected = label_key(label)
+    return (
+        bool(expected)
+        and expected[0] in _AMER_FORT_NAMES
+        and set(expected[1:]) <= _AMER_GEOGRAPHY
+        and jaipur_fort_identity(item)
+    )
+
+
 def candidate_ref(item: DestinationDetails, requests: dict[str, str]) -> str | None:
     match = match_label(item.original_destination, requests)
     if item.request_ref is None:
@@ -35,6 +80,13 @@ def candidate_ref(item: DestinationDetails, requests: dict[str, str]) -> str | N
     if item.original_destination is None or match == item.request_ref:
         return item.request_ref
     if match is None and item.recognized_name:
+        target = requests[item.request_ref]
+        if (
+            jaipur_fort_matches(item, item.original_destination)
+            and jaipur_fort_matches(item, target)
+            and sum(jaipur_fort_matches(item, label) for label in requests.values()) == 1
+        ):
+            return item.request_ref
         expected = label_key(requests[item.request_ref])
         reported = label_key(item.original_destination)
         if (
@@ -134,6 +186,12 @@ def identity_matches(item: DestinationDetails, label: str) -> bool:
     if item.recognized_name is None:
         return False
     expected, recognized = label_key(label), label_key(item.recognized_name)
+    if expected and recognized and expected[0] in _AMER_FORT_NAMES:
+        if recognized[0] in _AMER_FORT_NAMES:
+            if item.destination_type != "attraction" or not _fort_geography_consistent(item):
+                return False
+            if jaipur_fort_matches(item, label):
+                return True
     geography = (item.city, item.region, item.country)
     return (
         bool(expected and recognized)

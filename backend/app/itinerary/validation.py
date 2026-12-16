@@ -5,7 +5,13 @@ from datetime import date, timedelta
 from unicodedata import normalize
 
 from app.itinerary.generation_profile import MAX_ITINERARY_DAYS
-from app.itinerary.provenance import candidate_ref, identity_matches, request_destinations
+from app.itinerary.provenance import (
+    candidate_ref,
+    identity_matches,
+    jaipur_fort_identity,
+    jaipur_fort_matches,
+    request_destinations,
+)
 from app.itinerary.provenance import label_key as _key
 from app.itinerary.report import (
     IssueArea,
@@ -392,6 +398,7 @@ def _check_destinations(
                     and activity.destination_id == item.destination_id
                     and (
                         _connected(location, name)
+                        or jaipur_fort_matches(item, location)
                         or (item.city and _connected(location, item.city))
                     )
                 ),
@@ -462,7 +469,12 @@ def _check_destinations(
                     "An associated attraction must point to a listed attraction.",
                 )
         if item.destination_type == "attraction" and item.recognized_name:
-            matches = encountered.setdefault(_key(item.recognized_name), [])
+            key = (
+                ("amer fort", "jaipur")
+                if jaipur_fort_identity(item)
+                else _key(item.recognized_name)
+            )
+            matches = encountered.setdefault(key, [])
             if any(_same_attraction(item, other) for other in matches):
                 _flag(
                     issues,
@@ -511,6 +523,8 @@ def _check_destinations(
 
 
 def _same_attraction(first: Destination, second: Destination) -> bool:
+    if jaipur_fort_identity(first) and jaipur_fort_identity(second):
+        return True
     geography = [
         (a, b)
         for a, b in zip(

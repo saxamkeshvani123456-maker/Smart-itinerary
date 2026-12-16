@@ -119,17 +119,9 @@ class PlanService:
                     begin = perf_counter()
                     results = await self.find_images(attractions, images_per_site)
                     response.automatic_images = results
-                    found = sum(result.status == "found" for result in results.values())
-                    response.missing_image_destination_ids = [
-                        key for key, value in results.items() if value.status != "found"
-                    ]
-                    incomplete = any(
-                        result.status != "found" or len(result.gallery) < images_per_site
-                        for result in results.values()
-                    )
-                    response.image_availability = (
-                        "unavailable" if not found else "partial" if incomplete else "complete"
-                    )
+                    response.set_images(results, images_per_site)
+                    found = response.image_availability != "unavailable"
+                    incomplete = response.image_availability != "complete"
                     stage(
                         StageTiming(
                             stage="find_photographs",

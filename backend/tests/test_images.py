@@ -354,3 +354,21 @@ async def test_gallery_keeps_partial_result_without_caching_temporary_failure() 
         assert result.status == "found"
         assert len(result.gallery) == 1
     assert fallback_calls == 2
+
+
+async def test_wikimedia_filename_and_attribution_punctuation() -> None:
+    page = _commons_page("File:Amber_Fort_Jaipur.jpg", description="")
+    metadata = page["imageinfo"][0]["extmetadata"]
+    metadata["Artist"] = _metadata("Example Photographer.")
+    metadata["Credit"] = _metadata(". Collection ABC")
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(
+            lambda request: httpx.Response(200, json=_commons_response(page))
+        )
+    ) as http:
+        service = ImageRetrievalService(http)
+        result = await service.retrieve(_destination(), images_per_site=1)
+    assert result.status == "found"
+    assert result.author == "Example Photographer."
+    assert result.attribution == "Example Photographer. Collection ABC"
+    assert result.license_url is not None and result.file_page is not None

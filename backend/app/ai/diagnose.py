@@ -40,7 +40,18 @@ async def diagnose() -> int:
         body = ErrorResponse(
             error=ErrorDetail(code=exc.code, message=str(exc)), request_id=request_id
         )
-        print(body.model_dump_json(), file=sys.stderr)
+        print(
+            json.dumps(
+                body.model_dump()
+                | {
+                    "attempts": exc.attempts,
+                    "duration_ms": exc.duration_ms,
+                    "model": exc.model,
+                    **exc.diagnostic_context(),
+                }
+            ),
+            file=sys.stderr,
+        )
         return 1
     except ValidationError:
         body = ErrorResponse(

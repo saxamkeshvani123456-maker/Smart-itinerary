@@ -83,6 +83,21 @@ def _intervals(activities: list[Activity]) -> list[tuple[Activity, int, int]]:
     return intervals
 
 
+def _meal_break_available(
+    intervals: list[tuple[Activity, int, int]],
+    start: int,
+    end: int,
+) -> bool:
+    # Clip gaps to the part of the meal window spanned by the itinerary.
+    cursor = max(start, intervals[0][1])
+    end = min(end, max(stop for _, _, stop in intervals))
+    for _, begin, stop in intervals:
+        if min(begin, end) - cursor >= 30:
+            return True
+        cursor = max(cursor, stop)
+    return end - cursor >= 30
+
+
 def review_quality(
     plan: ItineraryResult,
     requirements: NormalizedTravelRequirements,
@@ -107,7 +122,7 @@ def review_quality(
         kinds = {activity.activity_type for activity in day.activities}
         meals += sum(activity.activity_type == "meal" for activity in day.activities)
         breaks += sum(activity.activity_type == "rest" for activity in day.activities)
-        intervals = _intervals(day.activities)
+        intervals = sorted(_intervals(day.activities), key=lambda entry: entry[1])
         has_local_leg = any(
             item.activity_type == "transportation"
             and LOCAL_TRANSPORT.search(f"{item.name} {item.description}")
@@ -191,11 +206,15 @@ def review_quality(
                     item.activity_type == "meal" and meal_start < end and meal_end > start
                     for item, meal_start, meal_end in intervals
                 )
+                and not (
+                    len(intervals) == len(day.activities)
+                    and _meal_break_available(intervals, start, end)
+                )
                 for start, end in MEAL_WINDOWS
             ):
                 warn(
                     "meal_opportunity_missing",
-                    "A meal window is covered without an explicit meal opportunity.",
+                    "A meal window is covered without a scheduled meal or a visible meal break.",
                 )
             active = sum(
                 end - start

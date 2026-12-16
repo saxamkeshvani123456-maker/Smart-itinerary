@@ -469,3 +469,95 @@ async def test_provider_recomputes_attempt_timeout_after_retry(
     assert len(limits) == raised.value.attempts == 2
     assert 0 < limits[1] < limits[0] <= 1
     assert raised.value.timeout_stage == "provider attempt"
+
+
+async def test_quota_hint_preserves_429_when_next_attempt_would_be_starved(
+    settings: Settings,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    attempts = 0
+
+    def respond(_request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        return error_reply(
+            429,
+            details=[
+                {
+                    "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                    "violations": [
+                        {"quotaId": SECRET, "description": PROMPT},
+                    ],
+                },
+                {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "15s"},
+            ],
+        )
+
+    caplog.set_level(logging.INFO, logger="smart_itinerary.ai")
+    async with mocked_provider(settings, respond) as provider:
+        with pytest.raises(AIProviderError) as error:
+            await generate(provider)
+    assert attempts == error.value.attempts == 1
+    assert error.value.code == "ai_rate_limited"
+    event = json.loads(caplog.records[-1].message)
+    assert event["failure_kind"] == "upstream_quota"
+    assert event["retry_after_seconds"] == 15
+    assert event["retry_skipped"] == "insufficient_remaining_budget"
+    assert event["upstream_status"] == 429
+    assert 0 <= event["last_attempt_ms"] <= event["duration_ms"]
+    assert SECRET not in caplog.text and PROMPT not in caplog.text
+
+
+async def test_quota_hint_allows_retry_with_sufficient_attempt_budget(settings: Settings) -> None:
+    attempts = 0
+
+    def respond(_request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            return error_reply(
+                429,
+                details=[
+                    {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "0.01s"}
+                ],
+            )
+        return httpx.Response(200, json=completion())
+
+    async with mocked_provider(settings, respond) as provider:
+        assert (await generate(provider)).attempts == 2
+    assert attempts == 2
+
+
+@pytest.mark.parametrize(
+    ("failure", "kind", "status"),
+    [
+        (httpx.ConnectTimeout, "connect_timeout", None),
+        (httpx.ReadTimeout, "read_timeout", None),
+        (None, "upstream_http", 503),
+    ],
+)
+async def test_diagnostic_failure_reports_sanitized_timing(
+    settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    failure: type[httpx.TimeoutException] | None,
+    kind: str,
+    status: int | None,
+) -> None:
+    settings.gemini_max_retries = 0
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        if failure:
+            raise failure(SECRET, request=request)
+        return error_reply(503)
+
+    async with mocked_provider(settings, respond) as provider:
+        monkeypatch.setattr("app.ai.diagnose.GeminiProvider", lambda _settings: provider)
+        assert await diagnose() == 1
+    output = capsys.readouterr().err
+    report = json.loads(output)
+    assert report["failure_kind"] == kind
+    assert report.get("upstream_status") == status
+    assert report["attempts"] == 1
+    assert 0 <= report["last_attempt_ms"] <= report["duration_ms"]
+    assert SECRET not in output and PROMPT not in output
