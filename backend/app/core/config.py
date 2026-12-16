@@ -70,6 +70,10 @@ class Settings(BaseSettings):
         default=512, ge=1, le=65536, validation_alias="GEMINI_MAX_OUTPUT_TOKENS"
     )
 
+    itinerary_plan_image_timeout_seconds: float = Field(
+        default=25, ge=1, le=90, validation_alias="ITINERARY_PLAN_IMAGE_TIMEOUT_SECONDS"
+    )
+
     itinerary_short_timeout_seconds: float = Field(
         default=75, ge=1, le=300, validation_alias="ITINERARY_SHORT_TIMEOUT_SECONDS"
     )

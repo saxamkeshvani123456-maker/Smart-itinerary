@@ -42,6 +42,66 @@ Creating `.env` is optional. The application reads `backend/.env` if present and
 
 The server assigns an `X-Request-ID` to each response and includes the same identifier in JSON error bodies and request logs. Errors use an `error` object with a stable `code` and a safe `message`. Request logs include the HTTP method, route template where available, status and elapsed time. Exception messages, request bodies and query strings are kept out of these logs.
 
+## Unified itinerary planning
+
+POST /api/v1/itineraries/plan accepts the same flat JSON as itinerary generation plus optional images_per_site (integer 1 to 8, default 4). It validates the generated draft, saves it when local history is authorized, then looks up attraction photos and saves their metadata. Provider calls run outside database transactions. Clarification and infeasibility outcomes skip persistence and photo lookup.
+
+The version 1.0 response adds outcome, automatic_images keyed by destination ID, manual_gallery_ids, image_availability, missing_image_destination_ids, warnings, stages, and total_duration_ms to the existing generation fields. The original generation metadata and validation report remain available. Galleries contain URLs and attribution metadata. A newly generated itinerary has no manual associations. Retrieve the saved itinerary to see associations added later.
+
+- complete means every attraction reached the requested gallery size. partial means some photos were found and at least one gallery is short. unavailable means no photographs were found. not_applicable means enrichment was skipped or the itinerary has no attractions.
+- Photo lookup and image metadata save failures return the draft with warnings. Successful photo lookups survive the cutoff. To recover, send the returned itinerary to POST /api/v1/itineraries/images with itinerary_id as a query parameter and the itinerary key. This does not call Gemini. Without a saved ID, omit the query parameter. Manual photographs use the existing gallery endpoints.
+- Generation failures use the existing error codes. An unconfirmed draft save returns HTTP 503 with outcome persistence_failed, the validated draft, and a save warning. Check history before starting a new plan if the database commit could not be confirmed.
+- stages contains final timings, with generation and deterministic validation combined. There is no live progress stream. A future client can show a pending state, then render the returned stage results.
+
+The existing generation deadlines still apply. ITINERARY_PLAN_IMAGE_TIMEOUT_SECONDS defaults to 25 seconds (1 to 90), including time queued behind the shared image service's four concurrent lookups. Each persistence stage has a 15-second ceiling. Allow the sum of these budgets in the calling client's timeout.
+
+### Local idempotency
+
+With authorized trip history, send an optional Idempotency-Key header of 1 to 128 letters, digits, periods, underscores, colons or hyphens. Identical input under the same key shares one operation within a single server process. Replays retain the original stage results, set replayed to true, and receive a new request ID. Omitting images_per_site is equivalent to explicitly sending 4. Different input under an active key returns HTTP 409 with idempotency_conflict.
+
+The process keeps up to 32 keys for 15 minutes after completion. It returns HTTP 503 with idempotency_capacity when full. A disconnected caller does not cancel shared keyed work. Graceful shutdown cancels pending work. Generation errors release the key for an explicit retry. A response with an unconfirmed save remains replayable within the retention period. Replaying a deleted saved trip returns 404. Restarts, multiple workers, and expiry limit the guarantee. External provider execution and database commits are not exactly once.
+
+Keep the shared history key server-side. Existing loopback and ownership rules apply. Manual galleries still require their own key. Production use requires separate authentication and durable idempotency design. No schema migration is needed beyond 1803_saved_itineraries.
+
+### Jaipur live test in PowerShell
+
+Use the existing private Gemini and trip history settings. Start the backend with the following commands.
+
+```powershell
+Set-Location 'D:\Smart-itinerary\backend'
+.\.venv\Scripts\python.exe -m app
+```
+
+In a second PowerShell window, run this example when you are ready to make live Gemini and Wikimedia requests.
+
+```powershell
+$key = Read-Host 'Local itinerary key' -AsSecureString
+$headers = @{
+    'X-Itinerary-Key' = [System.Net.NetworkCredential]::new('', $key).Password
+    'Idempotency-Key' = [guid]::NewGuid().ToString()
+}
+$body = @{
+    starting_location = 'Jaipur, Rajasthan, India'
+    destinations = @('Hawa Mahal, Jaipur, Rajasthan, India', 'Amer Fort, Jaipur, Rajasthan, India')
+    traveller_count = 2
+    trip_duration_days = 2
+    images_per_site = 4
+} | ConvertTo-Json -Depth 4
+$plan = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/api/v1/itineraries/plan' -Headers $headers -ContentType 'application/json' -Body $body -TimeoutSec 180
+$plan | Select-Object itinerary_id, outcome, image_availability, stages, warnings | ConvertTo-Json -Depth 8
+if ($plan.itinerary_id) {
+    Invoke-RestMethod -Uri ("http://127.0.0.1:8000/api/v1/itineraries/saved/{0}" -f $plan.itinerary_id) -Headers $headers
+}
+```
+
+To repeat the mocked overhead measurement from backend, run the following command.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests/test_plan.py -k measure -s
+```
+
+On Windows 11 with Python 3.14.4, 24 mocked ASGI requests per endpoint measured 1.58 ms median and 2.73 ms p95 for generation versus 1.84 ms median and 3.23 ms p95 for planning. Planning work after generation measured 0.20 ms median and 0.40 ms p95. This run excludes network and database latency.
+
 ## Travel requirements
 
 Send a JSON object with the following fields. The request body limit is 256 KiB.

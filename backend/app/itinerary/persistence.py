@@ -74,6 +74,17 @@ class SavedItineraries:
             )
         return itinerary_id
 
+    async def require_saved(self, itinerary_id: UUID) -> None:
+        async with self.transaction() as session:
+            exists = await session.scalar(
+                select(saved.c.itinerary_id).where(
+                    self.scope,
+                    saved.c.itinerary_id == itinerary_id,
+                )
+            )
+        if exists is None:
+            raise HTTPException(404, "Itinerary not found.")
+
     async def get(self, itinerary_id: UUID) -> SavedTrip:
         # A single READ COMMITTED snapshot keeps the itinerary and its links consistent.
         associations = (

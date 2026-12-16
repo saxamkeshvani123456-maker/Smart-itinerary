@@ -20,7 +20,7 @@ Smart Itinerary turns travel requirements and optional preferences into a valida
 | 1.8.2 Manual image storage migration | Move manual image storage to PostgreSQL with verified transfer and explicit cutover | Complete |
 | 1.8.3 Saved itinerary persistence | Save validated snapshots, list and retrieve trip history, and associate image galleries in PostgreSQL | Complete |
 | 1.8.4 Database reliability | PostgreSQL regression tests, concurrency and failure coverage, and a repeatable local benchmark | Complete |
-| 1.9 Complete API integration | Connect input, generation, validation, images and persistence through the API | Planned |
+| 1.9 Complete API integration | Unified planning, bounded photo discovery, recovery and local idempotency | Complete |
 | 1.10 Testing and optimization | Verify the full workflow and improve its reliability and performance | Planned |
 
 Phase 1.2 exposes `POST /api/v1/travel-requirements/validate`. The [travel input contract](../README.md#travel-requirements) defines the final fields, limits, default and derivation rules, and request and response examples. The [local verification commands](../README.md#checks) cover validation and the Phase 1.1 endpoints.

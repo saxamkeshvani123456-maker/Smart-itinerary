@@ -4,7 +4,7 @@ Build a travel planner that captures user travel requirements and optional prefe
 
 ## Scope
 
-Phase 1.8.4 covers PostgreSQL regression testing and reliability. Later phases require explicit approval. Budget features are excluded from Phase 1.
+Phase 1.9 covers the integrated itinerary planning workflow. Later phases require explicit approval. Budget features are excluded from Phase 1.
 
 ## Travel input contract
 
@@ -45,6 +45,11 @@ Phase 1.8.4 covers PostgreSQL regression testing and reliability. Later phases r
 - Manage PostgreSQL schema changes through Alembic. Run integration tests and benchmarks only against a dedicated loopback test database. Use the guarded test schema harness and synthetic data. See the [PostgreSQL setup](README.md#postgresql-foundation).
 
 - Keep saved itinerary access local and require the trip-history key. Require the private gallery key as well when attaching an existing manual gallery. Keep external provider calls outside database transactions. Preserve standalone gallery data when removing an itinerary.
+
+## Unified itinerary planning
+
+- Use `POST /api/v1/itineraries/plan` to coordinate generation, validation, history and image services. Save valid drafts before enrichment and keep provider calls outside database transactions.
+- Treat photo lookup and photo metadata failures as recoverable. Keep replay keys scoped to authorized local trip history and bounded per process. Report completed stage timings separately from live progress.
 
 ## Engineering rules
 

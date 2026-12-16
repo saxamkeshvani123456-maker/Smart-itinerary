@@ -1,10 +1,11 @@
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
 from app.itinerary.schemas import ItineraryResult
 
 ImageStatus = Literal["found", "missing", "unavailable"]
+ImagesPerSite = Annotated[int, Field(ge=1, le=8, strict=True)]
 
 
 class GalleryImage(BaseModel):
@@ -36,7 +37,7 @@ class ImageRetrievalRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     itinerary: ItineraryResult
-    images_per_site: int = Field(default=4, ge=1, le=8, strict=True)
+    images_per_site: ImagesPerSite = 4
 
 
 class ImageRetrievalResponse(BaseModel):

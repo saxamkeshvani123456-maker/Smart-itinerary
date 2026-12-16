@@ -27,6 +27,7 @@ from app.core.observability import RequestMiddleware
 from app.db.database import Database, DatabaseUnavailable
 from app.images.postgres import AsyncSQLiteImageStore, PostgresImageStore
 from app.images.service import ImageRetrievalService
+from app.itinerary.plan_keys import PlanKeys
 from app.itinerary.service import ItineraryGenerationError
 
 
@@ -48,10 +49,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.image_service = image_service
         application.state.manual_image_store = manual_image_store
         application.state.database = database
+        application.state.plan_keys = PlanKeys()
         try:
             yield
         finally:
             try:
+                await application.state.plan_keys.aclose()
                 await database.aclose()
             finally:
                 await image_service.aclose()

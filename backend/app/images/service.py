@@ -81,9 +81,15 @@ class ImageRetrievalService:
         self._cache_ttl = cache_ttl_seconds
         self._cache: OrderedDict[str, tuple[float, RetrievedImage]] = OrderedDict()
         self._pending: dict[str, asyncio.Task[RetrievedImage]] = {}
+        self._waiters: dict[asyncio.Task[RetrievedImage], int] = {}
         self._lock = asyncio.Lock()
 
     async def aclose(self) -> None:
+        async with self._lock:
+            tasks = list(self._pending.values())
+            for task in tasks:
+                task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
         if self._owns_client:
             await self._client.aclose()
 
@@ -117,8 +123,26 @@ class ImageRetrievalService:
             if task is None:
                 task = asyncio.create_task(self._load_and_cache(key, destination, images_per_site))
                 self._pending[key] = task
-        result = await asyncio.shield(task)
+            self._waiters[task] = self._waiters.get(task, 0) + 1
+        try:
+            result = await asyncio.shield(task)
+        finally:
+            await self._release(key, task)
         return result.model_copy(update={"destination_id": destination.destination_id}, deep=True)
+
+    async def _release(self, key: str, task: asyncio.Task[RetrievedImage]) -> None:
+        cancel = False
+        async with self._lock:
+            remaining = self._waiters[task] - 1
+            if remaining:
+                self._waiters[task] = remaining
+            else:
+                del self._waiters[task]
+                if self._pending.get(key) is task and not task.done():
+                    del self._pending[key]
+                    cancel = task.cancel()
+        if cancel:
+            await asyncio.gather(task, return_exceptions=True)
 
     async def _load_and_cache(
         self, key: str, destination: Destination, images_per_site: int
