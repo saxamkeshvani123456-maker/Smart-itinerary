@@ -20,6 +20,7 @@ from app.core.errors import (
     handle_validation_error,
 )
 from app.core.observability import RequestMiddleware
+from app.images.manual import ManualImageStore
 from app.images.service import ImageRetrievalService
 from app.itinerary.service import ItineraryGenerationError
 
@@ -31,8 +32,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         provider = GeminiProvider(config)
         image_service = ImageRetrievalService()
+        manual_image_store = (
+            ManualImageStore(config.image_database_path)
+            if config.environment == "development"
+            and config.host in {"localhost", "127.0.0.1", "::1"}
+            else None
+        )
         application.state.ai_provider = provider
         application.state.image_service = image_service
+        application.state.manual_image_store = manual_image_store
         try:
             yield
         finally:

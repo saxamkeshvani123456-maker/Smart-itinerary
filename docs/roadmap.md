@@ -14,7 +14,7 @@ Smart Itinerary turns travel requirements and optional preferences into a valida
 | 1.5.3 Structured output reliability | Distinguish JSON and schema failures, improve output instructions, and share the bounded correction across schema and itinerary issues | Complete with offline verification |
 | 1.5.4 Deterministic metadata reliability | Reconcile unambiguous provenance and build image search hints before strict validation | Complete with offline verification |
 | 1.6 Automatic destination image retrieval | Retrieve authentic destination and attraction images with source attribution | Complete with mocked verification |
-| 1.7 Manual image management | Support manual image uploads and replacement when retrieval is unavailable | Planned |
+| 1.7 Manual image management | Upload, retrieve and delete local attraction photographs stored as SQLite BLOBs | Complete |
 | 1.8 Data persistence | Store and retrieve validated itineraries and image references | Planned |
 | 1.9 Complete API integration | Connect input, generation, validation, images and persistence through the API | Planned |
 | 1.10 Testing and optimization | Verify the full workflow and improve its reliability and performance | Planned |

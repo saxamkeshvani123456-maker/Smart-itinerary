@@ -4,7 +4,7 @@ Build a travel planner that captures user travel requirements and optional prefe
 
 ## Scope
 
-The current implementation scope is Phase 1.6, Automatic Image Retrieval. Phase 1.7 and later require explicit approval to begin. Budget features are excluded from all of Phase 1, including fields, schemas, expense calculations, pricing services, plans and optimization. Manual uploads, persistence, and the frontend remain outside this milestone.
+Phase 1.7 covers local manual image uploads and SQLite image storage. Phase 1.8 and later require explicit approval. Budget features are excluded from Phase 1.
 
 ## Travel input contract
 
@@ -36,6 +36,8 @@ The current implementation scope is Phase 1.6, Automatic Image Retrieval. Phase 
 - Keep provider requests bounded by concurrency, timeout, a single retry, duplicate request coalescing, and bounded TTL cache. Use a descriptive User-Agent.
 - Accept only HTTPS Wikimedia image URLs and Wikimedia source/license URLs from provider responses. Require a relevant attraction and geographic match plus usable license metadata. Sanitize attribution and return `found`, `missing`, or `unavailable` per attraction.
 - Expose image discovery at `POST /api/v1/itineraries/images`. Image retrieval failures do not modify or invalidate itinerary results. Do not fetch caller-supplied URLs.
+
+- Keep manual galleries scoped to a server-issued gallery ID, a per-gallery access key, and the supplied itinerary. Store optimized photographs and thumbnails as SQLite BLOBs. Enable manual routes only in local development.
 
 ## Engineering rules
 

@@ -29,6 +29,7 @@ class RetrievedImage(GalleryImage):
     destination_id: str
     status: ImageStatus
     gallery: list[GalleryImage] = Field(default_factory=list)
+    manual_gallery: list[GalleryImage] = Field(default_factory=list)
 
 
 class ImageRetrievalRequest(BaseModel):

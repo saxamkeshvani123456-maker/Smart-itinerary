@@ -317,6 +317,21 @@ $result | Select-Object request_id, error, generation, validation | ConvertTo-Js
 
 Compare `generation.correction_count`, `provider_attempt_count`, `duration_ms`, and reported token totals with `validation.provenance_repairs`, destination coverage, quality warnings, and validation issue codes. The subsequent successful `itinerary-v1.2.0` run took 11,654.34 ms and used 6,851 reported tokens, one provider attempt, and no correction. That single sample describes the observed draft, not a benchmark. Repeat the same input and model across a small authorized sample to compare planning outcomes and quality signals. No live requests were run for Phase 1.5.2.
 
+## Manual attraction galleries
+
+Manual image management runs in development on loopback only. Keep the API on your own machine, without a reverse proxy or network forwarding. Gallery keys grant read and write access to their gallery. Keep keys private. Production requires authentication and itinerary ownership checks.
+
+`IMAGE_DATABASE_PATH` defaults to `data/manual-images.sqlite3` relative to the working directory. SQLite stores the gallery binding, key hash, image metadata, optimized JPEG and thumbnail. The upload limit is 5 MiB, with a decoded limit of 40 million pixels and eight manual photographs per gallery. Still JPEG, PNG and WebP inputs are accepted. Output is oriented, stripped of metadata, and capped at 1920 pixels on the longest side, with a 480-pixel thumbnail.
+
+### Test in Swagger
+
+1. Start the backend in development on `127.0.0.1` and open `http://127.0.0.1:8000/docs`.
+2. Run `POST /api/v1/itineraries/images/manual/galleries`. Use the full object from [the itinerary example](docs/itinerary-example.json) as the `itinerary` value and copy an attraction's `destination_id` into `destination_id`. Save the returned `gallery_id` and `access_key`.
+3. Click **Authorize** and enter the raw `access_key` for the `X-Gallery-Key` scheme. In `POST /api/v1/itineraries/images/manual/{gallery_id}`, enter the gallery ID, choose a file under `photograph`, and execute. Save the returned `image_id`.
+4. Run `GET /api/v1/itineraries/images/manual/{gallery_id}/{image_id}/{variant}` with both IDs and variant `file` or `thumbnail`. Expect HTTP 200 with JPEG bytes.
+5. For a combined gallery, send the same itinerary to `POST /api/v1/itineraries/images` with the optional `gallery_id` query parameter and the gallery key. This also runs automatic image discovery. Manual images are appended, and the automatic status and cover fields keep their existing meaning.
+6. Run `DELETE /api/v1/itineraries/images/manual/{gallery_id}/{image_id}` with the same IDs and key. Expect HTTP 204. Repeating the GET should return HTTP 404.
+
 ## Checks
 
 From `backend`, run:
