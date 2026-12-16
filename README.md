@@ -430,6 +430,37 @@ In Swagger at `http://127.0.0.1:8000/docs`, authorize `X-Itinerary-Key` with the
 
 Trip history uses one local shared access key. The database stores its hash as the owner identifier. Keep the key and database private, and keep the app on loopback without a proxy. Changing the configured key changes which saved records are visible. Production use requires user authentication, per-user ownership and a supported key rotation process. The integration test uses the same isolated `MANUAL_IMAGES_TEST_URL` setup as the image migration test. To run it from `backend`, use `.\.venv\Scripts\python.exe -m pytest tests/test_saved_itineraries.py`.
 
+## Database regression and benchmark
+
+Run the full suite against an isolated local PostgreSQL instance or a dedicated loopback test database. Supply `MANUAL_IMAGES_TEST_URL` privately as a `postgresql+psycopg` URL with a database name ending in `_test`. Use a test role that can create and drop schemas in that database. For the Phase 1.8.1 connection test, also set `DB_TEST_NAME` and use test-instance connection settings in the shell. Keep `DB_NAME` distinct from the test database name. These shell settings do not require editing the development `.env`.
+
+```powershell
+Set-Location 'D:\Smart-itinerary\backend'
+$env:DB_TEST_NAME = 'smart_itinerary_test'
+.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m pytest tests/test_database_regression.py tests/test_postgres_images.py tests/test_saved_itineraries.py
+.\.venv\Scripts\python.exe tests/db_benchmark.py --samples 24 --concurrency 10
+```
+
+The regression and benchmark harness rejects non-loopback hosts, database names that fail the dedicated test naming rule, and URL query overrides. It verifies the actual database name before creating or dropping its randomly named schema. Each schema contains synthetic records and is removed when the run ends. SQLite migration tests use temporary fixture copies. Provider calls are mocked in automated tests. A skipped integration test means the database path was not verified.
+
+This phase fixed Swagger's gallery association entry to describe both keys in a single requirement. Saved-trip retrieval now reads its snapshot and gallery links in one PostgreSQL statement so a concurrent deletion cannot split the result across two database snapshots. Automatic gallery updates lock and read the image metadata without loading the itinerary JSONB. A regression test checks the executed history query for a summary-only projection.
+
+### Local benchmark sample
+
+One local run used Windows 11, Python 3.14.4, PostgreSQL 18.7, and a five-connection pool. It used 24 samples per sequential operation, 24 initial synthetic itineraries, a 20-row history page, and a 1,805,096-byte JPEG that produced a 1,652,820-byte stored image. The mixed load used 72 save, retrieval, and list operations in batches of 10.
+
+| Operation | Median (ms) | p95 (ms) |
+| --- | ---: | ---: |
+| Save itinerary | 1.77 | 3.70 |
+| Read full itinerary | 2.07 | 3.66 |
+| List summaries | 1.76 | 3.54 |
+| Upload and optimize image | 92.54 | 163.53 |
+| Retrieve photo bytes | 11.15 | 28.32 |
+| Concurrent mixed operations | 9.78 | 12.58 |
+
+Uploads were the slowest measured operation. Their timing includes Pillow processing and writing the image and thumbnail, so the run does not isolate database write time. The pool peaked at five checked-out connections and finished with zero. A separate batch of 10 concurrent reads peaked at 377,438 bytes of traced Python allocations. This is not process RSS and excludes native memory. Measurements are local observations and do not establish production latency or capacity. Trip history still requires production authentication, per-user authorization and key management before public exposure.
+
 ## Checks
 
 From `backend`, run:

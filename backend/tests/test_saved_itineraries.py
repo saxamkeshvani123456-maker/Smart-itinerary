@@ -1,14 +1,12 @@
 import asyncio
-import os
 from pathlib import Path
 from uuid import uuid4
 
 import httpx
 import pytest
-from alembic import command
-from alembic.config import Config
-from sqlalchemy import create_engine, insert, literal, select, text
-from sqlalchemy.engine import make_url
+from db_sandbox import Sandbox
+from pydantic import SecretStr
+from sqlalchemy import insert, literal, select
 from test_manual_images import photo
 
 from app.api.images import itinerary_hash
@@ -107,20 +105,8 @@ def test_history_access_and_failed_save(fake_generation: list[str]) -> None:
 def test_saved_itineraries_postgres(
     tmp_path: Path,
     fake_generation: list[str],
+    database_sandbox: Sandbox,
 ) -> None:
-    test_url = os.getenv("MANUAL_IMAGES_TEST_URL")
-    if not test_url:
-        pytest.skip("MANUAL_IMAGES_TEST_URL requires an isolated PostgreSQL test database")
-    url = make_url(test_url)
-    config = Settings()
-    if (
-        url.drivername != "postgresql+psycopg"
-        or not url.database
-        or not url.database.endswith("_test")
-        or url.database in {config.db_name, "smart_itinerary"}
-    ):
-        pytest.fail("An isolated PostgreSQL _test database is required.")
-    schema = f"history_test_{uuid4().hex}"
     path = tmp_path / "gallery.sqlite3"
     sqlite = ManualImageStore(str(path))
     destination_id = PLAN.destinations[0].destination_id
@@ -128,31 +114,17 @@ def test_saved_itineraries_postgres(
     image = sqlite.upload(gallery, destination_id, photo())
     gallery_headers = HISTORY | {"X-Gallery-Key": gallery_key}
 
-    engine = create_engine(url, hide_parameters=True)
-    try:
-        with engine.begin() as connection:
-            assert connection.scalar(text("SELECT current_database()")) == url.database
-            connection.execute(text(f'CREATE SCHEMA "{schema}"'))
-            connection.execute(text(f'SET LOCAL search_path TO "{schema}"'))
-            alembic = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
-            alembic.attributes["connection"] = connection
-            command.upgrade(alembic, "1802_manual_images")
-            migrate(path, connection, dry_run=False)
-            command.upgrade(alembic, "head")
-    finally:
-        engine.dispose()
-
-    settings = config.model_copy(
+    isolated = database_sandbox
+    isolated.upgrade("1802_manual_images")
+    with isolated.connection() as connection:
+        migrate(path, connection, dry_run=False)
+    isolated.upgrade()
+    settings = isolated.settings.model_copy(
         update={
-            "db_host": url.host,
-            "db_port": url.port or 5432,
-            "db_name": url.database,
-            "db_user": url.username,
-            "db_password": type(config.db_password)(url.password or ""),
             "environment": "development",
             "host": "127.0.0.1",
             "image_storage_backend": "postgresql",
-            "itinerary_access_key": type(config.db_password)(HISTORY["X-Itinerary-Key"]),
+            "itinerary_access_key": SecretStr(HISTORY["X-Itinerary-Key"]),
         }
     )
 
@@ -189,7 +161,9 @@ def test_saved_itineraries_postgres(
         automatic = AutomaticImages()
         transport = httpx.ASGITransport(app=app)
         async with app.router.lifespan_context(app):
-            app.state.database.engine.update_execution_options(schema_translate_map={None: schema})
+            app.state.database.engine.update_execution_options(
+                schema_translate_map={None: isolated.schema}
+            )
             app.state.image_service = automatic
             async with httpx.AsyncClient(
                 transport=transport, base_url="http://localhost"
@@ -281,7 +255,7 @@ def test_saved_itineraries_postgres(
         restarted = create_app(settings)
         async with restarted.router.lifespan_context(restarted):
             restarted.state.database.engine.update_execution_options(
-                schema_translate_map={None: schema}
+                schema_translate_map={None: isolated.schema}
             )
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=restarted), base_url="http://localhost"
@@ -311,8 +285,5 @@ def test_swagger_keeps_gallery_and_itinerary_keys_distinct() -> None:
     assert schemes["GalleryKey"]["name"] == "X-Gallery-Key"
     paths = schema["paths"]
     operation = paths[f"{PREFIX}/saved/{{itinerary_id}}/galleries"]["post"]
-    assert {name for requirement in operation["security"] for name in requirement} == {
-        "ItineraryKey",
-        "GalleryKey",
-    }
+    assert operation["security"] == [{"ItineraryKey": [], "GalleryKey": []}]
     assert paths[f"{PREFIX}/generate"]["post"]["security"] == [{"ItineraryKey": []}]

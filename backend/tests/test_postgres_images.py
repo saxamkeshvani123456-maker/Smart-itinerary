@@ -1,39 +1,25 @@
 import asyncio
-import os
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from alembic import command
-from alembic.config import Config
+from db_sandbox import Sandbox
 from fastapi import HTTPException
-from sqlalchemy import create_engine, delete, func, select, text, update
-from sqlalchemy.engine import make_url
+from sqlalchemy import delete, func, select, update
 from test_manual_images import photo
 
 from app.core.config import Settings
 from app.core.event_loop import database_loop_factory
-from app.db.database import Database, DatabaseUnavailable, database_url
+from app.db.database import Database, DatabaseUnavailable
 from app.images.manual import ManualImageStore
 from app.images.migrate import MigrationError, migrate
 from app.images.postgres import PostgresImageStore
 from app.images.tables import galleries, images, verification
 
 
-def test_manual_image_migration_and_postgres_storage(tmp_path: Path) -> None:
-    test_url = os.getenv("MANUAL_IMAGES_TEST_URL")
-    if not test_url:
-        pytest.skip("MANUAL_IMAGES_TEST_URL requires an isolated PostgreSQL test database")
-    url = make_url(test_url)
-    live = Settings()
-    if (
-        url.drivername != "postgresql+psycopg"
-        or not url.database
-        or not url.database.endswith("_test")
-        or url.database in {live.db_name, "smart_itinerary"}
-    ):
-        pytest.fail("Manual image integration tests require a separate _test database")
-
+def test_manual_image_migration_and_postgres_storage(
+    tmp_path: Path, database_sandbox: Sandbox
+) -> None:
     source = tmp_path / "sqlite-backup.sqlite3"
     sqlite = ManualImageStore(str(source))
     gallery, key = sqlite.create_gallery("dest-1", "a" * 64)
@@ -41,107 +27,79 @@ def test_manual_image_migration_and_postgres_storage(tmp_path: Path) -> None:
     image_id = sqlite.upload(gallery, "dest-1", photo())
     source_bytes = source.read_bytes()
 
-    schema = f"manual_test_{uuid4().hex}"
-    engine = create_engine(url, hide_parameters=True, connect_args={"connect_timeout": 5})
-    try:
-        with engine.begin() as connection:
-            assert connection.scalar(text("SELECT current_database()")) == url.database
-            connection.execute(text(f'CREATE SCHEMA "{schema}"'))
-        with engine.begin() as connection:
-            connection.execute(text(f'SET LOCAL search_path TO "{schema}"'))
-            config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
-            config.attributes["connection"] = connection
-            command.upgrade(config, "head")
+    isolated = database_sandbox
+    isolated.upgrade()
 
-        def run_migration(*, dry_run: bool = False) -> dict[str, int | bool]:
-            with engine.begin() as connection:
-                connection.execute(text(f'SET LOCAL search_path TO "{schema}"'))
-                return migrate(source, connection, dry_run=dry_run)
+    def run_migration(*, dry_run: bool = False) -> dict[str, int | bool]:
+        with isolated.connection() as connection:
+            return migrate(source, connection, dry_run=dry_run)
 
-        assert run_migration(dry_run=True)["images_to_insert"] == 1
+    assert run_migration(dry_run=True)["images_to_insert"] == 1
 
-        # An unrelated target row forces the transfer to abort. Its own inserts roll back.
-        with engine.begin() as connection:
-            connection.execute(text(f'SET LOCAL search_path TO "{schema}"'))
-            assert connection.scalar(select(func.count()).select_from(galleries)) == 0
-            connection.execute(
-                galleries.insert().values(
-                    gallery_id=str(uuid4()),
-                    destination_id="unrelated",
-                    itinerary_hash="x" * 64,
-                    token_hash="y" * 64,
-                )
+    # An unrelated target row forces the transfer to abort. Its own inserts roll back.
+    with isolated.connection() as connection:
+        assert connection.scalar(select(func.count()).select_from(galleries)) == 0
+        connection.execute(
+            galleries.insert().values(
+                gallery_id=str(uuid4()),
+                destination_id="unrelated",
+                itinerary_hash="x" * 64,
+                token_hash="y" * 64,
             )
-        with pytest.raises(MigrationError, match="outside the SQLite source"):
-            run_migration()
-        with engine.begin() as connection:
-            connection.execute(text(f'SET LOCAL search_path TO "{schema}"'))
-            assert connection.scalar(select(func.count()).select_from(galleries)) == 1
-            assert connection.scalar(select(verification.c.id)) is None
-            connection.execute(delete(galleries).where(galleries.c.destination_id == "unrelated"))
-
-        settings = live.model_copy(
-            update={
-                "db_host": url.host,
-                "db_port": url.port or 5432,
-                "db_name": url.database,
-                "db_user": url.username,
-                "db_password": type(live.db_password)(url.password or ""),
-            }
         )
-        assert database_url(settings).database == url.database
+    with pytest.raises(MigrationError, match="outside the SQLite source"):
+        run_migration()
+    with isolated.connection() as connection:
+        assert connection.scalar(select(func.count()).select_from(galleries)) == 1
+        assert connection.scalar(select(verification.c.id)) is None
+        connection.execute(delete(galleries).where(galleries.c.destination_id == "unrelated"))
 
-        async def verify_storage() -> None:
-            database = Database(settings)
-            database.engine.update_execution_options(schema_translate_map={None: schema})
-            store = PostgresImageStore(database)
-            try:
-                with pytest.raises(DatabaseUnavailable):
-                    await store.authorize(gallery, key)
-                assert run_migration()["images_inserted"] == 1
-                assert run_migration()["images_inserted"] == 0
+    async def verify_storage() -> None:
+        database = Database(isolated.settings)
+        database.engine.update_execution_options(schema_translate_map={None: isolated.schema})
+        store = PostgresImageStore(database)
+        try:
+            with pytest.raises(DatabaseUnavailable):
+                await store.authorize(gallery, key)
+            assert run_migration()["images_inserted"] == 1
+            assert run_migration()["images_inserted"] == 0
 
-                assert await store.authorize(gallery, key) == ("dest-1", "a" * 64)
-                with pytest.raises(HTTPException) as exc:
-                    await store.authorize(other, key)
-                assert exc.value.status_code == 404
-                for thumbnail in (False, True):
-                    assert await store.get(gallery, image_id, thumbnail) == sqlite.get(
-                        gallery, image_id, thumbnail
-                    )
-                assert await store.get(other, image_id, False) is None
-                assert not await store.delete(other, image_id)
-                assert len(await store.list(gallery, "http://localhost/images/")) == 1
-                with engine.begin() as connection:
-                    connection.execute(text(f'SET LOCAL search_path TO "{schema}"'))
-                    connection.execute(
-                        update(images)
-                        .where(images.c.image_id == image_id)
-                        .values(thumbnail=b"changed")
-                    )
-                with pytest.raises(MigrationError, match="checksum"):
-                    run_migration()
-                assert await store.delete(gallery, image_id)
-                assert await store.get(gallery, image_id, False) is None
-                with pytest.raises(MigrationError, match="missing"):
-                    run_migration()
+            assert await store.authorize(gallery, key) == ("dest-1", "a" * 64)
+            with pytest.raises(HTTPException) as exc:
+                await store.authorize(other, key)
+            assert exc.value.status_code == 404
+            for thumbnail in (False, True):
+                assert await store.get(gallery, image_id, thumbnail) == sqlite.get(
+                    gallery, image_id, thumbnail
+                )
+            assert await store.get(other, image_id, False) is None
+            assert not await store.delete(other, image_id)
+            assert len(await store.list(gallery, "http://localhost/images/")) == 1
+            with isolated.connection() as connection:
+                connection.execute(
+                    update(images).where(images.c.image_id == image_id).values(thumbnail=b"changed")
+                )
+            with pytest.raises(MigrationError, match="checksum"):
+                run_migration()
+            assert await store.delete(gallery, image_id)
+            assert await store.get(gallery, image_id, False) is None
+            with pytest.raises(MigrationError, match="missing"):
+                run_migration()
 
-                async def upload() -> bool:
-                    try:
-                        await store.upload(gallery, "dest-1", photo())
-                    except HTTPException as error:
-                        assert error.status_code == 409
-                        return False
-                    return True
+            async def upload() -> bool:
+                try:
+                    await store.upload(gallery, "dest-1", photo())
+                except HTTPException as error:
+                    assert error.status_code == 409
+                    return False
+                return True
 
-                assert sum(await asyncio.gather(*(upload() for _ in range(12)))) == 8
-                assert len(await store.list(gallery, "http://localhost/images/")) == 8
-            finally:
-                await database.aclose()
+            assert sum(await asyncio.gather(*(upload() for _ in range(12)))) == 8
+            assert len(await store.list(gallery, "http://localhost/images/")) == 8
+        finally:
+            await database.aclose()
 
-        asyncio.run(verify_storage(), loop_factory=database_loop_factory())
-    finally:
-        engine.dispose()
+    asyncio.run(verify_storage(), loop_factory=database_loop_factory())
     assert source.read_bytes() == source_bytes
 
 

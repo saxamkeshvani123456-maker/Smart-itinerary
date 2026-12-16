@@ -75,17 +75,21 @@ class SavedItineraries:
         return itinerary_id
 
     async def get(self, itinerary_id: UUID) -> SavedTrip:
+        # A single READ COMMITTED snapshot keeps the itinerary and its links consistent.
+        associations = (
+            select(func.jsonb_object_agg(links.c.destination_id, links.c.gallery_id))
+            .where(links.c.itinerary_id == saved.c.itinerary_id)
+            .scalar_subquery()
+            .label("gallery_associations")
+        )
         async with self.transaction() as session:
-            row = (await session.execute(self._trip(itinerary_id))).mappings().one_or_none()
+            row = (
+                (await session.execute(self._trip(itinerary_id).add_columns(associations)))
+                .mappings()
+                .one_or_none()
+            )
             if row is None:
                 raise HTTPException(404, "Itinerary not found.")
-            associations = (
-                await session.execute(
-                    select(links.c.destination_id, links.c.gallery_id).where(
-                        links.c.itinerary_id == itinerary_id
-                    )
-                )
-            ).all()
         draft = GeneratedItinerary.model_validate_json(json.dumps(row["snapshot"]))
         draft.itinerary_id = itinerary_id
         return SavedTrip(
@@ -93,9 +97,7 @@ class SavedItineraries:
             original_requirements=row["original_requirements"],
             draft=draft,
             automatic_images=row["automatic_images"],
-            manual_gallery_ids={
-                item.destination_id: UUID(item.gallery_id) for item in associations
-            },
+            manual_gallery_ids=row["gallery_associations"] or {},
         )
 
     async def page(self, limit: int, offset: int) -> SavedPage:
@@ -153,14 +155,14 @@ class SavedItineraries:
         if not updates:
             return
         async with self.transaction() as session:
-            row = (
-                (await session.execute(self._trip(itinerary_id).with_for_update()))
-                .mappings()
-                .one_or_none()
+            stored_images = await session.scalar(
+                select(saved.c.automatic_images)
+                .where(self.scope, saved.c.itinerary_id == itinerary_id)
+                .with_for_update()
             )
-            if row is None:
+            if stored_images is None:
                 raise HTTPException(404, "Itinerary not found.")
-            images = dict(row["automatic_images"])
+            images = dict(stored_images)
             for item in updates:
                 current = item.model_dump(mode="json", exclude={"manual_gallery"})
                 previous = images.get(item.destination_id, {}).get("gallery", [])

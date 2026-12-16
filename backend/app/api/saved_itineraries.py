@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import BaseModel
 
 from app.api.history_access import require_history
-from app.api.images import GalleryKey, itinerary_hash, local_store
+from app.api.images import itinerary_hash, local_store
 from app.images.postgres import PostgresImageStore
 from app.itinerary.persistence import SavedItineraries, SavedPage, SavedTrip
 
@@ -37,19 +37,25 @@ async def delete_saved(itinerary_id: UUID, store: History) -> Response:
     return Response(status_code=204)
 
 
-@router.post("/{itinerary_id}/galleries", status_code=204, max_body_size=4096)
+@router.post(
+    "/{itinerary_id}/galleries",
+    status_code=204,
+    max_body_size=4096,
+    openapi_extra={"security": [{"ItineraryKey": [], "GalleryKey": []}]},
+)
 async def associate_gallery(
     request: Request,
     itinerary_id: UUID,
     body: GalleryAssociation,
-    store: History,
-    key: GalleryKey,
 ) -> Response:
+    store = require_history(request, request.headers.get("X-Itinerary-Key"))
     trip = await store.get(itinerary_id)
     images = local_store(request)
     if not isinstance(images, PostgresImageStore):
         raise HTTPException(409, "PostgreSQL manual image storage is required.")
-    destination_id, fingerprint = await images.authorize(str(body.gallery_id), key or "")
+    destination_id, fingerprint = await images.authorize(
+        str(body.gallery_id), request.headers.get("X-Gallery-Key", "")
+    )
     itinerary = trip.draft.itinerary
     if fingerprint != itinerary_hash(itinerary) or not any(
         item.destination_id == destination_id and item.destination_type == "attraction"
