@@ -7,6 +7,7 @@ from starlette.exceptions import HTTPException
 
 from app.ai.errors import AIProviderError
 from app.ai.gemini import GeminiProvider
+from app.api.images import router as images_router
 from app.api.itineraries import handle_generation_error
 from app.api.itineraries import router as itineraries_router
 from app.api.status import status_router
@@ -19,6 +20,7 @@ from app.core.errors import (
     handle_validation_error,
 )
 from app.core.observability import RequestMiddleware
+from app.images.service import ImageRetrievalService
 from app.itinerary.service import ItineraryGenerationError
 
 
@@ -28,10 +30,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         provider = GeminiProvider(config)
+        image_service = ImageRetrievalService()
         application.state.ai_provider = provider
+        application.state.image_service = image_service
         try:
             yield
         finally:
+            await image_service.aclose()
             await provider.aclose()
 
     application = FastAPI(
@@ -48,6 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(status_router(config))
     application.include_router(travel_requirements_router)
     application.include_router(itineraries_router)
+    application.include_router(images_router)
     return application
 
 
