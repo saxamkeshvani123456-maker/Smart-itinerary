@@ -7,6 +7,7 @@ from starlette.exceptions import HTTPException
 
 from app.ai.errors import AIProviderError
 from app.ai.gemini import GeminiProvider
+from app.api.database import handle_database_unavailable
 from app.api.database import router as database_router
 from app.api.images import router as images_router
 from app.api.itineraries import handle_generation_error
@@ -21,8 +22,8 @@ from app.core.errors import (
     handle_validation_error,
 )
 from app.core.observability import RequestMiddleware
-from app.db.database import Database
-from app.images.manual import ManualImageStore
+from app.db.database import Database, DatabaseUnavailable
+from app.images.postgres import AsyncSQLiteImageStore, PostgresImageStore
 from app.images.service import ImageRetrievalService
 from app.itinerary.service import ItineraryGenerationError
 
@@ -34,16 +35,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         provider = GeminiProvider(config)
         image_service = ImageRetrievalService()
-        manual_image_store = (
-            ManualImageStore(config.image_database_path)
-            if config.environment == "development"
-            and config.host in {"localhost", "127.0.0.1", "::1"}
-            else None
-        )
+        database = Database(config)
+        manual_image_store: AsyncSQLiteImageStore | PostgresImageStore | None = None
+        if config.environment == "development" and config.host in {"localhost", "127.0.0.1", "::1"}:
+            if config.image_storage_backend == "postgresql":
+                manual_image_store = PostgresImageStore(database)
+            else:
+                manual_image_store = AsyncSQLiteImageStore(config.image_database_path)
         application.state.ai_provider = provider
         application.state.image_service = image_service
         application.state.manual_image_store = manual_image_store
-        database = Database(config)
         application.state.database = database
         try:
             yield
@@ -61,6 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         responses={500: {"model": ErrorResponse, "description": "Internal server error"}},
     )
     application.add_middleware(RequestMiddleware)
+    application.add_exception_handler(DatabaseUnavailable, handle_database_unavailable)
     application.add_exception_handler(HTTPException, handle_http_error)
     application.add_exception_handler(RequestValidationError, handle_validation_error)
     application.add_exception_handler(AIProviderError, handle_ai_error)

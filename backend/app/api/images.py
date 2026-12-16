@@ -13,13 +13,15 @@ from fastapi import (
 from fastapi.responses import Response
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, Field
-from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
-from app.images.manual import MAX_UPLOAD_BYTES, ManualImageStore
+from app.images.manual import MAX_UPLOAD_BYTES
+from app.images.postgres import AsyncSQLiteImageStore, PostgresImageStore
 from app.images.schemas import ImageRetrievalRequest, ImageRetrievalResponse
 from app.itinerary.schemas import ItineraryResult
+
+ManualImageStore = AsyncSQLiteImageStore | PostgresImageStore
 
 router = APIRouter(prefix="/api/v1/itineraries", tags=["itinerary images"])
 
@@ -83,9 +85,7 @@ async def retrieve_itinerary_images(
     manual = []
     if gallery_id is not None:
         store = local_store(request)
-        destination_id, fingerprint = await run_in_threadpool(
-            store.authorize, str(gallery_id), key or ""
-        )
+        destination_id, fingerprint = await store.authorize(str(gallery_id), key or "")
         if fingerprint != itinerary_hash(body.itinerary):
             raise HTTPException(404, "Gallery not found.")
         base_url = (
@@ -96,7 +96,7 @@ async def retrieve_itinerary_images(
             ).rsplit("/", 2)[0]
             + "/"
         )
-        manual = await run_in_threadpool(store.list, str(gallery_id), base_url)
+        manual = await store.list(str(gallery_id), base_url)
 
     service = request.app.state.image_service
     images = await service.retrieve_itinerary(body.itinerary, images_per_site=body.images_per_site)
@@ -108,13 +108,15 @@ async def retrieve_itinerary_images(
 
 
 @router.post("/images/manual/galleries", status_code=201, max_body_size=2 * 1024 * 1024)
-def create_manual_gallery(body: GalleryRequest, store: Store) -> GalleryAccess:
+async def create_manual_gallery(body: GalleryRequest, store: Store) -> GalleryAccess:
     if not any(
         item.destination_id == body.destination_id and item.destination_type == "attraction"
         for item in body.itinerary.destinations
     ):
         raise HTTPException(404, "Attraction not found.")
-    gallery_id, key = store.create_gallery(body.destination_id, itinerary_hash(body.itinerary))
+    gallery_id, key = await store.create_gallery(
+        body.destination_id, itinerary_hash(body.itinerary)
+    )
     return GalleryAccess(gallery_id=UUID(gallery_id), access_key=key)
 
 
@@ -147,7 +149,7 @@ async def upload_manual_image(
     store: Store,
     key: GalleryKey,
 ) -> UploadResult:
-    destination_id, _ = await run_in_threadpool(store.authorize, str(gallery_id), key or "")
+    destination_id, _ = await store.authorize(str(gallery_id), key or "")
     if request.headers.get("content-type", "").split(";", 1)[0].lower() != "multipart/form-data":
         raise HTTPException(415, "Use multipart/form-data.")
     try:
@@ -163,7 +165,7 @@ async def upload_manual_image(
         raw = await photograph.read(MAX_UPLOAD_BYTES + 1)
     finally:
         await form.close()
-    image_id = await run_in_threadpool(store.upload, str(gallery_id), destination_id, raw)
+    image_id = await store.upload(str(gallery_id), destination_id, raw)
     return UploadResult(image_id=UUID(image_id))
 
 
@@ -173,15 +175,15 @@ async def upload_manual_image(
         200: {"content": {"image/jpeg": {"schema": {"type": "string", "format": "binary"}}}}
     },
 )
-def get_manual_image(
+async def get_manual_image(
     gallery_id: UUID,
     image_id: UUID,
     variant: Literal["file", "thumbnail"],
     store: Store,
     key: GalleryKey,
 ) -> Response:
-    store.authorize(str(gallery_id), key or "")
-    stored = store.get(str(gallery_id), str(image_id), variant == "thumbnail")
+    await store.authorize(str(gallery_id), key or "")
+    stored = await store.get(str(gallery_id), str(image_id), variant == "thumbnail")
     if stored is None:
         raise HTTPException(404, "Image not found.")
     return Response(
@@ -192,10 +194,10 @@ def get_manual_image(
 
 
 @router.delete("/images/manual/{gallery_id}/{image_id}", status_code=204)
-def delete_manual_image(
+async def delete_manual_image(
     gallery_id: UUID, image_id: UUID, store: Store, key: GalleryKey
 ) -> Response:
-    store.authorize(str(gallery_id), key or "")
-    if not store.delete(str(gallery_id), str(image_id)):
+    await store.authorize(str(gallery_id), key or "")
+    if not await store.delete(str(gallery_id), str(image_id)):
         raise HTTPException(404, "Image not found.")
     return Response(status_code=204)

@@ -1,17 +1,22 @@
 from alembic import context
 from pydantic import ValidationError
-from sqlalchemy import MetaData, create_engine
+from sqlalchemy import create_engine
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.pool import NullPool
 
 from app.core.config import Settings
 from app.db.database import CONNECT_TIMEOUT_SECONDS, database_url
-
-# Future PostgreSQL models will share this metadata.
-target_metadata = MetaData()
+from app.images.tables import metadata as target_metadata
 
 
 def run_migrations() -> None:
+    supplied_connection = context.config.attributes.get("connection")
+    if supplied_connection is not None:
+        context.configure(connection=supplied_connection, target_metadata=target_metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+        return
+
     if context.is_offline_mode():
         context.configure(
             dialect_name="postgresql", target_metadata=target_metadata, literal_binds=True

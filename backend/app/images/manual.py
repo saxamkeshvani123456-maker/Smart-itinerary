@@ -16,6 +16,7 @@ from app.images.schemas import GalleryImage
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_PIXELS = 40_000_000
+MAX_MANUAL_IMAGES = 8
 
 
 class ManualImageStore:
@@ -66,41 +67,14 @@ class ManualImageStore:
         return str(row["destination_id"]), str(row["itinerary_hash"])
 
     def upload(self, gallery_id: str, destination_id: str, raw: bytes) -> str:
-        if len(raw) > MAX_UPLOAD_BYTES:
-            raise HTTPException(413, "Photograph exceeds the 5 MB limit.")
-        try:
-            with Image.open(io.BytesIO(raw)) as source:
-                if source.format not in {"JPEG", "PNG", "WEBP"}:
-                    raise HTTPException(415, "Use JPEG, PNG, or WebP images.")
-                if source.width * source.height > MAX_PIXELS:
-                    raise HTTPException(413, "Image dimensions exceed the safe pixel limit.")
-                if getattr(source, "is_animated", False):
-                    raise HTTPException(415, "Use a still photograph.")
-                source.verify()
-            with Image.open(io.BytesIO(raw)) as source:
-                image = ImageOps.exif_transpose(source).convert("RGB")
-                image.thumbnail((1920, 1920), Image.Resampling.LANCZOS)
-                thumb = image.copy()
-                thumb.thumbnail((480, 480), Image.Resampling.LANCZOS)
-                main_io, thumb_io = io.BytesIO(), io.BytesIO()
-                image.save(main_io, format="JPEG", quality=88, optimize=True)
-                thumb.save(thumb_io, format="JPEG", quality=82, optimize=True)
-        except (
-            UnidentifiedImageError,
-            OSError,
-            Image.DecompressionBombError,
-            Image.DecompressionBombWarning,
-            SyntaxError,
-            ValueError,
-        ):
-            raise HTTPException(422, "Image content is corrupt or unsafe.") from None
+        width, height, image, thumbnail = optimize_photo(raw)
         image_id = str(uuid4())
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             count = db.execute(
                 "SELECT COUNT(*) FROM manual_images WHERE gallery_id=?", (gallery_id,)
             ).fetchone()[0]
-            if count >= 8:
+            if count >= MAX_MANUAL_IMAGES:
                 raise HTTPException(409, "This attraction already has eight uploaded photographs.")
             db.execute(
                 "INSERT INTO manual_images VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -109,12 +83,12 @@ class ManualImageStore:
                     gallery_id,
                     destination_id,
                     "image/jpeg",
-                    image.width,
-                    image.height,
-                    len(main_io.getvalue()),
+                    width,
+                    height,
+                    len(image),
                     datetime.now(UTC).isoformat(),
-                    main_io.getvalue(),
-                    thumb_io.getvalue(),
+                    image,
+                    thumbnail,
                 ),
             )
         return image_id
@@ -155,3 +129,35 @@ class ManualImageStore:
                 (image_id, gallery_id),
             )
         return cursor.rowcount == 1
+
+
+def optimize_photo(raw: bytes) -> tuple[int, int, bytes, bytes]:
+    if len(raw) > MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Photograph exceeds the 5 MB limit.")
+    try:
+        with Image.open(io.BytesIO(raw)) as source:
+            if source.format not in {"JPEG", "PNG", "WEBP"}:
+                raise HTTPException(415, "Use JPEG, PNG, or WebP images.")
+            if source.width * source.height > MAX_PIXELS:
+                raise HTTPException(413, "Image dimensions exceed the safe pixel limit.")
+            if getattr(source, "is_animated", False):
+                raise HTTPException(415, "Use a still photograph.")
+            source.verify()
+        with Image.open(io.BytesIO(raw)) as source:
+            image = ImageOps.exif_transpose(source).convert("RGB")
+            image.thumbnail((1920, 1920), Image.Resampling.LANCZOS)
+            thumb = image.copy()
+            thumb.thumbnail((480, 480), Image.Resampling.LANCZOS)
+            main_io, thumb_io = io.BytesIO(), io.BytesIO()
+            image.save(main_io, format="JPEG", quality=88, optimize=True)
+            thumb.save(thumb_io, format="JPEG", quality=82, optimize=True)
+    except (
+        UnidentifiedImageError,
+        OSError,
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
+        SyntaxError,
+        ValueError,
+    ):
+        raise HTTPException(422, "Image content is corrupt or unsafe.") from None
+    return image.width, image.height, main_io.getvalue(), thumb_io.getvalue()

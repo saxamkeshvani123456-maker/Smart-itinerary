@@ -321,7 +321,7 @@ Compare `generation.correction_count`, `provider_attempt_count`, `duration_ms`, 
 
 Manual image management runs in development on loopback only. Keep the API on your own machine, without a reverse proxy or network forwarding. Gallery keys grant read and write access to their gallery. Keep keys private. Production requires authentication and itinerary ownership checks.
 
-`IMAGE_DATABASE_PATH` defaults to `data/manual-images.sqlite3` relative to the working directory. SQLite stores the gallery binding, key hash, image metadata, optimized JPEG and thumbnail. The upload limit is 5 MiB, with a decoded limit of 40 million pixels and eight manual photographs per gallery. Still JPEG, PNG and WebP inputs are accepted. Output is oriented, stripped of metadata, and capped at 1920 pixels on the longest side, with a 480-pixel thumbnail.
+`IMAGE_DATABASE_PATH` defaults to `data/manual-images.sqlite3` relative to the working directory. After cutover, PostgreSQL stores the gallery binding, key hash, image metadata, optimized JPEG and thumbnail. The upload limit is 5 MiB, with a decoded limit of 40 million pixels and eight manual photographs per gallery. Still JPEG, PNG and WebP inputs are accepted. Output is oriented, stripped of metadata, and capped at 1920 pixels on the longest side, with a 480-pixel thumbnail.
 
 ### Test in Swagger
 
@@ -334,7 +334,7 @@ Manual image management runs in development on loopback only. Keep the API on yo
 
 ## PostgreSQL foundation
 
-Phase 1.8.1 adds a pooled PostgreSQL connection using SQLAlchemy 2 and Psycopg 3. FastAPI owns one async engine per process, opens connections on demand, and disposes the pool at shutdown. The typed transaction context in `app/db/database.py` commits or rolls back and closes its session. The pool allows five concurrent connections per process with no overflow. Pool acquisition and each connection attempt have five-second limits. The app sets a five-second PostgreSQL statement timeout. Manual photographs continue to use the Phase 1.7 SQLite store.
+Phase 1.8.1 adds a pooled PostgreSQL connection using SQLAlchemy 2 and Psycopg 3. FastAPI owns one async engine per process, opens connections on demand, and disposes the pool at shutdown. The typed transaction context in `app/db/database.py` commits or rolls back and closes its session. The pool allows five concurrent connections per process with no overflow. Pool acquisition and each connection attempt have five-second limits. The app sets a five-second PostgreSQL statement timeout. Phase 1.8.2 adds an explicit cutover for manual photographs.
 
 Run this in PowerShell and edit the ignored file locally.
 
@@ -357,7 +357,7 @@ On Windows, both `python -m app` and the diagnostic select an asyncio selector l
 
 The read-only `SELECT 1` probe reports connection status and exits with 0 on success or 1 on failure. With the app running, `Invoke-RestMethod http://127.0.0.1:8000/api/v1/status/database` performs the same check. A failed database probe returns HTTP 503 with `database_unavailable`. The separate `/health` endpoint reports process liveness.
 
-Alembic configuration lives in `backend/alembic.ini` and `backend/migrations/`. Check the migration setup offline with `.\.venv\Scripts\python.exe -m alembic upgrade head --sql`. This phase has no schema revisions.
+Alembic configuration lives in `backend/alembic.ini` and `backend/migrations/`. Check the migration setup offline with `.\.venv\Scripts\python.exe -m alembic upgrade head --sql`. The manual image revision is `1802_manual_images`.
 
 The default test suite uses mocked PostgreSQL connections. To run the optional integration test, first provision a separate database such as `smart_itinerary_test` and grant the configured user access. Run from `backend`.
 
@@ -366,6 +366,37 @@ $env:DB_TEST_NAME = 'smart_itinerary_test'
 .\.venv\Scripts\python.exe -m pytest tests/test_database.py -k integration
 Remove-Item Env:DB_TEST_NAME
 ```
+
+## Manual image migration to PostgreSQL
+
+Set the PostgreSQL connection fields in the ignored `backend/.env` and leave `IMAGE_STORAGE_BACKEND=sqlite` until verification passes. Stop the app and any other SQLite writers before copying the database, and leave them stopped through cutover. The command requires a quiescent snapshot without WAL or journal sidecars. If your SQLite database uses WAL, create a consistent standalone backup with SQLite's backup facility before proceeding.
+
+Run from PowerShell. Replace the source path if you configured a different `IMAGE_DATABASE_PATH`.
+
+```powershell
+Set-Location 'D:\Smart-itinerary\backend'
+$source = (Resolve-Path '.\data\manual-images.sqlite3').Path
+foreach ($suffix in '-wal', '-journal', '-shm') {
+    if (Test-Path -LiteralPath "$source$suffix") { throw 'Use a standalone SQLite backup.' }
+}
+$backup = Join-Path (Split-Path $source -Parent) ("manual-images-backup-{0}.sqlite3" -f [guid]::NewGuid())
+Copy-Item -LiteralPath $source -Destination $backup -ErrorAction Stop
+.\.venv\Scripts\python.exe -m alembic upgrade head
+if ($LASTEXITCODE) { throw 'Schema migration failed.' }
+.\.venv\Scripts\python.exe -m app.images.migrate --source $backup --dry-run
+if ($LASTEXITCODE) { throw 'Dry run failed.' }
+.\.venv\Scripts\python.exe -m app.images.migrate --source $backup
+if ($LASTEXITCODE) { throw 'Image migration failed.' }
+.\.venv\Scripts\python.exe -m app.images.migrate --source $backup --dry-run
+if ($LASTEXITCODE) { throw 'Post-migration verification failed.' }
+Start-Process notepad.exe -ArgumentList '.env' -Wait
+```
+
+The final dry run should report `previously_verified: true` with zero records to insert. Compare the gallery and image counts against the earlier report. The migration verifies metadata and SHA-256 for both image streams before committing. Conflicting or unrelated records abort the initial transfer. After verification, repeats verify existing records and cannot recreate subsequently deleted images. Keep the SQLite backup.
+
+In the editor set `IMAGE_STORAGE_BACKEND=postgresql`, then start the app with `.\.venv\Scripts\python.exe -m app`. Verify an existing photograph through its file and thumbnail routes using the original gallery key. PostgreSQL storage requires the committed verification record. A missing record or PostgreSQL failure returns HTTP 503 for manual storage operations.
+
+The migration integration test requires `MANUAL_IMAGES_TEST_URL` from local secret tooling. Use a `postgresql+psycopg` URL for a disposable database ending in `_test`. The test creates an isolated schema in that database. Run `.\.venv\Scripts\python.exe -m pytest tests/test_postgres_images.py` from `backend`.
 
 ## Checks
 

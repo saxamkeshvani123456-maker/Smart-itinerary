@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from sqlalchemy.engine import make_url
 
 from app.core.config import Settings
+from app.core.event_loop import database_loop_factory
 from app.db.database import Database, database_url
 from app.db.diagnose import diagnose
 from app.main import create_app
@@ -121,4 +122,4 @@ def test_postgres_integration() -> None:
         finally:
             await database.aclose()
 
-    asyncio.run(verify())
+    asyncio.run(verify(), loop_factory=database_loop_factory())

@@ -4,7 +4,7 @@ Build a travel planner that captures user travel requirements and optional prefe
 
 ## Scope
 
-Phase 1.8.1 covers the PostgreSQL foundation. Phase 1.8.2 and later require explicit approval. SQLite remains the manual image store for this phase. Budget features are excluded from Phase 1.
+Phase 1.8.2 covers manual image migration to PostgreSQL. Later phases require explicit approval. Budget features are excluded from Phase 1.
 
 ## Travel input contract
 
@@ -37,7 +37,7 @@ Phase 1.8.1 covers the PostgreSQL foundation. Phase 1.8.2 and later require expl
 - Accept only HTTPS Wikimedia image URLs and Wikimedia source/license URLs from provider responses. Require a relevant attraction and geographic match plus usable license metadata. Sanitize attribution and return `found`, `missing`, or `unavailable` per attraction.
 - Expose image discovery at `POST /api/v1/itineraries/images`. Image retrieval failures do not modify or invalidate itinerary results. Do not fetch caller-supplied URLs.
 
-- Keep manual galleries scoped to a server-issued gallery ID, a per-gallery access key, and the supplied itinerary. Store optimized photographs and thumbnails as SQLite BLOBs. Enable manual routes only in local development.
+- Keep manual galleries scoped to a server-issued gallery ID, a per-gallery access key, and the supplied itinerary. Store optimized photographs and thumbnails as PostgreSQL BYTEA after verified cutover. Keep the SQLite source read-only during migration. Enable manual routes only in local development.
 
 ## PostgreSQL
 

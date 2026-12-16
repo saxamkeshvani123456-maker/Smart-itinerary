@@ -14,6 +14,12 @@ class DatabaseStatus(BaseModel):
     status: Literal["connected"] = "connected"
 
 
+async def handle_database_unavailable(request: Request, exc: Exception) -> JSONResponse:
+    return error_response(
+        request, 503, "database_unavailable", "PostgreSQL connection or storage is unavailable."
+    )
+
+
 @router.get(
     "/status/database",
     response_model=DatabaseStatus,

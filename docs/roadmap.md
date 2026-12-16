@@ -17,7 +17,7 @@ Smart Itinerary turns travel requirements and optional preferences into a valida
 | 1.7 Manual image management | Upload, retrieve and delete local attraction photographs stored as SQLite BLOBs | Complete |
 | 1.8 Data persistence | Store and retrieve validated itineraries and image references | Planned |
 | 1.8.1 PostgreSQL backend foundation | Async pooled sessions, connectivity diagnostics and Alembic setup | Complete |
-| 1.8.2 Manual image storage migration | Move manual image storage from SQLite to PostgreSQL | Planned |
+| 1.8.2 Manual image storage migration | Move manual image storage to PostgreSQL with verified transfer and explicit cutover | Complete |
 | 1.9 Complete API integration | Connect input, generation, validation, images and persistence through the API | Planned |
 | 1.10 Testing and optimization | Verify the full workflow and improve its reliability and performance | Planned |
 
