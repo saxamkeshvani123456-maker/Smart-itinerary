@@ -13,6 +13,7 @@ from app.itinerary.provenance import (
     request_destinations,
 )
 from app.itinerary.provenance import label_key as _key
+from app.itinerary.provenance import labels_connected as _connected
 from app.itinerary.report import (
     IssueArea,
     ItineraryIssue,
@@ -49,15 +50,6 @@ def _contains(text: str, label: str) -> bool:
         if not re.search(rf"(?<!\w){phrase}(?!\w)", text):
             return False
     return bool(terms)
-
-
-def _connected(first: str, second: str) -> bool:
-    a, b = _key(first), _key(second)
-    if not a or not b:
-        return False
-    if a[0] == b[0]:
-        return a[: min(len(a), len(b))] == b[: min(len(a), len(b))]
-    return len(a) == 1 and a[0] in b[1:] or len(b) == 1 and b[0] in a[1:]
 
 
 def _flag(

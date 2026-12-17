@@ -6,8 +6,10 @@ from app.itinerary.schemas import DestinationDetails, ItineraryResult
 
 # The Government of India's tourism guide identifies Amer Fort, Amber Fort and Amber Palace
 # as the same attraction near Jaipur: https://www.incredibleindia.gov.in/en/rajasthan/jaipur/amber-fort
-_AMER_FORT_NAMES = {"amer fort", "amber fort", "amber palace"}
-_AMER_LOCALITIES = {"amer", "amber", "jaipur", "jaipur district"}
+AMER_FORT_NAMES = frozenset({"amer fort", "amber fort", "amber palace"})
+AMER_LOCALITIES = frozenset({"amer", "amber", "jaipur", "jaipur district"})
+_AMER_FORT_NAMES = AMER_FORT_NAMES
+_AMER_LOCALITIES = AMER_LOCALITIES
 _AMER_GEOGRAPHY = _AMER_LOCALITIES | {"rajasthan", "india"}
 
 
@@ -16,6 +18,15 @@ def label_key(label: str) -> tuple[str, ...]:
     return tuple(" ".join(part.split()) for part in text.split(",") if part.strip()) or (
         (text.strip(),) if text.strip() else ()
     )
+
+
+def labels_connected(first: str, second: str) -> bool:
+    a, b = label_key(first), label_key(second)
+    if not a or not b:
+        return False
+    if a[0] == b[0]:
+        return a[: min(len(a), len(b))] == b[: min(len(a), len(b))]
+    return len(a) == 1 and a[0] in b[1:] or len(b) == 1 and b[0] in a[1:]
 
 
 def request_destinations(labels: list[str]) -> dict[str, str]:

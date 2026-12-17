@@ -19,7 +19,7 @@ from app.itinerary.prompts import (
 )
 from app.itinerary.provenance import reconcile_provenance
 from app.itinerary.quality import normalize_optional_sightseeing, review_quality
-from app.itinerary.repairs import repair_draft
+from app.itinerary.repairs import RepairRecord, repair_draft_with_telemetry
 from app.itinerary.report import DATA_LIMITATIONS, ItineraryValidationReport
 from app.itinerary.schemas import ItineraryResult
 from app.itinerary.validation import validate_itinerary
@@ -268,9 +268,36 @@ class ItineraryGenerationService:
                     stage = "schema correction"
                     schema_correction_used = True
                     draft = await correct(_schema_correction_prompt(prompt, exc.diagnostics))
+
+                def log_repairs(phase: str, repaired_items: tuple[RepairRecord, ...]) -> None:
+                    if not repaired_items:
+                        return
+                    try:
+                        logger.info(
+                            json.dumps(
+                                {
+                                    "event": "itinerary_deterministic_repairs",
+                                    "request_id": request_id,
+                                    "pass": phase,
+                                    "repair_count": len(repaired_items),
+                                    "repairs": [
+                                        {
+                                            "repair_type": item.repair_type,
+                                            "path": item.path,
+                                        }
+                                        for item in repaired_items[:24]
+                                    ],
+                                }
+                            )
+                        )
+                    except Exception:
+                        pass
+
                 stage = "validation"
                 draft, repairs = reconcile_provenance(draft, requirements.destinations)
-                draft = repair_draft(draft, requirements)
+                repair_summary = repair_draft_with_telemetry(draft, requirements)
+                draft = repair_summary.plan
+                log_repairs("initial", repair_summary.records)
                 draft, optional_fixes = normalize_optional_sightseeing(draft, requirements)
                 last_report = validate_itinerary(draft, requirements)
                 last_report.provenance_repairs = repairs + prepared_provenance
@@ -288,7 +315,9 @@ class ItineraryGenerationService:
                     draft, additional_repairs = reconcile_provenance(
                         draft, requirements.destinations
                     )
-                    draft = repair_draft(draft, requirements)
+                    corrected_summary = repair_draft_with_telemetry(draft, requirements)
+                    draft = corrected_summary.plan
+                    log_repairs("corrected", corrected_summary.records)
                     draft, optional_fixes = normalize_optional_sightseeing(draft, requirements)
                     last_report = validate_itinerary(draft, requirements)
                     last_report.provenance_repairs = (

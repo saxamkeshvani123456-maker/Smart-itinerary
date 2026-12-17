@@ -22,7 +22,7 @@ from app.itinerary.generation_profile import ItineraryGenerationProfile
 from app.itinerary.prompts import build_generation_prompt
 from app.itinerary.provenance import reconcile_provenance
 from app.itinerary.quality import review_quality
-from app.itinerary.repairs import repair_draft
+from app.itinerary.repairs import repair_draft, repair_draft_with_telemetry
 from app.itinerary.schemas import (
     AccommodationPlan,
     Activity,
@@ -1459,3 +1459,363 @@ async def test_failed_generation_emits_sanitized_structured_log_and_resists_log_
     resilient = await _post(case, ScriptedProvider((wrong, 1), (wrong, 1)))
     assert resilient.status_code == 502
     assert resilient.json()["error"]["code"] == "itinerary_validation_failed"
+
+
+def test_deterministic_activity_duration_repairs_and_timing_safety() -> None:
+    case = CASE_BY_NAME["single-city"]
+    plan = fixture_itinerary(case)
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    plan.days[0].activities[0] = (
+        plan.days[0]
+        .activities[0]
+        .model_copy(
+            update={
+                "estimated_start_time": "09:00",
+                "estimated_end_time": "10:30",
+                "estimated_duration_minutes": 60,
+            }
+        )
+    )
+    summary = repair_draft_with_telemetry(plan, requirements)
+    assert summary.plan.days[0].activities[0].estimated_duration_minutes == 90
+    assert any(r.repair_type == "activity_duration" for r in summary.records)
+    assert validate_itinerary(summary.plan, requirements).errors == []
+    assert repair_draft_with_telemetry(summary.plan, requirements).records == ()
+
+    # Overnight + timezone-aware duration on multi-day transportation
+    multi_case = CASE_BY_NAME["mandatory-attraction"]
+    multi = fixture_itinerary(multi_case)
+    multi_req = normalize_requirements(multi_case.inputs).normalized_requirements
+    assert len(multi.days) >= 2
+    multi.days[0].activities[-1] = (
+        multi.days[0]
+        .activities[-1]
+        .model_copy(
+            update={
+                "activity_type": "transportation",
+                "estimated_start_time": "22:00",
+                "estimated_end_time": "06:00",
+                "estimated_duration_minutes": 100,
+                "timing": ActivityTiming(
+                    end_day_offset=1,
+                    start_utc_offset_minutes=330,
+                    end_utc_offset_minutes=450,
+                ),
+            }
+        )
+    )
+    # Ensure UTC-aware elapsed = (24:00 - 22:00) + 06:00 - (450 - 330) = 360 minutes.
+    repaired_multi = repair_draft(multi, multi_req)
+    assert repaired_multi.days[0].activities[-1].estimated_duration_minutes == 360
+
+    # Ambiguous or invalid timing must NOT be repaired
+    ambiguous = fixture_itinerary(multi_case)
+    ambiguous.days[0].activities[0] = (
+        ambiguous.days[0]
+        .activities[0]
+        .model_copy(
+            update={
+                "activity_type": "transportation",
+                "estimated_start_time": "22:00",
+                "estimated_end_time": "06:00",
+                "estimated_duration_minutes": 420,
+                "timing": None,
+            }
+        )
+    )
+    assert (
+        repair_draft(ambiguous, multi_req).days[0].activities[0].estimated_duration_minutes == 420
+    )
+    invalid_timing = fixture_itinerary(case)
+    invalid_timing.days[0].activities[0] = (
+        invalid_timing.days[0]
+        .activities[0]
+        .model_copy(
+            update={
+                "activity_type": "sightseeing",
+                "estimated_start_time": "09:00",
+                "estimated_end_time": "10:00",
+                "estimated_duration_minutes": 90,
+                "timing": ActivityTiming(
+                    end_day_offset=1,
+                    start_utc_offset_minutes=330,
+                    end_utc_offset_minutes=330,
+                ),
+            }
+        )
+    )
+    assert (
+        repair_draft(invalid_timing, requirements).days[0].activities[0].estimated_duration_minutes
+        == 90
+    )
+
+
+def test_sightseeing_reference_repairs_aliases_locality_and_rejects_mismatch() -> None:
+    case = _jaipur_fort_case()
+    plan = fixture_itinerary(case)
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    city_dest = Destination(
+        destination_id="jaipur-city",
+        original_destination=None,
+        recognized_name="Jaipur",
+        destination_type="city",
+        city="Jaipur",
+        region="Rajasthan",
+        country="India",
+        source="discovered",
+        mandatory=False,
+        associated_attraction_ids=[],
+        uncertainty=None,
+        image_search=None,
+    )
+    plan.destinations.append(city_dest)
+    fort_dest = plan.destinations[1]
+    assert fort_dest.destination_type == "attraction"
+
+    # Alias + prefix + neighborhood locality + parent city ID repair
+    plan.days[1].activities[0] = (
+        plan.days[1]
+        .activities[0]
+        .model_copy(
+            update={
+                "activity_type": "sightseeing",
+                "name": "Morning tour of Amber Palace",
+                "location": "Amer Road, Jaipur",
+                "destination_id": city_dest.destination_id,
+            }
+        )
+    )
+    repaired = repair_draft_with_telemetry(plan, requirements)
+    assert repaired.plan.days[1].activities[0].destination_id == fort_dest.destination_id
+    assert any(r.repair_type == "sightseeing_reference" for r in repaired.records)
+    assert validate_itinerary(repaired.plan, requirements).errors == []
+
+    # Invalid city-to-attraction mismatch must NOT attach to Jaipur fort
+    mismatched = fixture_itinerary(case)
+    mismatched.destinations.append(
+        Destination(
+            destination_id="udaipur-city",
+            original_destination=None,
+            recognized_name="Udaipur",
+            destination_type="city",
+            city="Udaipur",
+            region="Rajasthan",
+            country="India",
+            source="discovered",
+            mandatory=False,
+            associated_attraction_ids=[],
+            uncertainty=None,
+            image_search=None,
+        )
+    )
+    mismatched.days[1].activities[0] = (
+        mismatched.days[1]
+        .activities[0]
+        .model_copy(
+            update={
+                "activity_type": "sightseeing",
+                "name": "Visit Amber Palace",
+                "location": "Udaipur, Rajasthan",
+                "destination_id": "udaipur-city",
+            }
+        )
+    )
+    not_linked = repair_draft(mismatched, requirements)
+    assert not_linked.days[1].activities[0].destination_id == "udaipur-city"
+    assert any(
+        i.code == "sightseeing_reference"
+        for i in validate_itinerary(not_linked, requirements).errors
+    )
+
+    # Same attraction name in two different cities: disambiguated only when city matches
+    multi_city = fixture_itinerary(case)
+    multi_city.destinations.extend(
+        [
+            Destination(
+                destination_id="cp-jaipur",
+                original_destination=None,
+                recognized_name="City Palace",
+                destination_type="attraction",
+                city="Jaipur",
+                region="Rajasthan",
+                country="India",
+                source="discovered",
+                mandatory=False,
+                associated_attraction_ids=[],
+                uncertainty=None,
+                image_search=None,
+            ),
+            Destination(
+                destination_id="cp-udaipur",
+                original_destination=None,
+                recognized_name="City Palace",
+                destination_type="attraction",
+                city="Udaipur",
+                region="Rajasthan",
+                country="India",
+                source="discovered",
+                mandatory=False,
+                associated_attraction_ids=[],
+                uncertainty=None,
+                image_search=None,
+            ),
+        ]
+    )
+    multi_city.days[0].activities.append(
+        Activity(
+            activity_id="d1-a99",
+            activity_type="sightseeing",
+            name="Explore City Palace",
+            description="Visit palace.",
+            location="Old City, Udaipur",
+            estimated_start_time="15:00",
+            estimated_end_time="16:30",
+            estimated_duration_minutes=90,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+        )
+    )
+    disambiguated = repair_draft(multi_city, requirements)
+    assert disambiguated.days[0].activities[-1].destination_id == "cp-udaipur"
+
+
+def test_bookkeeping_repairs_and_existing_valid_cases_unchanged() -> None:
+    case = CASE_BY_NAME["fixed-dates"]
+    plan = fixture_itinerary(case)
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    assert plan.trip_overview is not None
+
+    # Corrupt deterministic bookkeeping: stays, None dates, endpoint alias, activity_id.
+    broken = plan.model_copy(
+        update={
+            "trip_overview": plan.trip_overview.model_copy(
+                update={
+                    "overnight_stays": 99,
+                    "start_date": None,
+                    "end_date": None,
+                    "starting_location": (
+                        f"{requirements.starting_location}, {requirements.starting_location}"
+                    ),
+                }
+            ),
+            "days": [
+                day.model_copy(
+                    update={
+                        "date": None,
+                        "activities": [
+                            act.model_copy(update={"activity_id": f"bad-{idx}"})
+                            for idx, act in enumerate(day.activities)
+                        ],
+                    }
+                )
+                for day in plan.days
+            ],
+        }
+    )
+    summary = repair_draft_with_telemetry(broken, requirements)
+    types = {r.repair_type for r in summary.records}
+    assert {
+        "activity_id",
+        "route_anchor",
+        "overview_start_date",
+        "overview_end_date",
+        "daily_date",
+        "overnight_count",
+    } <= types
+    assert validate_itinerary(summary.plan, requirements).errors == []
+    assert repair_draft_with_telemetry(summary.plan, requirements).records == ()
+
+    # Contradictory dates must NOT be masked
+    contradictory = plan.model_copy(
+        update={
+            "days": [
+                plan.days[0].model_copy(update={"date": date(2030, 1, 1)}),
+                *plan.days[1:],
+            ]
+        }
+    )
+    repaired_contradictory = repair_draft(contradictory, requirements)
+    assert any(
+        issue.code == "daily_date"
+        for issue in validate_itinerary(repaired_contradictory, requirements).errors
+    )
+
+    # All existing valid evaluation fixtures pass with zero unnecessary modifications
+    for item in CASES:
+        if item.expected != "draft":
+            continue
+        valid_plan = fixture_itinerary(item)
+        req = normalize_requirements(item.inputs).normalized_requirements
+        valid_plan, _ = reconcile_provenance(valid_plan, req.destinations)
+        res = repair_draft_with_telemetry(valid_plan, req)
+        assert res.records == ()
+        assert res.plan == valid_plan
+
+
+async def test_h2_repairs_succeed_without_correction_and_503_after_correction_reported(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # Reproduce 71edb046-style repairable draft: wrong activity_duration + city-linked sightseeing
+    case = _jaipur_fort_case()
+    draft = fixture_itinerary(case)
+    city_dest = Destination(
+        destination_id="jaipur-city",
+        original_destination=None,
+        recognized_name="Jaipur",
+        destination_type="city",
+        city="Jaipur",
+        region="Rajasthan",
+        country="India",
+        source="discovered",
+        mandatory=False,
+        associated_attraction_ids=[],
+        uncertainty=None,
+        image_search=None,
+    )
+    draft.destinations.append(city_dest)
+    draft.days[0].activities[0] = (
+        draft.days[0].activities[0].model_copy(update={"estimated_duration_minutes": 999})
+    )
+    draft.days[1].activities[0] = (
+        draft.days[1]
+        .activities[0]
+        .model_copy(
+            update={
+                "name": "Morning tour of Amber Palace",
+                "location": "Amer, Jaipur",
+                "destination_id": city_dest.destination_id,
+            }
+        )
+    )
+    caplog.set_level(logging.INFO, logger="smart_itinerary")
+    provider = ScriptedProvider((draft, 1))
+    ok_res = await _post(
+        replace(
+            case,
+            inputs=case.inputs.model_copy(update={"special_instructions": "PRIVATE_H2_NOTE"}),
+        ),
+        provider,
+    )
+    assert ok_res.status_code == 200, ok_res.text
+    assert len(provider.calls) == 1
+    assert ok_res.json()["generation"]["correction_count"] == 0
+    assert any('"itinerary_deterministic_repairs"' in r.message for r in caplog.records)
+    assert "PRIVATE_H2_NOTE" not in caplog.text
+
+    # Unrepairable draft followed by 503 ai_unavailable during correction preserves telemetry
+    unrepairable = fixture_itinerary(case)
+    assert unrepairable.trip_overview is not None
+    unrepairable.trip_overview.traveller_count = 9
+    unavailable = AIProviderError(
+        Failure.UNAVAILABLE, retryable=True, upstream_status=503, failure_kind="upstream_http"
+    )
+    unavailable.attempts = 2
+    unavailable.model = "stub-model"
+    fail_provider = ScriptedProvider((unrepairable, 1), unavailable)
+    fail_res = await _post(case, fail_provider)
+    assert fail_res.status_code == 503
+    fail_body = fail_res.json()
+    assert fail_body["error"]["code"] == "ai_unavailable"
+    assert fail_body["generation"]["provider_attempt_count"] == 3
+    assert fail_body["generation"]["correction_count"] == 1
