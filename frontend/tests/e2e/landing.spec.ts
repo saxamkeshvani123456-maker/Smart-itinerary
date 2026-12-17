@@ -132,6 +132,12 @@ test.describe("Phase F1.5 Cinematic Landing Page & Navigation Shell", () => {
       });
       expect(heroButtonsOk).toBe(true);
 
+      // Audit settled colors after the scroll-triggered reveals finish.
+      await expect.poll(() => page.evaluate(() =>
+        Array.from(document.querySelectorAll("main section")).every((section) =>
+          getComputedStyle(section).opacity === "1",
+        ),
+      )).toBe(true);
       // Verify zero WCAG violations via axe-core
       const axeResults = await new AxeBuilder({ page }).analyze();
       expect(axeResults.violations).toEqual([]);
@@ -201,13 +207,13 @@ test.describe("Phase F1.5 Cinematic Landing Page & Navigation Shell", () => {
     ).toBeVisible();
     await page.keyboard.press("Escape");
 
-    // Primary CTA -> /plan temporary shell and back home
+    // Primary CTA opens the planner and back home
     await page
       .getByRole("link", { name: "Plan Your Journey" })
       .first()
       .click();
     await expect(page).toHaveURL(/\/plan$/);
-    await expect(page.getByText(/Scheduled for Phase F1.6/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Let’s plan your journey." })).toBeVisible();
 
     await page
       .getByRole("navigation", { name: "Primary" })

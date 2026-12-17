@@ -229,6 +229,7 @@ export function DateField({
 
 export interface NumericStepperProps {
   label: string;
+  editable?: boolean;
   value: number;
   onChange: (next: number) => void;
   min?: number;
@@ -242,6 +243,7 @@ export interface NumericStepperProps {
 
 export function NumericStepper({
   label,
+  editable = false,
   value,
   onChange,
   min = 1,
@@ -261,7 +263,7 @@ export function NumericStepper({
     if (value > min) onChange(value - 1);
   };
   const increment = () => {
-    if (value < max) onChange(value + 1);
+    if (value < max) onChange(Math.max(min, value + 1));
   };
 
   return (
@@ -295,12 +297,29 @@ export function NumericStepper({
         </button>
 
         <div className="flex items-baseline gap-1.5 px-2">
-          <span
+          {editable ? <input
+            id={groupId}
+            type="number"
+            inputMode="numeric"
+            step={1}
+            min={min}
+            max={max}
+            value={value || ""}
+            aria-labelledby={`${groupId}-label`}
+            aria-describedby={[errorId, hintId].filter(Boolean).join(" ") || undefined}
+            aria-invalid={Boolean(error)}
+            onChange={(event) => {
+              const raw = event.target.value;
+              if (!raw && !event.target.validity.badInput) onChange(0);
+              else if (/^\d+$/.test(raw)) onChange(Number(raw));
+            }}
+            className="w-18 min-h-11 rounded bg-surface-container-low text-center text-on-surface tabular-nums focus-visible:ring-2 focus-visible:ring-primary"
+          /> : <span
             data-testid={`${groupId}-value`}
             className="type-title-lg text-on-surface tabular-nums"
           >
             {value}
-          </span>
+          </span>}
           {unitLabel ? (
             <span className="type-body-sm text-on-surface-variant">{unitLabel}</span>
           ) : null}

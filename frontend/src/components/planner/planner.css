@@ -1,0 +1,130 @@
+﻿.planner-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.planner-editorial {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: end;
+  overflow: hidden;
+  min-height: 18rem;
+  padding: clamp(1.5rem, 4vw, 4rem);
+  background: var(--color-primary);
+  color: white;
+}
+
+.planner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #142c251a 5%, #142c256b 53%, #142c25ed 90%);
+}
+
+.planner-steps {
+  border-bottom: 1px solid var(--color-outline-variant);
+  padding-bottom: 1.25rem;
+}
+
+.planner-steps li > span:first-child {
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.planner-paper {
+  min-width: 0;
+  width: 100%;
+  max-width: 58rem;
+  padding: clamp(1.5rem, 4vw, 4rem);
+}
+
+@media (min-width: 64rem) {
+  .planner-split {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .planner-editorial {
+    min-height: 64rem;
+  }
+}
+
+.planner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--color-outline-variant);
+  padding-top: 1.25rem;
+}
+
+.planner-text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+
+.planner-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 0.5rem;
+  background: var(--color-surface-container-lowest);
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+.planner-choice[aria-pressed="true"],
+.planner-choice:has(:checked) {
+  background: var(--color-primary-container);
+  border-color: var(--color-primary);
+}
+
+.planner-choice input {
+  accent-color: var(--color-primary);
+}
+
+.planner-chip > span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.planner-chip button {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+}
+
+.planner-chip button::after {
+  inset: -2px;
+}
+
+.planner-accommodation {
+  padding: clamp(0.65rem, 2vw, 1.1rem);
+}
+
+.planner-accommodation h3 {
+  overflow-wrap: anywhere;
+  font-size: clamp(1rem, 2vw, 1.2rem);
+}
+
+.planner-paper input,
+.planner-paper textarea {
+  font-size: max(16px, 1rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-steps li > span:first-child {
+    transition: none;
+  }
+
+  .planner-accommodation:active {
+    scale: 1;
+  }
+}

@@ -39,7 +39,7 @@ export const ACTIVITY_FALLBACK_ICONS: Record<ActivityType, string> = {
  * (`POST /api/v1/travel-requirements/validate` and `POST /api/v1/itineraries/generate`).
  */
 export function toTravelRequirementsInput(
-  request: PlanRequest,
+  request: TravelRequirementsInput & Partial<Pick<PlanRequest, "images_per_site">>,
 ): TravelRequirementsInput {
   const { images_per_site, ...requirements } = request;
   void images_per_site;
@@ -52,7 +52,7 @@ export function toTravelRequirementsInput(
 export function buildAutomaticPlanRequest(
   requirements: TravelRequirementsInput,
 ): PlanRequest {
-  const clean = toTravelRequirementsInput(requirements as PlanRequest);
+  const clean = toTravelRequirementsInput(requirements);
   return {
     ...clean,
     images_per_site: AUTOMATIC_IMAGES_PER_SITE,
