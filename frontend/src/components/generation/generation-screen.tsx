@@ -1,0 +1,192 @@
+﻿"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "motion/react";
+import { PrimaryButton, SecondaryButton } from "@/components/ui/button";
+import { ConfirmationDialog, editorialToast, ErrorState, InlineAlert } from "@/components/ui/feedback";
+import { MaterialIcon } from "@/components/ui/icon";
+import { usePlanner } from "@/components/planner/planner-state";
+import { toRequest } from "@/components/planner/planner-model";
+import { buildAutomaticPlanRequest } from "@/lib/api/guards";
+import { Compass, MountainBackdrop, useCompassChoreography } from "./compass";
+import { canRetry, getMissingPlanning, getPlanning, launchPlanning, preserveCurrentPlan, restorePlanning, subscribePlanning, type PlanningError } from "./planning";
+import "./generation.css";
+
+const checkTrips = "/trips/check";
+
+function ActionLink({ href, children }: { href: string; children: ReactNode }) {
+  return <Link href={href} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-5 py-2.5 type-label-lg text-primary hover:border-primary focus-visible:ring-2 focus-visible:ring-primary">{children}</Link>;
+}
+
+export function RequestReference({ requestId }: { requestId?: string }) {
+  if (!requestId) return null;
+  return <div className="flex flex-wrap items-center gap-x-3 text-body-sm text-on-surface-variant">
+    <span className="wrap-anywhere">Support request ID: <code>{requestId}</code></span>
+    <button type="button" className="min-h-11 underline underline-offset-4" onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(requestId);
+        editorialToast.success("Request ID copied");
+      } catch {
+        editorialToast.info("Select and copy the request ID shown on this page.");
+      }
+    }}>Copy request ID</button>
+  </div>;
+}
+
+function PendingJourney({ submitting }: { submitting: boolean }) {
+  const stage = useCompassChoreography();
+  const [leave, setLeave] = useState(false);
+  const router = useRouter();
+
+  return <main id="main-content" className="journey-stage relative isolate flex flex-1 items-center justify-center overflow-hidden px-5 py-16">
+    <MountainBackdrop />
+    <div ref={stage} className="relative flex w-full max-w-3xl flex-col items-center text-center">
+      <Compass />
+      <p className="mb-3 mt-7 type-label-md uppercase tracking-[.18em] text-primary">Intelligent itinerary composition</p>
+      <h1 data-compass-headline className="max-w-xl text-balance type-display-lg">Crafting your perfect journey…</h1>
+      <p role="status" data-compass-support className="mt-4 type-body-lg text-on-surface-variant">
+        {submitting ? "Sending your travel requirements." : "Your planning request is in progress."}
+      </p>
+      <div role="progressbar" aria-label="Generating itinerary" className="journey-progress mt-7 h-1.5 w-full max-w-72 overflow-hidden rounded-full bg-surface-container-high">
+        <span className="block h-full w-1/3 rounded-full bg-primary" />
+      </div>
+      <p className="mt-4 max-w-md type-body-sm text-on-surface-variant">
+        Planning a journey can take several minutes. If you leave this page, your trip may still complete and appear in My Trips.
+      </p>
+      <SecondaryButton className="mt-7" onClick={() => setLeave(true)}>Return to Review</SecondaryButton>
+    </div>
+    <ConfirmationDialog open={leave} onOpenChange={setLeave} title="Leave the planning screen?"
+      description="Your request may continue and save a trip after you leave. You can check My Trips or reopen this planning status from your review."
+      confirmLabel="Return to Review" cancelLabel="Keep waiting" destructive={false}
+      onConfirm={() => router.push("/plan/review")} />
+  </main>;
+}
+
+function RecoveryPanel({ icon, title, description, children }: { icon: string; title: string; description: string; children?: ReactNode }) {
+  const reduced = useReducedMotion();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); }, [title]);
+  return <main id="main-content" className="journey-stage relative isolate flex-1 overflow-hidden px-5 py-12 sm:py-20">
+    <MountainBackdrop />
+    <motion.div initial={reduced ? false : { y: 8 }} animate={{ y: 0 }} transition={{ duration: 0.28 }} className="relative mx-auto max-w-2xl rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-[var(--shadow-editorial)] sm:p-9">
+      <header className="mb-6 space-y-3">
+        <span className="inline-flex size-12 items-center justify-center rounded-full border border-primary/20 bg-primary-container text-primary">
+          <MaterialIcon name={icon} className="text-title-lg" />
+        </span>
+        <h1 ref={heading} tabIndex={-1} className="text-balance type-headline-md">{title}</h1>
+        <p className="type-body-md text-on-surface-variant">{description}</p>
+      </header>
+      {children}
+    </motion.div>
+  </main>;
+}
+
+function describeError(error: PlanningError): string {
+  switch (error.status) {
+    case 400:
+    case 422: return "Review your travel requirements and correct any issues before submitting again.";
+    case 403: return "The local planning service did not authorize this request. Return to the review after checking local access.";
+    case 409: return "This submission conflicts with an existing request. Check My Trips before editing and submitting an updated request.";
+    case 413: return "The planning request was too large. Shorten your travel notes or preferences and review the trip again.";
+    case 502: return "The planning service could not return a usable itinerary. You can review your details or explicitly retry.";
+    case 503: return "The planning service is temporarily unavailable.";
+    default: return "The planning service could not complete this request. Your travel details are still available.";
+  }
+}
+
+export function GenerationScreen() {
+  const { ready, draft, handoff, submissionId, setServerIssues } = usePlanner();
+  const state = useSyncExternalStore(subscribePlanning, () => getPlanning(submissionId), getMissingPlanning);
+  const router = useRouter();
+  const [retryOpen, setRetryOpen] = useState(false);
+  useEffect(() => { if (ready && submissionId) restorePlanning(submissionId); }, [ready, submissionId]);
+
+  useEffect(() => {
+    if (state.kind === "saved") router.replace("/itineraries/" + state.result.itinerary_id);
+    if (state.kind === "unsaved") {
+      preserveCurrentPlan(state.result);
+      router.replace("/itineraries/current");
+    }
+  }, [state, router]);
+
+  if (!ready) return <main id="main-content" role="status" className="mx-auto flex-1 px-6 py-16">Opening planning status…</main>;
+  if (state.kind === "submitting" || state.kind === "planning") return <PendingJourney submitting={state.kind === "submitting"} />;
+
+  if (state.kind === "saved" || state.kind === "unsaved") {
+    return <main id="main-content" role="status" className="mx-auto flex-1 px-6 py-16">Opening your itinerary…</main>;
+  }
+
+  if (state.kind === "clarification" || state.kind === "infeasible") {
+    const clarification = state.kind === "clarification";
+    const notes = clarification ? state.result.itinerary.clarification_questions : state.result.itinerary.infeasibility_reasons;
+    return <RecoveryPanel icon={clarification ? "forum" : "route"} title={clarification ? "A little more detail" : "This journey needs an adjustment"}
+      description={clarification ? "The planner needs your input before it can build this itinerary." : "The planner could not fit your requirements into a workable itinerary."}>
+      <ul className="mb-5 list-disc space-y-2 rounded-lg bg-surface-container-low px-8 py-4 wrap-anywhere">
+        {notes.map((note, i) => <li key={i}>{note}</li>)}
+      </ul>
+      <RequestReference requestId={state.result.request_id} />
+      <div className="mt-4 flex flex-wrap gap-3">
+        <ActionLink href="/plan">{clarification ? "Edit trip details" : "Edit destinations or dates"}</ActionLink>
+        <ActionLink href="/plan/preferences">Edit travel preferences</ActionLink>
+      </div>
+    </RecoveryPanel>;
+  }
+
+  if (state.kind === "persistence") {
+    return <RecoveryPanel icon="bookmark" title="Your draft is ready"
+      description="You can open your itinerary here. Saving to My Trips could not be confirmed.">
+      <InlineAlert tone="warning" title="Saving unconfirmed" message="Check My Trips before submitting this journey again." />
+      <RequestReference requestId={state.result.request_id} />
+      <div className="mt-4 flex flex-wrap gap-3">
+        <PrimaryButton onClick={() => {
+          preserveCurrentPlan(state.result);
+          router.push("/itineraries/current");
+        }}>View usable itinerary</PrimaryButton>
+        <ActionLink href={checkTrips}>Check My Trips</ActionLink>
+        <ActionLink href="/plan">Return to Planner</ActionLink>
+      </div>
+    </RecoveryPanel>;
+  }
+
+  if (state.kind === "uncertain" || state.kind === "failed") {
+    const uncertain = state.kind === "uncertain";
+    const error = state.error;
+    const retry = Boolean(submissionId && canRetry(state));
+    return <RecoveryPanel icon={uncertain ? "hourglass_top" : "explore_off"}
+      title={uncertain ? "Your planning outcome is uncertain" : "Your journey could not be planned"}
+      description={uncertain ? "The response did not reach this tab. Your trip may already have been saved. Check My Trips before retrying." :
+        error ? describeError(error) : "Your travel details are still available."}>
+      {error && <ErrorState title="Planning request details"
+        message={`Reference code: ${error.code} · HTTP ${error.status}`} />}
+      {error && Object.keys(error.issues).length > 0 &&
+        <ul className="my-4 list-disc space-y-1 pl-5 wrap-anywhere">
+          {Object.entries(error.issues).map(([field, message]) => <li key={field}>{field.replaceAll("_", " ")}: {message}</li>)}
+        </ul>}
+      <RequestReference requestId={error?.requestId} />
+      {uncertain && !retry && <p className="type-body-sm text-on-surface-variant">The safe retry window has passed. Check My Trips for the saved journey.</p>}
+      <div className="mt-4 flex flex-wrap gap-3">
+        <ActionLink href={checkTrips}>Check My Trips</ActionLink>
+        {retry && <SecondaryButton onClick={() => setRetryOpen(true)}>Retry this submission</SecondaryButton>}
+        <Link href="/plan" className="planner-text-link" onClick={() => { if (error) setServerIssues(error.issues); }}>Edit trip details</Link>
+        <Link href="/plan/preferences" className="planner-text-link" onClick={() => { if (error) setServerIssues(error.issues); }}>Edit preferences</Link>
+      </div>
+      <ConfirmationDialog open={retryOpen} onOpenChange={setRetryOpen} title="Retry this planning request?"
+        description="Check My Trips first. This retry uses the original submission key for duplicate prevention. A restarted planning service may no longer remember it."
+        confirmLabel="Retry request" cancelLabel="Keep checking" destructive={false}
+        onConfirm={() => {
+          if (!submissionId || !launchPlanning(submissionId, handoff?.request ?? buildAutomaticPlanRequest(toRequest(draft)), true))
+            editorialToast.info("Retry is unavailable. Check My Trips for the outcome.");
+        }} />
+    </RecoveryPanel>;
+  }
+
+  return <RecoveryPanel icon="explore" title="Review your trip before planning"
+    description="This page does not have a validated planning submission. Open the planner to review your trip and submit it.">
+    <div className="flex flex-wrap gap-3">
+      <ActionLink href="/plan/review">Return to Review</ActionLink>
+      <ActionLink href={checkTrips}>Check My Trips</ActionLink>
+    </div>
+  </RecoveryPanel>;
+}

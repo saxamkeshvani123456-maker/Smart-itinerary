@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PrimaryButton, SecondaryButton } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { useEditorialStagger } from "@/lib/motion/gsap-choreography";
 import { accommodationOptions, generationHandoff, isRecord, isValidationResult, readIssues, toRequest, type Issues } from "./planner-model";
 import { PlannerGate, usePlanner } from "./planner-state";
 import { PlannerStepper } from "./planner-forms";
+import { getMissingPlanning, getPlanning, launchPlanning, restorePlanning, subscribePlanning } from "@/components/generation/planning";
 
 type ReviewStatus =
   | { kind: "loading" }
@@ -84,12 +85,15 @@ function NormalizedReview({ result }: { result: TravelValidationResult }) {
 }
 
 function ReviewContent() {
-  const { draft, setServerIssues, submit } = usePlanner();
+  const { draft, setServerIssues, submissionId, submit } = usePlanner();
   const original = useMemo(() => toRequest(draft), [draft]);
   const router = useRouter();
   const [status, setStatus] = useState<ReviewStatus>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
   const submitting = useRef(false);
+  const previous = useSyncExternalStore(subscribePlanning, () => getPlanning(submissionId), getMissingPlanning);
+
+  useEffect(() => { if (submissionId) restorePlanning(submissionId); }, [submissionId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -155,12 +159,15 @@ function ReviewContent() {
     <div className="planner-actions">
       <Link href="/plan/preferences" className="planner-text-link"
         onClick={() => { if (status.kind === "error") setServerIssues(status.issues); }}>Back to Preferences</Link>
+      {previous.kind !== "missing" ?
+        <Link className="planner-text-link" href="/plan/generating">View Planning Status</Link> :
       <PrimaryButton disabled={status.kind !== "ready"} onClick={() => {
         if (status.kind !== "ready" || submitting.current) return;
         submitting.current = true;
-        submit((key) => generationHandoff(original, status.result, key));
+        const handoff = submit((key) => generationHandoff(original, status.result, key));
+        launchPlanning(handoff.idempotencyKey, handoff.request);
         router.push("/plan/generating");
-      }}>Generate My Itinerary <MaterialIcon name="arrow_forward" /></PrimaryButton>
+      }}>Generate My Itinerary <MaterialIcon name="arrow_forward" /></PrimaryButton>}
     </div>
   </main>;
 }
@@ -172,14 +179,4 @@ function CurrentReview() {
 
 export function ReviewStep() {
   return <PlannerGate step="review"><CurrentReview /></PlannerGate>;
-}
-
-export function GenerationPreview() {
-  return <PlannerGate step="generating">
-    <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 space-y-5 px-6 py-16">
-      <h1 className="type-display-lg">Your journey is ready to plan</h1>
-      <p className="type-body-lg">Your validated requirements are ready for the next step. Itinerary generation will be available in Phase F1.7.</p>
-      <Link className="planner-text-link" href="/plan/review">Back to your review</Link>
-    </main>
-  </PlannerGate>;
 }

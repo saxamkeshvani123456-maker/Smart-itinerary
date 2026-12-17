@@ -1,5 +1,6 @@
 ﻿import { expect, test, type Page } from "@playwright/test";
 import { mockValidationError422, mockValidationSuccess } from "../../src/lib/fixtures/travel-validation";
+import { mockPlanDraftPartialImages } from "../../src/lib/fixtures/plan-outcomes";
 
 const validationPath = "**/api/bff/travel-requirements/validate";
 const shots = "test-results/f16";
@@ -62,11 +63,16 @@ test("guards direct entry, validates compulsory inputs and recovers an ordered d
   await expect(page.getByLabel("Starting location (required)")).toHaveValue("");
 });
 
-test("reviews backend provenance, edits and hands off without calling generation", async ({ page }) => {
+test("reviews backend provenance, edits and hands off to a single unified planning request", async ({ page }) => {
   const requests: Record<string, unknown>[] = [];
   const providerCalls: string[] = [];
+  const planningCalls: Record<string, unknown>[] = [];
+  await page.route("**/api/bff/itineraries/plan", async (route) => {
+    planningCalls.push(route.request().postDataJSON());
+    await route.fulfill({ json: { ...mockPlanDraftPartialImages, itinerary_id: null } });
+  });
   page.on("request", (request) => {
-    if (/\/itineraries\/(plan|generate|images)|wikimedia|generativelanguage/.test(request.url()) && request.resourceType() !== "image")
+    if (/\/itineraries\/(generate|images)|wikimedia|generativelanguage/.test(request.url()) && request.resourceType() !== "image")
       providerCalls.push(request.url());
   });
   await page.route(validationPath, async (route) => {
@@ -100,11 +106,13 @@ test("reviews backend provenance, edits and hands off without calling generation
   await review(page);
   await expect(page.getByText("Allow a free afternoon.")).toBeVisible();
   await page.getByRole("button", { name: "Generate My Itinerary" }).click();
-  await expect(page).toHaveURL(/\/plan\/generating$/);
-  await expect(page.getByRole("heading", { name: "Your journey is ready to plan" })).toBeVisible();
+  await expect(page).toHaveURL(/\/itineraries\/current$/);
+  await expect(page.getByRole("heading", { name: mockPlanDraftPartialImages.itinerary.trip_title })).toBeVisible();
   expect(requests).toHaveLength(2);
   expect(requests[0]).toMatchObject({ accommodation: "luxury", avoid_preferences: ["Early starts"] });
   for (const request of requests) expect(request).not.toHaveProperty("images_per_site");
+  expect(planningCalls).toHaveLength(1);
+  expect(planningCalls[0]).toMatchObject({ images_per_site: 8, special_instructions: "Allow a free afternoon." });
   expect(providerCalls).toEqual([]);
 });
 

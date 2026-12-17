@@ -1,0 +1,29 @@
+﻿.journey-stage {
+  min-height: clamp(38rem, 79svh, 64rem);
+}
+
+.journey-compass {
+  width: clamp(9.5rem, 16vw, 13rem);
+  height: auto;
+  filter: drop-shadow(0 0.6rem 1.3rem rgb(48 45 34 / 9%));
+}
+
+.journey-progress > span {
+  animation: journey-sweep 2.7s ease-in-out infinite alternate;
+}
+
+[data-hidden="true"] .journey-progress > span {
+  animation-play-state: paused;
+}
+
+@keyframes journey-sweep {
+  from { transform: translateX(0); }
+  to { transform: translateX(200%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-progress > span {
+    animation: none;
+    transform: translateX(100%);
+  }
+}

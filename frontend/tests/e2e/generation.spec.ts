@@ -1,0 +1,230 @@
+﻿import { expect, test, type Page, type Route } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { mockValidationError422, mockValidationSuccess } from "../../src/lib/fixtures/travel-validation";
+import { mockPlanClarificationRequired, mockPlanDraftPartialImages, mockPlanInfeasible, mockPlanPersistenceFailed } from "../../src/lib/fixtures/plan-outcomes";
+import { mockSavedPage, mockSavedTrip } from "../../src/lib/fixtures/saved-trips";
+
+const plan = "**/api/bff/itineraries/plan";
+const shots = "test-results/f17";
+
+async function review(page: Page) {
+  await page.route("**/api/bff/travel-requirements/validate", (route) => route.fulfill({ json: mockValidationSuccess }));
+  await page.goto("/plan");
+  await page.getByLabel("Starting location (required)").fill("Kyoto, Japan");
+  await page.getByLabel("Destinations (required)").fill("Nara, Japan");
+  await page.getByLabel("Destinations (required)").press("Enter");
+  await page.getByRole("button", { name: "Continue to Preferences" }).click();
+  await page.getByRole("button", { name: "Review Your Journey" }).click();
+  await expect(page.getByRole("button", { name: "Generate My Itinerary" })).toBeEnabled();
+}
+async function submit(page: Page) {
+  await page.getByRole("button", { name: "Generate My Itinerary" }).click();
+}
+function gate() {
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => { release = resolve; });
+  return { wait, release };
+}
+
+test("one explicit submission survives remount and opens saved detail through BFF", async ({ page }) => {
+  const pending = gate();
+  let calls = 0;
+  let detailCalls = 0;
+  let headers: Record<string, string> = {};
+  const payloads: unknown[] = [];
+  await page.route(plan, async (route) => {
+    calls++;
+    headers = route.request().headers();
+    payloads.push(route.request().postDataJSON());
+    await pending.wait;
+    await route.fulfill({ json: mockPlanDraftPartialImages });
+  });
+  await page.route("**/api/bff/itineraries/saved/*", async (route) => {
+    detailCalls++;
+    await route.fulfill({ json: mockSavedTrip });
+  });
+  try {
+    await review(page);
+    await page.getByRole("button", { name: "Generate My Itinerary" }).evaluate((button) => {
+      (button as HTMLButtonElement).click();
+      (button as HTMLButtonElement).click();
+    });
+    const loading = page.getByRole("progressbar", { name: "Generating itinerary" });
+    await expect(loading).toBeVisible();
+    await expect(loading).not.toHaveAttribute("aria-valuenow");
+    await expect(page.getByText("Your planning request is in progress.")).toBeVisible();
+    await page.getByRole("button", { name: "Return to Review" }).click();
+    await expect(page.getByRole("alertdialog")).toContainText("may continue");
+    await page.getByRole("alertdialog").getByRole("button", { name: "Return to Review" }).click();
+    await expect(page).toHaveURL(/\/plan\/review$/);
+    await page.getByRole("link", { name: "View Planning Status" }).click();
+    await expect(loading).toBeVisible();
+    expect(calls).toBe(1);
+    expect(headers["idempotency-key"]).toMatch(/^[\da-f-]{36}$/);
+    expect(headers["x-requested-with"]).toBe("SmartItinerary");
+    expect(payloads).toEqual([{ starting_location: "Kyoto, Japan", destinations: ["Nara, Japan"], traveller_count: 1, images_per_site: 8 }]);
+    pending.release();
+    await expect(page).toHaveURL(new RegExp("/itineraries/" + mockSavedTrip.itinerary_id + "$"));
+    await expect(page.getByRole("heading", { name: mockSavedTrip.draft.itinerary.trip_title })).toBeVisible();
+    await expect(page.getByText("Saved itinerary", { exact: true })).toBeVisible();
+    expect(detailCalls).toBeGreaterThan(0);
+  } finally { pending.release(); }
+});
+
+test("refresh preserves an uncertain attempt and retry explicitly reuses its key", async ({ page }) => {
+  const pending = gate();
+  const keys: string[] = [];
+  await page.route(plan, async (route) => {
+    keys.push(route.request().headers()["idempotency-key"]!);
+    if (keys.length === 1) {
+      await pending.wait;
+      await route.abort().catch(() => undefined);
+      return;
+    }
+    await route.fulfill({ status: 409, json: { error: { code: "idempotency_conflict" }, request_id: "conflict-ref" } });
+  });
+  try {
+    await review(page);
+    await submit(page);
+    await expect(page.getByRole("progressbar")).toBeVisible();
+    await expect.poll(() => keys.length).toBe(1);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Your planning outcome is uncertain" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Check My Trips" })).toBeVisible();
+    expect(keys).toHaveLength(1);
+    await page.getByRole("button", { name: "Retry this submission" }).click();
+    await page.getByRole("button", { name: "Retry request" }).click();
+    await expect(page.getByText(/conflict-ref/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Retry this submission" })).toHaveCount(0);
+    expect(keys).toEqual([keys[0], keys[0]]);
+    await page.reload();
+    await expect(page.getByText(/conflict-ref/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Retry this submission" })).toHaveCount(0);
+  } finally { pending.release(); }
+});
+
+for (const outcome of [
+  { fixture: mockPlanClarificationRequired, title: "A little more detail", note: mockPlanClarificationRequired.itinerary.clarification_questions[0] },
+  { fixture: mockPlanInfeasible, title: "This journey needs an adjustment", note: mockPlanInfeasible.itinerary.infeasibility_reasons[0] },
+]) {
+  test(`shows actual ${outcome.fixture.outcome} reasons and allows a changed request`, async ({ page }) => {
+    const keys: string[] = [];
+    await page.route(plan, async (route) => {
+      keys.push(route.request().headers()["idempotency-key"]!);
+      await route.fulfill({ json: outcome.fixture });
+    });
+    await review(page);
+    await submit(page);
+    await expect(page.getByRole("heading", { name: outcome.title })).toBeVisible();
+    await expect(page.getByText(outcome.note!, { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Edit travel preferences" }).click();
+    await page.getByLabel("Special instructions").fill("Allow more time for local travel.");
+    await page.getByRole("button", { name: "Review Your Journey" }).click();
+    await submit(page);
+    await expect(page.getByRole("heading", { name: outcome.title })).toBeVisible();
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toBe(keys[1]);
+  });
+}
+
+test("recovers a persistence-failed usable draft without a second POST", async ({ page }) => {
+  let calls = 0;
+  await page.route(plan, (route) => {
+    calls++;
+    return route.fulfill({ status: 503, json: mockPlanPersistenceFailed });
+  });
+  await review(page);
+  await submit(page);
+  await expect(page.getByRole("heading", { name: "Your draft is ready" })).toBeVisible();
+  await page.screenshot({ path: `${shots}/persistence-1280.png`, fullPage: true, animations: "disabled" });
+  await page.getByRole("button", { name: "View usable itinerary" }).click();
+  await expect(page).toHaveURL(/\/itineraries\/current$/);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: mockPlanPersistenceFailed.itinerary.trip_title })).toBeVisible();
+  await expect(page.getByText("Saving could not be confirmed", { exact: true })).toBeVisible();
+  expect(calls).toBe(1);
+});
+
+test("timeout preserves request reference and can check recent trips without regenerating", async ({ page }) => {
+  await page.route(plan, (route) => route.fulfill({ status: 504, json: { error: { code: "upstream_timeout" }, request_id: "timeout-ref" } }));
+  await page.route("**/api/bff/itineraries/saved?limit=10", (route) => route.fulfill({ json: mockSavedPage }));
+  await review(page);
+  await submit(page);
+  await expect(page.getByRole("heading", { name: "Your planning outcome is uncertain" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy request ID" })).toBeVisible();
+  await expect(page.getByText("timeout-ref", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Check My Trips" }).click();
+  await expect(page.getByRole("link", { name: mockSavedPage.items[0]!.trip_title })).toBeVisible();
+});
+
+for (const scenario of [
+  { name: "disconnect", respond: (route: Route) => route.abort(), title: "Your planning outcome is uncertain" },
+  { name: "malformed success", respond: (route: Route) => route.fulfill({ body: "not JSON" }), title: "Your planning outcome is uncertain" },
+  { name: "invalid requirements", respond: (route: Route) => route.fulfill({ status: 422, json: mockValidationError422 }), title: "Your journey could not be planned" },
+]) {
+  test(`recovers from ${scenario.name}`, async ({ page }) => {
+    await page.route(plan, scenario.respond);
+    await review(page);
+    await submit(page);
+    await expect(page.getByRole("heading", { name: scenario.title })).toBeVisible();
+    if (scenario.name === "invalid requirements") {
+      await expect(page.getByText(/destinations\[1\]: Enter non-empty text/)).toBeVisible();
+      await page.getByRole("link", { name: "Edit trip details" }).click();
+      await expect(page.getByLabel("Starting location (required)")).toHaveValue("Kyoto, Japan");
+    }
+  });
+}
+
+test("direct generation entry makes no planning request", async ({ page }) => {
+  let calls = 0;
+  await page.route(plan, (route) => { calls++; return route.abort(); });
+  await page.goto("/plan/generating");
+  await expect(page.getByRole("heading", { name: "Review your trip before planning" })).toBeVisible();
+  expect(calls).toBe(0);
+});
+
+for (const width of [360, 390, 768, 1280, 1440, 1920]) {
+  test(`compass and recovery fit ${width}px`, async ({ page }) => {
+    const pending = gate();
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.setViewportSize({ width, height: 850 });
+    if (width === 390) await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.route(plan, async (route) => {
+      await pending.wait;
+      await route.fulfill({ json: mockPlanClarificationRequired });
+    });
+    try {
+      await review(page);
+      await submit(page);
+      await expect(page.getByRole("progressbar")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      await expect(page.locator("[data-compass-ring]").first()).toHaveAttribute("fill", "none");
+      if (width === 390) {
+        await expect(page.locator(".journey-progress > span")).toHaveCSS("animation-name", "none");
+      }
+      if (width === 1440) {
+        await page.evaluate(() => {
+          Object.defineProperty(document, "hidden", { configurable: true, value: true });
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+        await expect(page.locator(".journey-progress > span")).toHaveCSS("animation-play-state", "paused");
+        await page.evaluate(() => {
+          Object.defineProperty(document, "hidden", { configurable: true, value: false });
+          document.dispatchEvent(new Event("visibilitychange"));
+        });
+      }
+      if ([390, 1440].includes(width)) {
+        await expect(page.locator("[data-compass-ring]").last()).toHaveCSS("opacity", "1");
+        await page.screenshot({ path: `${shots}/generation-${width}.png`, fullPage: true, animations: "disabled" });
+        expect((await new AxeBuilder({ page }).include("main").analyze()).violations).toEqual([]);
+      }
+      pending.release();
+      await expect(page.getByRole("heading", { name: "A little more detail" })).toBeVisible();
+      await expect(page.locator("[data-compass-needle]")).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      if ([390, 1440].includes(width)) await page.screenshot({ path: `${shots}/clarification-${width}.png`, fullPage: true, animations: "disabled" });
+      expect(errors).toEqual([]);
+    } finally { pending.release(); }
+  });
+}

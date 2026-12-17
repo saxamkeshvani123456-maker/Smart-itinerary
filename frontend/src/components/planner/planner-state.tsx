@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { emptyDraft, isRecord, recoverDraft, validateDetails, validatePreferences, type Draft, type GenerationHandoff, type Issues } from "./planner-model";
+import { emptyDraft, isRecord, recoverDraft, toRequest, validateDetails, validatePreferences, type Draft, type GenerationHandoff, type Issues } from "./planner-model";
 
 const storageKey = "smart-itinerary.planner.v1";
 type Session = { draft: Draft; submissionId: string | null };
@@ -40,7 +40,12 @@ function usePlannerState() {
   }, [session]);
 
   function update(changes: Partial<Draft>) {
-    setSession((current) => ({ draft: { ...(current?.draft ?? emptyDraft), ...changes }, submissionId: null }));
+    setSession((current) => {
+      const previous = current?.draft ?? emptyDraft;
+      const draft = { ...previous, ...changes };
+      const sameRequest = JSON.stringify(toRequest(previous)) === JSON.stringify(toRequest(draft));
+      return { draft, submissionId: sameRequest ? current?.submissionId ?? null : null };
+    });
     setServerIssues((current) => Object.fromEntries(Object.entries(current).filter(([field]) =>
       field !== "body" && !Object.keys(changes).includes(field.split("[")[0]!))));
     setHandoff(null);
@@ -55,11 +60,17 @@ function usePlannerState() {
   function submit(prepare: (key: string) => GenerationHandoff) {
     const key = session?.submissionId ?? crypto.randomUUID();
     const next = prepare(key);
-    setSession((current) => current && { ...current, submissionId: key });
+    if (session) {
+      const submitted = { ...session, submissionId: key };
+      setSession(submitted);
+      try { sessionStorage.setItem(storageKey, JSON.stringify(submitted)); } catch { /* In-tab state still works. */ }
+    }
     setHandoff(next);
+    return next;
   }
 
-  return { ready: session !== null, draft: session?.draft ?? emptyDraft, update, reset, serverIssues, setServerIssues, handoff, submit };
+  return { ready: session !== null, draft: session?.draft ?? emptyDraft, submissionId: session?.submissionId ?? null,
+    update, reset, serverIssues, setServerIssues, handoff, submit };
 }
 
 const PlannerContext = createContext<ReturnType<typeof usePlannerState> | null>(null);
@@ -75,14 +86,13 @@ export function usePlanner() {
   return state;
 }
 
-export function PlannerGate({ step, children }: { step: "details" | "preferences" | "review" | "generating"; children: ReactNode }) {
-  const { ready, draft, handoff } = usePlanner();
+export function PlannerGate({ step, children }: { step: "details" | "preferences" | "review"; children: ReactNode }) {
+  const { ready, draft } = usePlanner();
   const router = useRouter();
   let redirect: string | null = null;
   if (ready && step !== "details") {
     if (Object.keys(validateDetails(draft)).length) redirect = "/plan";
     else if (step !== "preferences" && Object.keys(validatePreferences(draft)).length) redirect = "/plan/preferences";
-    else if (step === "generating" && !handoff) redirect = "/plan/review";
   }
   useEffect(() => {
     if (redirect) router.replace(redirect);
