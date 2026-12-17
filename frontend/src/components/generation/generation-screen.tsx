@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
@@ -12,27 +12,13 @@ import { toRequest } from "@/components/planner/planner-model";
 import { buildAutomaticPlanRequest } from "@/lib/api/guards";
 import { Compass, MountainBackdrop, useCompassChoreography } from "./compass";
 import { canRetry, getMissingPlanning, getPlanning, launchPlanning, preserveCurrentPlan, restorePlanning, subscribePlanning, type PlanningError } from "./planning";
+import { RequestReference } from "./request-reference";
 import "./generation.css";
 
 const checkTrips = "/trips/check";
 
 function ActionLink({ href, children }: { href: string; children: ReactNode }) {
   return <Link href={href} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-container-lowest px-5 py-2.5 type-label-lg text-primary hover:border-primary focus-visible:ring-2 focus-visible:ring-primary">{children}</Link>;
-}
-
-export function RequestReference({ requestId }: { requestId?: string }) {
-  if (!requestId) return null;
-  return <div className="flex flex-wrap items-center gap-x-3 text-body-sm text-on-surface-variant">
-    <span className="wrap-anywhere">Support request ID: <code>{requestId}</code></span>
-    <button type="button" className="min-h-11 underline underline-offset-4" onClick={async () => {
-      try {
-        await navigator.clipboard.writeText(requestId);
-        editorialToast.success("Request ID copied");
-      } catch {
-        editorialToast.info("Select and copy the request ID shown on this page.");
-      }
-    }}>Copy request ID</button>
-  </div>;
 }
 
 function PendingJourney({ submitting }: { submitting: boolean }) {

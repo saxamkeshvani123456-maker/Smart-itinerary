@@ -4,6 +4,9 @@ import { mockPlanDraftPartialImages } from "../../src/lib/fixtures/plan-outcomes
 
 const validationPath = "**/api/bff/travel-requirements/validate";
 const shots = "test-results/f16";
+test.beforeEach(async ({ page }) => {
+  await page.route("https://upload.wikimedia.org/**", (route) => route.abort());
+});
 async function details(page: Page) {
   await page.goto("/plan");
   await page.getByLabel("Starting location (required)").fill("Kyoto, Japan");

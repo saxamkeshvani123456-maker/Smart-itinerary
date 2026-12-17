@@ -231,7 +231,7 @@ test.describe("Phase F1.5 Cinematic Landing Page & Navigation Shell", () => {
     // Sample journal CTA -> /itineraries/sample
     await page.getByRole("link", { name: "Inspect Sample Journal" }).click();
     await expect(page).toHaveURL(/\/itineraries\/sample$/);
-    await expect(page.getByText(/Scheduled for Phase F1.8/)).toBeVisible();
+    await expect(page.getByText("Illustrative Sample Itinerary", { exact: true })).toBeVisible();
 
     // Mobile drawer navigation at 390px
     await page.setViewportSize({ width: 390, height: 844 });

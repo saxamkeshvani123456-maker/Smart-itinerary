@@ -7,6 +7,10 @@ import { mockSavedPage, mockSavedTrip } from "../../src/lib/fixtures/saved-trips
 const plan = "**/api/bff/itineraries/plan";
 const shots = "test-results/f17";
 
+test.beforeEach(async ({ page }) => {
+  await page.route("https://upload.wikimedia.org/**", (route) => route.abort());
+});
+
 async function review(page: Page) {
   await page.route("**/api/bff/travel-requirements/validate", (route) => route.fulfill({ json: mockValidationSuccess }));
   await page.goto("/plan");
@@ -66,7 +70,7 @@ test("one explicit submission survives remount and opens saved detail through BF
     pending.release();
     await expect(page).toHaveURL(new RegExp("/itineraries/" + mockSavedTrip.itinerary_id + "$"));
     await expect(page.getByRole("heading", { name: mockSavedTrip.draft.itinerary.trip_title })).toBeVisible();
-    await expect(page.getByText("Saved itinerary", { exact: true })).toBeVisible();
+    await expect(page.getByText("Saved to My Trips", { exact: true })).toBeVisible();
     expect(detailCalls).toBeGreaterThan(0);
   } finally { pending.release(); }
 });

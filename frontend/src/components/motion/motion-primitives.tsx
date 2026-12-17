@@ -103,6 +103,8 @@ export interface SharedImageFrameProps {
   fetchPriority?: "high" | "low" | "auto";
   width?: number;
   height?: number;
+  onImageError?: (src: string) => void;
+  onImageChange?: (src: string) => void;
 }
 
 /**
@@ -121,6 +123,8 @@ export function SharedImageFrame({
   fetchPriority,
   width,
   height,
+  onImageError,
+  onImageChange,
 }: SharedImageFrameProps) {
   const reduce = useReducedMotion();
   const [activeImage, setActiveImage] = useState<{ src: string; alt: string }>({
@@ -141,12 +145,17 @@ export function SharedImageFrame({
         setActiveImage({ src, alt });
       } else {
         setFailed(true);
+        onImageError?.(src);
       }
     });
     return () => {
       cancelled = true;
     };
-  }, [src, alt]);
+  }, [src, alt, onImageError]);
+
+  useEffect(() => {
+    if (!failed && activeImage.src) onImageChange?.(activeImage.src);
+  }, [failed, activeImage.src, onImageChange]);
 
   if (failed || !src) {
     return (
@@ -179,11 +188,14 @@ export function SharedImageFrame({
           width={width}
           height={height}
           fetchPriority={fetchPriority}
-          onError={() => setFailed(true)}
-          initial={reduce || crossfadeOnly ? { opacity: 0 } : { opacity: 0, scale: 1.02 }}
+          onError={() => {
+            if (activeImage.src === src) setFailed(true);
+            onImageError?.(activeImage.src);
+          }}
+          initial={reduce ? false : crossfadeOnly ? { opacity: 0 } : { opacity: 0, scale: 1.02 }}
           animate={reduce || crossfadeOnly ? { opacity: 1 } : { opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.45, ease: MOTION_CURVES.easeSurfaceEnter }}
+          exit={{ opacity: reduce ? 1 : 0 }}
+          transition={{ duration: reduce ? 0 : 0.45, ease: MOTION_CURVES.easeSurfaceEnter }}
           className={cn("w-full h-full object-cover block", imageClassName)}
         />
       </AnimatePresence>
