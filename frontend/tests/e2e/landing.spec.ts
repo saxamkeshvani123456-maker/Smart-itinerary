@@ -3,8 +3,7 @@ import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const SCREENSHOT_DIR =
-  "C:\\Users\\HP\\.gemini\\antigravity\\brain\\65ccc9a9-14da-455c-a31e-d33cbd26f170\\scratch\\screenshots";
+const SCREENSHOT_DIR = path.resolve(process.cwd(), "test-results", "f15");
 
 const LANDING_VIEWPORTS = [
   { name: "mobile-360", width: 360, height: 800 },

@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { mergeGallery, protectedPhotoIds, validateUpload } from "@/components/galleries/gallery-workspace";
 import { toJournal } from "@/components/itinerary/journal-model";
 import { draftFromSavedRequirements, usableCover } from "@/components/trips/history-model";
@@ -45,6 +45,8 @@ describe("photo management and trip history", () => {
   it("limits covers to stored Wikimedia images and protected manual paths", () => {
     const cover = { imageUrl: "", imageTitle: null, attribution: null, licenseName: null, licenseUrl: null, sourcePage: null };
     expect(usableCover({ ...cover, source: "automatic", thumbnailUrl: "https://unrelated.example/private.jpg" })).toBeNull();
+    expect(usableCover({ ...cover, source: "automatic", thumbnailUrl: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Example.jpg/960px-Example.jpg" })).toContain("https://thumb.wikimedia.org/");
+    expect(usableCover({ ...cover, source: "automatic", thumbnailUrl: "https://upload.wikimedia.org/wikipedia/commons/a/ab/Example.jpg" })).toContain("https://upload.wikimedia.org/");
     expect(usableCover({ ...cover, source: "manual", thumbnailUrl: `/api/bff/manual/${galleryId}/${imageId}/thumbnail` })).toContain("/thumbnail");
   });
 

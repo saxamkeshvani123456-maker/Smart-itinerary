@@ -1,4 +1,4 @@
-﻿import { accommodationOptions, emptyDraft, isRecord, validateDetails, validatePreferences, type Draft } from "@/components/planner/planner-model";
+import { accommodationOptions, emptyDraft, isRecord, validateDetails, validatePreferences, type Draft } from "@/components/planner/planner-model";
 import type { HydratedTripSummary } from "@/lib/api/saved-cards";
 
 const string = (value: unknown) => typeof value === "string" ? value : "";
@@ -33,6 +33,7 @@ export function usableCover(cover: HydratedTripSummary["coverImage"]) {
     return /^\/api\/bff\/manual\/[\da-f-]{36}\/[\da-f-]{36}\/(file|thumbnail)$/i.test(src) ? src : null;
   try {
     const url = new URL(src);
-    return url.origin === "https://upload.wikimedia.org" && !url.username && !url.password ? url.href : null;
+    return (url.origin === "https://upload.wikimedia.org" || url.origin === "https://thumb.wikimedia.org") &&
+      !url.username && !url.password ? url.href : null;
   } catch { return null; }
 }

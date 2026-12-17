@@ -206,7 +206,7 @@ function PreferencesForm() {
   return (
     <form noValidate onSubmit={advance} className="space-y-8">
       <fieldset id="accommodation" tabIndex={-1} className="space-y-3">
-        <legend className="type-headline-sm">Accommodation style</legend>
+        <legend className="type-headline-sm"><h2>Accommodation style</h2></legend>
         <p className="type-body-sm text-on-surface-variant">Optional guidance for planning your stay.</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {Object.entries(accommodationOptions).map(([key, [title, description]]) => {

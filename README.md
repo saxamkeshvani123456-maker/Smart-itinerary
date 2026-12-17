@@ -538,3 +538,28 @@ From `backend`, run:
 ```
 
 `app/main.py` assembles the application, `app/api/` owns HTTP routing, and `app/core/` owns configuration, error responses and request logging. `app/travel/` contains the travel schemas, normalization, and cross-field rules. `app/ai/` contains the provider and diagnostic. `app/itinerary/` contains the prompt, response contract, and proposed generation profiles. Tests use local ASGI requests and mocked Gemini HTTP requests and need no credentials or external services.
+
+## Frontend
+
+The Next.js App Router frontend lives under `frontend/` and connects to FastAPI through a loopback server-side BFF (`/api/bff/*`) so `ITINERARY_ACCESS_KEY` and manual gallery access keys remain off the browser. See [frontend/README.md](frontend/README.md) and [docs/frontend-security-architecture.md](docs/frontend-security-architecture.md) for local Windows PowerShell setup, security boundaries, and known gallery limitations.
+
+```powershell
+Set-Location 'D:\Smart-itinerary\frontend'
+npm ci
+Copy-Item .env.example .env.local -Force
+# Set ITINERARY_ACCESS_KEY (matching backend/.env) and a >= 32-char BFF_GALLERY_SECRET in .env.local
+npm run build
+npm run start
+```
+
+Before running frontend checks in Windows PowerShell:
+
+```powershell
+Set-Location 'D:\Smart-itinerary\frontend'
+npm run typecheck
+npm run lint
+npm run test:unit
+npm run build
+npm run test:e2e
+```
+

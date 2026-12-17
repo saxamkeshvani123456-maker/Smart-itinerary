@@ -11,8 +11,7 @@ const VIEWPORTS = [
   { name: "desktop-1440", width: 1440, height: 900 },
 ] as const;
 
-const SCREENSHOT_DIR =
-  "C:\\Users\\HP\\.gemini\\antigravity\\brain\\65ccc9a9-14da-455c-a31e-d33cbd26f170\\scratch\\screenshots";
+const SCREENSHOT_DIR = path.resolve(process.cwd(), "test-results", "f14");
 
 test.describe("Phase F1.4 Component & Motion Laboratory Verification", () => {
   for (const vp of VIEWPORTS) {

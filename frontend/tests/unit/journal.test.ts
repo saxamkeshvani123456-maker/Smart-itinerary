@@ -1,4 +1,4 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { GalleryImage } from "@/lib/api/types";
 import { mockPlanDraftPartialImages, mockPlanPersistenceFailed } from "@/lib/fixtures/plan-outcomes";
 import { mockSavedTrip } from "@/lib/fixtures/saved-trips";
@@ -41,6 +41,10 @@ describe("shared itinerary presentation model", () => {
 
   it("keeps actual counts, filters duplicates and limits manual photographs to protected paths", () => {
     const item = mockFoundAttractionImage.gallery![0]!;
+    const thumbItem: GalleryImage = {
+      ...item,
+      thumbnail_url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Example.jpg/960px-Example.jpg",
+    };
     const manual: GalleryImage = {
       ...item, source: "manual",
       image_url: "/api/bff/manual/9c6c1e24-2c1b-4c8d-9b30-2a4a81a30099/9c6c1e24-2c1b-4c8d-9b30-2a4a81a30092/file",
@@ -48,12 +52,13 @@ describe("shared itinerary presentation model", () => {
     };
     const journal = toJournal({ kind: "current", response: {
       ...mockPlanDraftPartialImages, automatic_images: { "dest-1": { ...mockFoundAttractionImage,
-        gallery: [item, item, { ...item, image_url: "https://unrelated.example/private.jpg" }],
+        gallery: [thumbItem, item, { ...item, image_url: "https://unrelated.example/private.jpg" }],
         manual_gallery: [manual, { ...manual, image_url: "https://upload.wikimedia.org/private.jpg" }],
       } },
     } });
-    expect(journal.attractions[0]?.photos.map(({ source, src }) => ({ source, src }))).toEqual([
-      { source: "automatic", src: item.image_url }, { source: "manual", src: manual.image_url },
+    expect(journal.attractions[0]?.photos.map(({ source, src, thumbnailSrc }) => ({ source, src, thumbnailSrc }))).toEqual([
+      { source: "automatic", src: thumbItem.image_url, thumbnailSrc: thumbItem.thumbnail_url },
+      { source: "manual", src: manual.image_url, thumbnailSrc: manual.image_url },
     ]);
   });
 

@@ -1,4 +1,4 @@
-﻿import { formatActivityTimingSummary, formatUtcOffset, resolveActivityVisual, toPhotoRecordsFromRetrieved } from "@/lib/api/guards";
+import { formatActivityTimingSummary, formatUtcOffset, resolveActivityVisual, toPhotoRecordsFromRetrieved } from "@/lib/api/guards";
 import type { PhotoRecord } from "@/lib/api/photo-records";
 import type { Activity, Destination, GeneratedItinerary, ItineraryResult, PlanResponse, RetrievedImage, SavedTrip } from "@/lib/api/types";
 
@@ -30,7 +30,7 @@ function imageUrl(value: string | undefined, source: PhotoRecord["source"], samp
   if (source === "manual")
     return /^\/api\/bff\/manual\/[\da-f-]{36}\/[\da-f-]{36}\/(file|thumbnail)$/i.test(value) ? value : undefined;
   if (sample && /^\/images\/landing\/[a-z0-9-]+\.webp$/.test(value)) return value;
-  return webUrl(value, (host) => host === "upload.wikimedia.org");
+  return webUrl(value, (host) => host === "upload.wikimedia.org" || host === "thumb.wikimedia.org");
 }
 
 function safePhotos(photos: PhotoRecord[], sample: boolean) {

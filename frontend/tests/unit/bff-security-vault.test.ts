@@ -262,6 +262,36 @@ describe("PersistentGalleryVault encryption, concurrency, ACL, and recovery", ()
     ).rejects.toBeInstanceOf(GalleryVaultError);
     // Corrupt file must remain untouched rather than silently wiped
     expect(await fs.readFile(corruptPath, "utf8")).toBe("{not-valid-encrypted-json");
+
+    // Valid vault read with an incorrect secret rejects with 503 gallery_vault_corrupted and preserves file
+    const validVaultPath = path.join(dir, "valid-wrong-secret.enc.json");
+    const writerVault = new PersistentGalleryVault(validVaultPath, secret);
+    await writerVault.saveEntry({
+      galleryId: "33333333-3333-4333-8333-333333333333",
+      accessKey: "do-not-decrypt",
+      ownerHash: "owner-a",
+      sessionId: "session-1",
+      destinationId: "dest-1",
+      createdAt: "2026-12-17T06:00:00Z",
+    });
+    const wrongSecretVault = new PersistentGalleryVault(
+      validVaultPath,
+      "completely-different-vault-secret-32-chars",
+    );
+    await expect(
+      wrongSecretVault.getAuthorizedKey(
+        "33333333-3333-4333-8333-333333333333",
+        "owner-a",
+        "session-1",
+      ),
+    ).rejects.toMatchObject({ code: "gallery_vault_corrupted", httpStatus: 503 });
+    expect(
+      await writerVault.getAuthorizedKey(
+        "33333333-3333-4333-8333-333333333333",
+        "owner-a",
+        "session-1",
+      ),
+    ).toBe("do-not-decrypt");
   });
 });
 
