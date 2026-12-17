@@ -29,6 +29,7 @@ import {
 } from "./upstream-client";
 import type { BffDeps } from "./bff-core-handlers";
 import { MAX_IMAGE_REQUEST_BYTES } from "./bff-core-handlers";
+import { sharedSavedTripCache } from "./saved-hydration";
 
 const MULTIPART_OVERHEAD_BYTES = 512 * 1024;
 export const MAX_MULTIPART_BODY_BYTES =
@@ -325,6 +326,7 @@ export async function handleUploadManualImage(
       routeLabel: "/api/bff/manual/[galleryId]",
       fetchImpl: deps?.fetchImpl,
     });
+    if (result.status === 201) (deps?.savedCache ?? sharedSavedTripCache).invalidateOwner(config.ownerHash);
     return bufferedResultToResponse(result);
   } catch (error) {
     return handleBffError(error, requestId, config);
@@ -499,6 +501,7 @@ export async function handleDeleteManualImage(
       routeLabel: "/api/bff/manual/[galleryId]/[imageId]",
       fetchImpl: deps?.fetchImpl,
     });
+    if (result.status === 204) (deps?.savedCache ?? sharedSavedTripCache).invalidateOwner(config.ownerHash);
     return bufferedResultToResponse(result);
   } catch (error) {
     return handleBffError(error, requestId, config);

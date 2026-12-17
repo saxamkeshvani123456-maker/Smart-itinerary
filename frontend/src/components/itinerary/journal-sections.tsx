@@ -1,13 +1,13 @@
-﻿"use client";
+"use client";
 
 import { useRef, type ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { AttractionThumbnail, formatPhotoCountLabel, MissingPhotoPlaceholder, PhotoAttribution } from "@/components/photography/photo-primitives";
+import { AttractionThumbnail, formatPhotoCountLabel } from "@/components/photography/photo-primitives";
 import { MaterialIcon } from "@/components/ui/icon";
 import { ProvenanceBadge } from "@/components/ui/chips";
 import { getActivityFallbackIcon } from "@/lib/api/guards";
 import type { AccommodationPlan, Activity, Destination, ItineraryDay } from "@/lib/api/types";
-import { activityVisual, destinationName, displayDate, geography, timingNotes, type AttractionPhotos, type Journal } from "./journal-model";
+import { activityVisual, destinationName, displayDate, timingNotes, type AttractionPhotos, type Journal } from "./journal-model";
 
 export type OpenPhotos = (gallery: AttractionPhotos, index: number) => void;
 const activityLabels = { sightseeing: "Sightseeing", transportation: "Transportation", meal: "Meal break", rest: "Rest",
@@ -191,35 +191,6 @@ export function TimelineSection({ journal, activeDay, onDay, openPhotos }: {
     </nav>
     <div ref={card} className="min-w-0 scroll-mt-36"><DayCard key={day.day_number} day={day} journal={journal} openPhotos={openPhotos} /></div>
   </div>;
-}
-
-export function PhotosSection({ journal, openPhotos }: { journal: Journal; openPhotos: OpenPhotos }) {
-  return <section className="space-y-5">
-    <header className="space-y-1">
-      <p className="journal-kicker">Attractions &amp; photographs</p>
-      <h2 className="type-headline-md">Curated Attraction Galleries</h2>
-    </header>
-    {!journal.attractions.length && <p>No attractions were identified in this itinerary.</p>}
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {journal.attractions.map((gallery) => {
-        const { place, photos, status, partial } = gallery;
-        const availability = photos.length ? (partial ? "Partial gallery" : "Photographs available") :
-          status === "unavailable" ? "Photo lookup unavailable" : "No photographs available";
-        return <article key={place.destination_id} className="journal-card space-y-4">
-          <header className="space-y-2">
-            <h3 className="type-headline-sm wrap-anywhere">{destinationName(place)}</h3>
-            <p className="type-body-sm text-on-surface-variant wrap-anywhere">{geography(place)}</p>
-            <DestinationBadge place={place} sample={journal.kind === "sample"} />
-          </header>
-          <p className="type-label-lg">{formatPhotoCountLabel(photos.length)}{photos.length && partial ? " · Partial gallery" : ""}</p>
-          {photos.length ? <div className={photos.length === 1 ? "" : "grid grid-cols-2 gap-2"}>
-            {photos.map((photo, index) => <AttractionThumbnail key={photo.id} photo={photo} onClick={() => openPhotos(gallery, index)} />)}
-          </div> : <MissingPhotoPlaceholder label={availability} aspectClass="aspect-[4/3]" />}
-          {photos.length > 0 && <PhotoAttribution photo={photos[0]!} />}
-        </article>;
-      })}
-    </div>
-  </section>;
 }
 
 export function TravelSection({ journal }: { journal: Journal }) {

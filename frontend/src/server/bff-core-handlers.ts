@@ -300,6 +300,7 @@ export async function handleRetrieveImages(
       try {
         const parsed = JSON.parse(result.bodyText) as ImageRetrievalResponse;
         const rewritten = rewriteImageRetrievalResponse(parsed);
+        if (itineraryId) (deps?.savedCache ?? sharedSavedTripCache).invalidate(config.ownerHash, itineraryId);
         return buildJsonResponse(200, rewritten, result.requestId);
       } catch {
         return bufferedResultToResponse(result);
@@ -448,6 +449,8 @@ export async function handleGetSavedItinerary(
         return bufferedResultToResponse(result);
       }
     }
+    if ([401, 403, 404, 410].includes(result.status))
+      (deps?.savedCache ?? sharedSavedTripCache).invalidate(config.ownerHash, itineraryId);
     return bufferedResultToResponse(result);
   } catch (error) {
     return handleBffError(error, requestId, config);

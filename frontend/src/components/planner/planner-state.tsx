@@ -6,6 +6,15 @@ import { emptyDraft, isRecord, recoverDraft, toRequest, validateDetails, validat
 
 const storageKey = "smart-itinerary.planner.v1";
 type Session = { draft: Draft; submissionId: string | null };
+let memorySession: Session | null = null;
+
+function persistSession(session: Session) {
+  memorySession = session;
+  try {
+    if (JSON.stringify(session.draft) === JSON.stringify(emptyDraft)) sessionStorage.removeItem(storageKey);
+    else sessionStorage.setItem(storageKey, JSON.stringify(session));
+  } catch { /* A local draft still works while the tab stays open. */ }
+}
 
 function restore(): Session {
   try {
@@ -18,7 +27,21 @@ function restore(): Session {
   } catch {
     // The wizard still works with memory-only state.
   }
-  return { draft: emptyDraft, submissionId: null };
+  return memorySession ?? { draft: emptyDraft, submissionId: null };
+}
+
+export function hasPlannerDraft() {
+  return JSON.stringify(restore().draft) !== JSON.stringify(emptyDraft);
+}
+
+export function seedPlannerDraft(draft: Draft) {
+  persistSession({ draft, submissionId: null });
+}
+
+export function clearPlannerSubmission(keys: readonly string[]) {
+  const session = restore();
+  if (session.submissionId && keys.includes(session.submissionId))
+    persistSession({ ...session, submissionId: null });
 }
 
 function usePlannerState() {
@@ -30,13 +53,7 @@ function usePlannerState() {
     return () => window.clearTimeout(id);
   }, []);
   useEffect(() => {
-    if (!session) return;
-    try {
-      if (JSON.stringify(session.draft) === JSON.stringify(emptyDraft)) sessionStorage.removeItem(storageKey);
-      else sessionStorage.setItem(storageKey, JSON.stringify(session));
-    } catch {
-      // Storage can be blocked by browser policy.
-    }
+    if (session) persistSession(session);
   }, [session]);
 
   function update(changes: Partial<Draft>) {
@@ -63,7 +80,7 @@ function usePlannerState() {
     if (session) {
       const submitted = { ...session, submissionId: key };
       setSession(submitted);
-      try { sessionStorage.setItem(storageKey, JSON.stringify(submitted)); } catch { /* In-tab state still works. */ }
+      persistSession(submitted);
     }
     setHandoff(next);
     return next;

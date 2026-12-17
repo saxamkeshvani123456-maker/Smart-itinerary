@@ -46,6 +46,11 @@ function safePhotos(photos: PhotoRecord[], sample: boolean) {
   });
 }
 
+export function photosForAttraction(place: Destination, image: RetrievedImage | undefined, sample = false) {
+  return image?.destination_id === place.destination_id ?
+    safePhotos(toPhotoRecordsFromRetrieved(image, destinationName(place)), sample) : [];
+}
+
 export function toJournal(source: JournalSource) {
   const sample = source.kind === "sample";
   const draft: GeneratedItinerary | undefined = source.kind === "saved" ? source.trip.draft :
@@ -60,7 +65,7 @@ export function toJournal(source: JournalSource) {
     const retrieved = providedImages?.[place.destination_id];
     // Both the map key and the returned attraction reference must match.
     const image = retrieved?.destination_id === place.destination_id ? retrieved : undefined;
-    const photos = safePhotos(toPhotoRecordsFromRetrieved(image, destinationName(place)), sample);
+    const photos = photosForAttraction(place, image, sample);
     return { place, photos, status: image?.status,
       partial: source.kind === "current" && (response?.missing_image_destination_ids?.includes(place.destination_id) ?? false) };
   });

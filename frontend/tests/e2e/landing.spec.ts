@@ -215,12 +215,13 @@ test.describe("Phase F1.5 Cinematic Landing Page & Navigation Shell", () => {
     await expect(page).toHaveURL(/\/plan$/);
     await expect(page.getByRole("heading", { name: "Let’s plan your journey." })).toBeVisible();
 
+    await page.route("**/api/bff/itineraries/saved?*", (route) => route.fulfill({ json: { items: [], next_offset: null } }));
     await page
       .getByRole("navigation", { name: "Primary" })
       .getByRole("link", { name: "My Trips", exact: true })
       .click();
     await expect(page).toHaveURL(/\/trips$/);
-    await expect(page.getByText(/Scheduled for Phase F1.9/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My Trips", exact: true })).toBeVisible();
 
     await page
       .getByRole("navigation", { name: "Primary" })

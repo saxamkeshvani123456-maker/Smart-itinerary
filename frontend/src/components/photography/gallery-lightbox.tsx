@@ -64,7 +64,7 @@ export function GalleryLightbox({
           onKeyDown={handleKeyDown}
           className="fixed inset-3 sm:inset-6 z-50 mx-auto max-w-5xl rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant shadow-[var(--shadow-editorial)] flex flex-col overflow-hidden transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] data-[starting-style]:opacity-0 data-[starting-style]:scale-[0.96] data-[ending-style]:opacity-0 data-[ending-style]:scale-[0.96] motion-reduce:transition-none focus-visible:outline-none"
         >
-          <header className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-4 bg-surface-container-lowest">
+          <div className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-4 bg-surface-container-lowest">
             <div className="min-w-0">
               <Dialog.Title className="type-headline-sm text-on-surface truncate">
                 {title}
@@ -79,7 +79,7 @@ export function GalleryLightbox({
             >
               <MaterialIcon name="close" className="text-title-md" />
             </Dialog.Close>
-          </header>
+          </div>
 
           <div className="relative flex-1 min-h-0 bg-surface-container flex items-center justify-center p-4 overflow-hidden">
             <motion.div
@@ -123,7 +123,7 @@ export function GalleryLightbox({
             ) : null}
           </div>
 
-          <footer className="px-5 py-4 border-t border-outline-variant bg-surface-container-lowest flex flex-col gap-3">
+          <div className="px-5 py-4 border-t border-outline-variant bg-surface-container-lowest flex flex-col gap-3">
             <PhotoAttribution photo={activePhoto} />
 
             {photos.length > 1 ? (
@@ -155,7 +155,7 @@ export function GalleryLightbox({
                 })}
               </div>
             ) : null}
-          </footer>
+          </div>
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>

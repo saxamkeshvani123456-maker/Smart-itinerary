@@ -57,7 +57,15 @@ export class PrivateSavedTripCache {
   }
 
   invalidate(ownerHash: string, itineraryId: string): void {
-    this.cache.delete(this.key(ownerHash, itineraryId));
+    const key = this.key(ownerHash, itineraryId);
+    this.cache.delete(key);
+    this.inFlight.delete(key);
+  }
+
+  invalidateOwner(ownerHash: string): void {
+    const prefix = `${ownerHash}:`;
+    for (const key of this.cache.keys()) if (key.startsWith(prefix)) this.cache.delete(key);
+    for (const key of this.inFlight.keys()) if (key.startsWith(prefix)) this.inFlight.delete(key);
   }
 
   async getOrLoad(
@@ -74,9 +82,8 @@ export class PrivateSavedTripCache {
 
     const pending = loader(itineraryId)
       .then((trip) => {
-        if (trip) {
-          this.setCached(ownerHash, itineraryId, trip);
-        }
+        if (this.inFlight.get(cacheKey) !== pending) return null;
+        if (trip) this.setCached(ownerHash, itineraryId, trip);
         return trip;
       })
       .catch(() => null)

@@ -360,6 +360,7 @@ export function ResponsiveThumbnailGrid({
   retryingSearch = false,
   onAddManualPhoto,
   className = "",
+  compact = false,
 }: {
   photos: readonly PhotoRecord[];
   onSelectPhoto?: (index: number) => void;
@@ -368,6 +369,7 @@ export function ResponsiveThumbnailGrid({
   retryingSearch?: boolean;
   onAddManualPhoto?: () => void;
   className?: string;
+  compact?: boolean;
 }) {
   if (photos.length === 0) {
     return (
@@ -402,6 +404,13 @@ export function ResponsiveThumbnailGrid({
       />
     );
   }
+
+  if (compact) return (
+    <div data-photo-grid className={cn("grid grid-cols-2 gap-2", className)}>
+      {photos.map((photo, index) => <AttractionThumbnail key={photo.id} photo={photo}
+        onClick={onSelectPhoto ? () => onSelectPhoto(index) : undefined} />)}
+    </div>
+  );
 
   const gridColsClass =
     photos.length === 1

@@ -207,3 +207,25 @@ export function getCurrentPlan(): PlanResponse | null {
   const result = getLatestPlan();
   return result && (result.outcome === "draft" || result.outcome === "persistence_failed") && !result.itinerary_id ? result : null;
 }
+
+export function forgetSavedPlan(id: string) {
+  const keys = new Set<string>();
+  for (const [key, state] of states) {
+    if ("result" in state && state.result.itinerary_id === id) {
+      keys.add(key);
+      publish(key, { kind: "missing" });
+    }
+  }
+  if (latestResult?.itinerary_id === id) latestResult = null;
+  if (currentPlan?.itinerary_id === id) currentPlan = null;
+  try {
+    const attempt = readAttempt();
+    if (attempt?.result?.itinerary_id === id) {
+      keys.add(attempt.key);
+      sessionStorage.removeItem(storageKey);
+    }
+    const stored: unknown = JSON.parse(sessionStorage.getItem("smart-itinerary.current-plan.v1") ?? "null");
+    if (isPlanResponse(stored) && stored.itinerary_id === id) sessionStorage.removeItem("smart-itinerary.current-plan.v1");
+  } catch { /* In-memory result references were already cleared. */ }
+  return [...keys];
+}

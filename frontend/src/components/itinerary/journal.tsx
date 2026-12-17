@@ -12,8 +12,10 @@ import { MaterialIcon } from "@/components/ui/icon";
 import { RequestReference } from "@/components/generation/request-reference";
 import { safeRequestId } from "@/components/generation/planning";
 import { JournalHero } from "./journal-hero";
-import { OverviewSection, PhotosSection, TimelineSection, TravelSection, WordList, type OpenPhotos } from "./journal-sections";
-import type { AttractionPhotos, Journal } from "./journal-model";
+import { OverviewSection, TimelineSection, TravelSection, WordList, type OpenPhotos } from "./journal-sections";
+import type { Journal } from "./journal-model";
+import { GalleryManager } from "@/components/galleries/gallery-manager";
+import { useGalleryWorkspace } from "@/components/galleries/gallery-workspace";
 import "./journal.css";
 
 const tabs = [
@@ -69,10 +71,13 @@ function Transparency({ journal }: { journal: Journal }) {
   </details>;
 }
 
-export function JournalExperience({ journal }: { journal: Journal }) {
+export function JournalExperience({ journal: base }: { journal: Journal }) {
+  const workspace = useGalleryWorkspace(base);
+  const journal = workspace.journal;
   const [tab, setTab] = useState<Tab>("overview");
   const [day, setDay] = useState(journal.days[0]?.day_number ?? 1);
-  const [gallery, setGallery] = useState<AttractionPhotos | null>(null);
+  const [galleryId, setGalleryId] = useState<string | null>(null);
+  const gallery = journal.attractions.find(({ place }) => place.destination_id === galleryId);
   const [photo, setPhoto] = useState(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
@@ -105,7 +110,7 @@ export function JournalExperience({ journal }: { journal: Journal }) {
 
   const openPhotos: OpenPhotos = (selected, index) => {
     trigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setGallery(selected); setPhoto(index); setGalleryOpen(true);
+    setGalleryId(selected.place.destination_id); setPhoto(index); setGalleryOpen(true);
   };
 
   const panels = {
@@ -117,7 +122,7 @@ export function JournalExperience({ journal }: { journal: Journal }) {
       });
     }} />,
     "day-by-day": <TimelineSection journal={journal} activeDay={day} onDay={(index) => choose("day-by-day", index)} openPhotos={openPhotos} />,
-    photos: <PhotosSection journal={journal} openPhotos={openPhotos} />,
+    photos: <GalleryManager workspace={workspace} openPhotos={openPhotos} />,
     "travel-stay": <TravelSection journal={journal} />,
   };
 
