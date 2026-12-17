@@ -1,4 +1,8 @@
 import json
+import logging
+import re
+from dataclasses import asdict
+from datetime import UTC, datetime
 from hashlib import sha256
 from typing import Annotated
 
@@ -23,6 +27,65 @@ from app.itinerary.service import (
 )
 from app.travel.schemas import TravelRequirementsInput
 
+logger = logging.getLogger("smart_itinerary.itinerary")
+_SAFE_PATH_SEGMENT = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+
+
+def _safe_path_part(part: str | int) -> str | int:
+    if isinstance(part, int) and not isinstance(part, bool):
+        return part
+    if isinstance(part, str) and _SAFE_PATH_SEGMENT.fullmatch(part):
+        return part
+    return "[redacted]"
+
+
+def _log_generation_failure(request: Request, exc: ItineraryGenerationError) -> None:
+    try:
+        level = logging.ERROR if exc.http_status >= 500 else logging.WARNING
+        payload: dict[str, object] = {
+            "timestamp": datetime.now(UTC).isoformat(),
+            "level": logging.getLevelName(level),
+            "event": "itinerary_generation_failed",
+            "request_id": getattr(request.state, "request_id", None),
+            "route": getattr(request.scope.get("route"), "path", None),
+            "code": exc.code,
+            "http_status": exc.http_status,
+            "correction_state": exc.correction_state,
+        }
+        if exc.generation is not None:
+            gen = exc.generation
+            payload.update(
+                {
+                    "prompt_version": gen.prompt_version,
+                    "model": gen.model,
+                    "duration_ms": gen.duration_ms,
+                    "provider_attempt_count": gen.provider_attempt_count,
+                    "correction_count": gen.correction_count,
+                    "token_usage": (
+                        asdict(gen.token_usage) if gen.token_usage is not None else None
+                    ),
+                    "token_usage_complete": gen.token_usage_complete,
+                    "structured_output_failure_count": len(gen.structured_output_failures),
+                }
+            )
+        if exc.validation is not None:
+            errors = exc.validation.errors
+            payload["validation_error_count"] = len(errors)
+            payload["validation_issues"] = [
+                {
+                    "code": issue.code,
+                    "area": issue.area,
+                    "path": [_safe_path_part(segment) for segment in issue.path],
+                    "auto_correctable": issue.auto_correctable,
+                }
+                for issue in errors[:24]
+            ]
+            payload["validation_metrics"] = exc.validation.metrics.model_dump(mode="json")
+        logger.log(level, json.dumps(payload))
+    except Exception:
+        # Logging failures must never interfere with API error responses.
+        pass
+
 
 class ItineraryErrorResponse(ErrorResponse):
     generation: GenerationMetadata | None = None
@@ -31,6 +94,7 @@ class ItineraryErrorResponse(ErrorResponse):
 
 async def handle_generation_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, ItineraryGenerationError)
+    _log_generation_failure(request, exc)
     body = ItineraryErrorResponse(
         error=ErrorDetail(code=exc.code, message=str(exc)),
         request_id=request.state.request_id,

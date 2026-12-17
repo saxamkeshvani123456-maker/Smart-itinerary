@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 from collections import deque
+from dataclasses import replace
 from datetime import date
 from typing import Any
 
@@ -1396,3 +1397,65 @@ async def test_insufficient_correction_time_does_not_call_provider_again(
         for record in caplog.records
         if record.name == "smart_itinerary.itinerary"
     )
+
+
+async def test_failed_generation_emits_sanitized_structured_log_and_resists_log_errors(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    case = _jaipur_fort_case()
+    wrong = fixture_itinerary(case)
+    assert wrong.trip_overview is not None
+    wrong.trip_title = "PRIVATE_DRAFT_TITLE_DO_NOT_LOG"
+    wrong.trip_overview.traveller_count = 4
+    case_with_secret = replace(
+        case,
+        inputs=case.inputs.model_copy(
+            update={"special_instructions": "SECRET_USER_NOTE_DO_NOT_LOG"}
+        ),
+    )
+    caplog.set_level(logging.INFO, logger="smart_itinerary")
+    provider = ScriptedProvider((wrong, 1), (wrong, 1))
+    response = await _post(case_with_secret, provider)
+
+    assert response.status_code == 502
+    body = response.json()
+    request_id = response.headers["X-Request-ID"]
+    assert body["error"]["code"] == "itinerary_validation_failed"
+    assert body["request_id"] == request_id
+
+    failure_events = [
+        json.loads(record.message)
+        for record in caplog.records
+        if record.name == "smart_itinerary.itinerary"
+        and '"itinerary_generation_failed"' in record.message
+    ]
+    assert len(failure_events) == 1
+    event = failure_events[0]
+    assert event["request_id"] == request_id
+    assert event["route"] == PATH
+    assert event["code"] == "itinerary_validation_failed"
+    assert event["http_status"] == 502
+    assert event["model"] == "stub-model"
+    assert event["provider_attempt_count"] == 2
+    assert event["correction_count"] == 1
+    assert event["correction_state"] == "semantic_correction_still_invalid"
+    assert event["token_usage"] == {"input_tokens": 20, "output_tokens": 40, "total_tokens": 60}
+    assert event["validation_error_count"] >= 1
+    assert any(
+        issue["code"] == "traveller_count"
+        and issue["area"] == "request"
+        and issue["path"] == ["trip_overview", "traveller_count"]
+        and issue["auto_correctable"] is True
+        for issue in event["validation_issues"]
+    )
+    assert "SECRET_USER_NOTE_DO_NOT_LOG" not in caplog.text
+    assert "PRIVATE_DRAFT_TITLE_DO_NOT_LOG" not in caplog.text
+
+    def broken_log(*_args: object, **_kwargs: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr("app.api.itineraries.logger.log", broken_log)
+    resilient = await _post(case, ScriptedProvider((wrong, 1), (wrong, 1)))
+    assert resilient.status_code == 502
+    assert resilient.json()["error"]["code"] == "itinerary_validation_failed"

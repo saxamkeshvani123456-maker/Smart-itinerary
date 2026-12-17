@@ -24,6 +24,15 @@ class Settings(BaseSettings):
     port: int = Field(default=8000, ge=1, le=65535)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     debug: bool = False
+    log_file_path: str | None = Field(default=None)
+    log_max_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=104_857_600)
+    log_backup_count: int = Field(default=3, ge=1, le=20)
+
+    @field_validator("log_file_path", mode="before")
+    @classmethod
+    def normalize_log_file_path(cls, value: object) -> object:
+        return (value.strip() or None) if isinstance(value, str) else value
+
     image_database_path: str = Field(
         default="data/manual-images.sqlite3", validation_alias="IMAGE_DATABASE_PATH"
     )

@@ -1,19 +1,13 @@
-import logging
-
 import uvicorn
 
 from app.core.config import Settings
 from app.core.event_loop import server_loop
+from app.core.logging import configure_logging
 
 
 def main() -> None:
     settings = Settings()
-    logger = logging.getLogger("smart_itinerary")
-    handler = logging.StreamHandler()
-    handler.setFormatter(logging.Formatter("%(message)s"))
-    logger.addHandler(handler)
-    logger.setLevel(settings.log_level)
-    logger.propagate = False
+    configure_logging(settings, propagate=False)
 
     # Use the import string so Uvicorn can locate the app by its public entry point.
     uvicorn.run(

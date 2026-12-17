@@ -23,6 +23,7 @@ from app.core.errors import (
     handle_http_error,
     handle_validation_error,
 )
+from app.core.logging import configure_logging
 from app.core.observability import RequestMiddleware
 from app.db.database import Database, DatabaseUnavailable
 from app.images.postgres import AsyncSQLiteImageStore, PostgresImageStore
@@ -33,6 +34,7 @@ from app.itinerary.service import ItineraryGenerationError
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     config = settings or Settings()
+    configure_logging(config)
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:

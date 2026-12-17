@@ -1,4 +1,6 @@
 import asyncio
+import json
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from statistics import median, quantiles
@@ -566,3 +568,44 @@ def test_plan_body_limit_and_openapi_security() -> None:
             assert response.json()["request_id"] == response.headers["X-Request-ID"]
 
     asyncio.run(run())
+
+
+def test_plan_validation_failure_logs_sanitized_failure_event_once(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    wrong = fixture_itinerary(CASE)
+    assert wrong.trip_overview is not None
+    wrong.trip_title = "PRIVATE_PLAN_DRAFT_DO_NOT_LOG"
+    wrong.trip_overview.traveller_count = 9
+    caplog.set_level(logging.INFO, logger="smart_itinerary")
+
+    async def run() -> None:
+        provider = ScriptedProvider((wrong, 1), (wrong, 1))
+        async with client_for(provider, Images("complete")) as client:
+            response = await client.post(
+                f"{BASE}/plan",
+                json=REQUEST | {"special_instructions": "PRIVATE_PLAN_INSTRUCTIONS_DO_NOT_LOG"},
+            )
+        assert response.status_code == 502
+        body = response.json()
+        assert body["error"]["code"] == "itinerary_validation_failed"
+        request_id = response.headers["X-Request-ID"]
+        events = [
+            json.loads(record.message)
+            for record in caplog.records
+            if record.name == "smart_itinerary.itinerary"
+            and '"itinerary_generation_failed"' in record.message
+        ]
+        assert len(events) == 1
+        event = events[0]
+        assert event["request_id"] == request_id
+        assert event["route"] == f"{BASE}/plan"
+        assert event["http_status"] == 502
+        assert event["provider_attempt_count"] == 2
+        assert event["correction_count"] == 1
+        assert event["token_usage"] == {"input_tokens": 20, "output_tokens": 40, "total_tokens": 60}
+        assert any(issue["code"] == "traveller_count" for issue in event["validation_issues"])
+        assert "PRIVATE_PLAN_DRAFT_DO_NOT_LOG" not in caplog.text
+        assert "PRIVATE_PLAN_INSTRUCTIONS_DO_NOT_LOG" not in caplog.text
+
+    asyncio.run(run(), loop_factory=database_loop_factory())

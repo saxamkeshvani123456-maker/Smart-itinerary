@@ -65,12 +65,14 @@ class ItineraryGenerationError(Exception):
         *,
         generation: GenerationMetadata | None = None,
         validation: ItineraryValidationReport | None = None,
+        correction_state: str | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
         self.http_status = http_status
         self.generation = generation
         self.validation = validation
+        self.correction_state = correction_state
 
 
 def _correction_prompt(
@@ -159,6 +161,7 @@ class ItineraryGenerationService:
         # One shared transient retry plus at most one semantic correction.
         max_attempts = 2 + profile.max_retries
         attempt_count = correction_count = 0
+        schema_correction_used = False
         usage: list[TokenUsage] = []
         output_failures: list[OutputDiagnostics] = []
         model: str | None = None
@@ -263,6 +266,7 @@ class ItineraryGenerationService:
                     ):
                         raise
                     stage = "schema correction"
+                    schema_correction_used = True
                     draft = await correct(_schema_correction_prompt(prompt, exc.diagnostics))
                 stage = "validation"
                 draft, repairs = reconcile_provenance(draft, requirements.destinations)
@@ -294,6 +298,18 @@ class ItineraryGenerationService:
                 if loop.time() >= deadline:
                     raise TimeoutError
                 if last_report.errors:
+                    if draft.planning_status != "draft":
+                        correction_state = "non_draft_status"
+                    elif schema_correction_used:
+                        correction_state = "schema_correction_consumed_budget"
+                    elif correction_count > 0:
+                        correction_state = "semantic_correction_still_invalid"
+                    elif any(not issue.auto_correctable for issue in last_report.errors):
+                        correction_state = "non_correctable_issues"
+                    elif attempt_count >= max_attempts:
+                        correction_state = "retry_budget_exhausted"
+                    else:
+                        correction_state = "correction_not_attempted"
                     if any(
                         issue.code == "duration_unsupported" and not issue.auto_correctable
                         for issue in last_report.errors
@@ -305,6 +321,7 @@ class ItineraryGenerationService:
                             422,
                             generation=metadata(),
                             validation=last_report,
+                            correction_state=correction_state,
                         )
                     raise ItineraryGenerationError(
                         "itinerary_validation_failed",
@@ -312,6 +329,7 @@ class ItineraryGenerationService:
                         502,
                         generation=metadata(),
                         validation=last_report,
+                        correction_state=correction_state,
                     )
                 if draft.planning_status == "draft":
                     stage = "quality review"
@@ -343,6 +361,11 @@ class ItineraryGenerationService:
                 504,
                 generation=metadata(),
                 validation=last_report,
+                correction_state=(
+                    "deadline_budget_insufficient"
+                    if isinstance(exc, CorrectionBudgetExhausted)
+                    else "generation_deadline_elapsed"
+                ),
             ) from None
         except AIProviderError as exc:
             message = str(exc)
@@ -356,4 +379,5 @@ class ItineraryGenerationService:
                 exc.http_status,
                 generation=metadata(),
                 validation=last_report,
+                correction_state=f"provider_{exc.code}",
             ) from None

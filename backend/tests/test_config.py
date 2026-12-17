@@ -1,9 +1,11 @@
+import logging
 from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.core.logging import configure_logging
 
 
 def test_environment_overrides_dotenv(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -39,3 +41,30 @@ def test_invalid_itinerary_deadline_is_rejected(
     monkeypatch.setenv("ITINERARY_SHORT_TIMEOUT_SECONDS", value)
     with pytest.raises(ValidationError, match="ITINERARY_SHORT_TIMEOUT_SECONDS"):
         Settings(_env_file=None)
+
+
+def test_optional_rotating_file_logging_rotates_and_handles_invalid_path(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    log_path = tmp_path / "logs" / "app.log"
+    settings = Settings(
+        _env_file=None,
+        log_file_path=str(log_path),
+        log_max_bytes=1024,
+        log_backup_count=2,
+    )
+    try:
+        configure_logging(settings)
+        logger = logging.getLogger("smart_itinerary.test")
+        for idx in range(40):
+            logger.info('{"event":"test_rotation","seq":%d,"pad":"%s"}', idx, "x" * 60)
+        assert log_path.exists()
+        assert (tmp_path / "logs" / "app.log.1").exists()
+        assert not (tmp_path / "logs" / "app.log.3").exists()
+
+        # Directory path should warn to stderr without raising.
+        bad = Settings(_env_file=None, log_file_path=str(tmp_path))
+        configure_logging(bad)
+        assert "logging warning" in capsys.readouterr().err
+    finally:
+        configure_logging(Settings(_env_file=None))

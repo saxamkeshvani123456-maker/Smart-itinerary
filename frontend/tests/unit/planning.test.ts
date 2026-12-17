@@ -38,6 +38,61 @@ describe("planning outcomes and logical submission", () => {
     for (const status of [403, 409, 413, 502, 503]) expect(interpret(status, {}).kind).toBe("failed");
     expect(interpret(504, {}).kind).toBe("uncertain");
     expect(interpret(200, { outcome: "draft" }).kind).toBe("uncertain");
+
+    const validationFailed = interpret(502, {
+      error: { code: "itinerary_validation_failed", message: "UNSAFE_RAW_ERROR_DETAIL" },
+      request_id: "req-502-diag",
+      generation: {
+        prompt_version: "itinerary-v1.5.1",
+        model: "gemini-3.5-flash-lite",
+        duration_ms: 14200,
+        provider_attempt_count: 2,
+        correction_count: 1,
+        token_usage_complete: true,
+      },
+      validation: {
+        schema_valid: true,
+        internal_consistency: "failed",
+        request_constraints: "passed",
+        external_verification: "unverified",
+        issues: [
+          {
+            code: "activity_overlap",
+            path: ["days", 0, "activities", 2],
+            message: "UNSAFE_UPSTREAM_TEXT_DO_NOT_RENDER",
+            area: "internal",
+            severity: "error",
+            auto_correctable: true,
+          },
+        ],
+        metrics: { requested_destinations: 1, covered_destinations: 1 },
+      },
+    });
+    expect(validationFailed).toMatchObject({
+      kind: "failed",
+      error: {
+        status: 502,
+        code: "itinerary_validation_failed",
+        issues: {},
+        requestId: "req-502-diag",
+        diagnostics: {
+          model: "gemini-3.5-flash-lite",
+          durationMs: 14200,
+          providerAttemptCount: 2,
+          correctionCount: 1,
+          validationAreas: ["internal"],
+          validationIssues: [
+            {
+              code: "activity_overlap",
+              area: "internal",
+              path: "days[0].activities[2]",
+              autoCorrectable: true,
+            },
+          ],
+        },
+      },
+    });
+    expect(JSON.stringify(validationFailed)).not.toContain("UNSAFE_");
   });
 
   it("offers same-key retries only for eligible failures inside the documented window", () => {
@@ -73,5 +128,52 @@ describe("planning outcomes and logical submission", () => {
     expect(getPlanning(key).kind).toBe("uncertain");
     expect(launchPlanning(key, planInput)).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("restores sanitized 502 diagnostics from sessionStorage and omits missing counts", () => {
+    const key = "3fa85f64-5717-4562-b3fc-2c963f66afa3";
+    const partial = interpret(502, {
+      error: { code: "itinerary_validation_failed" },
+      request_id: "req-502-partial",
+      validation: {
+        issues: [
+          { code: "route_anchor", path: ["trip_overview", "ending_location"], area: "request", severity: "error" },
+        ],
+      },
+    });
+    expect(partial.kind).toBe("failed");
+    if (partial.kind !== "failed") return;
+    expect(partial.error.diagnostics).toEqual({
+      validationAreas: ["request"],
+      validationIssues: [
+        { code: "route_anchor", area: "request", path: "trip_overview.ending_location", autoCorrectable: true },
+      ],
+    });
+    sessionStorage.setItem(
+      "smart-itinerary.planning.v1",
+      JSON.stringify({
+        key,
+        startedAt: Date.now(),
+        failure: {
+          kind: "failed",
+          status: partial.error.status,
+          code: partial.error.code,
+          requestId: partial.error.requestId,
+          diagnostics: partial.error.diagnostics,
+        },
+      }),
+    );
+    restorePlanning(key);
+    const restored = getPlanning(key);
+    expect(restored).toMatchObject({
+      kind: "failed",
+      error: {
+        status: 502,
+        code: "itinerary_validation_failed",
+        issues: {},
+        requestId: "req-502-partial",
+        diagnostics: partial.error.diagnostics,
+      },
+    });
   });
 });

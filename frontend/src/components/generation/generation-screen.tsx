@@ -69,6 +69,23 @@ function RecoveryPanel({ icon, title, description, children }: { icon: string; t
   </main>;
 }
 
+const areaLabels = {
+  internal: "Schedule & route consistency",
+  request: "Requested itinerary constraints",
+  uncertainty: "Place recognition certainty",
+} as const;
+
+function describeErrorTitle(error: PlanningError): string {
+  if (error.status === 400 || error.status === 422) return "Requirements need review";
+  if (error.status === 502 && error.code === "itinerary_validation_failed") return "Draft consistency check failed";
+  if (error.status === 502) return "Unexpected planner response";
+  if (error.status === 503 && (error.code === "bff_config_error" || error.code.endsWith("_not_configured")))
+    return "Local configuration issue";
+  if (error.status === 503) return "Planning service unavailable";
+  if (error.status === 504 || error.code === "itinerary_timeout" || error.code === "ai_timeout") return "Planning time limit reached";
+  return "Planning request details";
+}
+
 function describeError(error: PlanningError): string {
   switch (error.status) {
     case 400:
@@ -76,10 +93,39 @@ function describeError(error: PlanningError): string {
     case 403: return "The local planning service did not authorize this request. Return to the review after checking local access.";
     case 409: return "This submission conflicts with an existing request. Check My Trips before editing and submitting an updated request.";
     case 413: return "The planning request was too large. Shorten your travel notes or preferences and review the trip again.";
-    case 502: return "The planning service could not return a usable itinerary. You can review your details or explicitly retry.";
-    case 503: return "The planning service is temporarily unavailable.";
+    case 502:
+      if (error.code === "itinerary_validation_failed") {
+        return "Your travel requirements were accepted, but the AI planner could not produce a draft that passed our route, date, or schedule consistency checks. You can retry or simplify optional preferences.";
+      }
+      return "The AI planning provider returned an unusable response. Your travel details are unchanged—you can check My Trips or retry.";
+    case 503:
+      if (error.code === "bff_config_error" || error.code.endsWith("_not_configured")) {
+        return "The local planning service is missing required server configuration. Check your backend and BFF environment settings before retrying.";
+      }
+      return "The planning service is temporarily unavailable. Check My Trips or try again shortly.";
+    case 504: return "The planning request reached its time limit before finishing. Check My Trips before retrying.";
     default: return "The planning service could not complete this request. Your travel details are still available.";
   }
+}
+
+function TechnicalDetails({ error }: { error: PlanningError }) {
+  const diagnostics = error.diagnostics;
+  const categories = diagnostics?.validationAreas.map((area) => areaLabels[area]) ?? [];
+  return <details className="my-4 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3 text-body-sm">
+    <summary className="cursor-pointer font-label text-label-lg text-on-surface select-none">Technical details</summary>
+    <dl className="mt-3 space-y-1.5 text-on-surface-variant">
+      <div className="flex flex-wrap gap-x-2"><dt className="font-medium text-on-surface">Error code:</dt><dd className="font-mono">{error.code} · HTTP {error.status}</dd></div>
+      {diagnostics?.model && <div className="flex flex-wrap gap-x-2"><dt className="font-medium text-on-surface">Model:</dt><dd>{diagnostics.model}</dd></div>}
+      {diagnostics?.providerAttemptCount !== undefined && <div className="flex flex-wrap gap-x-2"><dt className="font-medium text-on-surface">Provider attempts:</dt><dd className="tabular-nums">{diagnostics.providerAttemptCount}</dd></div>}
+      {diagnostics?.correctionCount !== undefined && <div className="flex flex-wrap gap-x-2"><dt className="font-medium text-on-surface">Correction attempts:</dt><dd className="tabular-nums">{diagnostics.correctionCount}</dd></div>}
+      {categories.length > 0 && <div className="flex flex-wrap gap-x-2"><dt className="font-medium text-on-surface">Issue categories:</dt><dd>{categories.join(" · ")}</dd></div>}
+    </dl>
+    {diagnostics && diagnostics.validationIssues.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-on-surface-variant">
+      {diagnostics.validationIssues.map((issue, idx) => (
+        <li key={`${issue.code}-${idx}`}>{issue.code}{issue.path ? ` (${issue.path})` : ""}</li>
+      ))}
+    </ul>}
+  </details>;
 }
 
 export function GenerationScreen() {
@@ -144,19 +190,20 @@ export function GenerationScreen() {
       title={uncertain ? "Your planning outcome is uncertain" : "Your journey could not be planned"}
       description={uncertain ? "The response did not reach this tab. Your trip may already have been saved. Check My Trips before retrying." :
         error ? describeError(error) : "Your travel details are still available."}>
-      {error && <ErrorState title="Planning request details"
+      {error && <ErrorState title={describeErrorTitle(error)}
         message={`Reference code: ${error.code} · HTTP ${error.status}`} />}
-      {error && Object.keys(error.issues).length > 0 &&
+      {error && error.status === 422 && Object.keys(error.issues).length > 0 &&
         <ul className="my-4 list-disc space-y-1 pl-5 wrap-anywhere">
           {Object.entries(error.issues).map(([field, message]) => <li key={field}>{field.replaceAll("_", " ")}: {message}</li>)}
         </ul>}
       <RequestReference requestId={error?.requestId} />
+      {error && <TechnicalDetails error={error} />}
       {uncertain && !retry && <p className="type-body-sm text-on-surface-variant">The safe retry window has passed. Check My Trips for the saved journey.</p>}
       <div className="mt-4 flex flex-wrap gap-3">
         <ActionLink href={checkTrips}>Check My Trips</ActionLink>
         {retry && <SecondaryButton onClick={() => setRetryOpen(true)}>Retry this submission</SecondaryButton>}
-        <Link href="/plan" className="planner-text-link" onClick={() => { if (error) setServerIssues(error.issues); }}>Edit trip details</Link>
-        <Link href="/plan/preferences" className="planner-text-link" onClick={() => { if (error) setServerIssues(error.issues); }}>Edit preferences</Link>
+        <Link href="/plan" className="planner-text-link" onClick={() => { if (error && error.status === 422) setServerIssues(error.issues); }}>Edit trip details</Link>
+        <Link href="/plan/preferences" className="planner-text-link" onClick={() => { if (error && error.status === 422) setServerIssues(error.issues); }}>Edit preferences</Link>
       </div>
       <ConfirmationDialog open={retryOpen} onOpenChange={setRetryOpen} title="Retry this planning request?"
         description="Check My Trips first. This retry uses the original submission key for duplicate prevention. A restarted planning service may no longer remember it."

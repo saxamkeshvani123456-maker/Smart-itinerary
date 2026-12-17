@@ -1,7 +1,29 @@
-﻿import type { PlanRequest, PlanResponse } from "@/lib/api/types";
+import type { GenerationMetadata, ItineraryErrorResponse, ItineraryValidationReport, PlanRequest, PlanResponse } from "@/lib/api/types";
 import { isRecord, readIssues, type Issues } from "@/components/planner/planner-model";
 
-export type PlanningError = { status: number; code: string; issues: Issues; requestId?: string };
+export type PlanningValidationArea = "internal" | "request" | "uncertainty";
+export type PlanningValidationIssue = {
+  code: string;
+  area: PlanningValidationArea;
+  path: string;
+  autoCorrectable: boolean;
+};
+export type PlanningDiagnostics = {
+  model?: string;
+  durationMs?: number;
+  providerAttemptCount?: number;
+  correctionCount?: number;
+  validationAreas: PlanningValidationArea[];
+  validationIssues: PlanningValidationIssue[];
+};
+
+export type PlanningError = {
+  status: number;
+  code: string;
+  issues: Issues;
+  requestId?: string;
+  diagnostics?: PlanningDiagnostics;
+};
 export type PlanningState =
   | { kind: "missing" }
   | { kind: "submitting" | "planning"; startedAt: number }
@@ -56,6 +78,88 @@ export function classifyResult(result: PlanResponse): PlanningState {
   }
 }
 
+const safeToken = /^[a-z0-9_]{1,80}$/;
+const safeModelName = /^[A-Za-z0-9._:/-]{1,80}$/;
+const safePathSegment = /^[A-Za-z0-9_.:-]{1,64}$/;
+const safePathString = /^[A-Za-z0-9_.[\]-]{1,120}$/;
+
+function formatSafePath(raw: unknown): string {
+  if (typeof raw === "string" && safePathString.test(raw)) return raw;
+  if (!Array.isArray(raw)) return "";
+  let out = "";
+  for (const part of raw.slice(0, 12)) {
+    if (typeof part === "number" && Number.isInteger(part) && part >= 0) out += `[${part}]`;
+    else if (typeof part === "string" && safePathSegment.test(part)) out += out ? `.${part}` : part;
+    else return "";
+  }
+  return out.length <= 120 ? out : out.slice(0, 120);
+}
+
+function isArea(value: unknown): value is PlanningValidationArea {
+  return value === "internal" || value === "request" || value === "uncertainty";
+}
+
+function sanitizeStoredDiagnostics(value: unknown): PlanningDiagnostics | undefined {
+  if (!isRecord(value)) return undefined;
+  const validationIssues: PlanningValidationIssue[] = Array.isArray(value.validationIssues)
+    ? value.validationIssues.flatMap((entry): PlanningValidationIssue[] => {
+        if (!isRecord(entry) || typeof entry.code !== "string" || !safeToken.test(entry.code) || !isArea(entry.area)) return [];
+        const path = typeof entry.path === "string" && safePathString.test(entry.path) ? entry.path : "";
+        return [{ code: entry.code, area: entry.area, path, autoCorrectable: entry.autoCorrectable !== false }];
+      }).slice(0, 24)
+    : [];
+  const areaSet = new Set<PlanningValidationArea>(
+    Array.isArray(value.validationAreas) ? value.validationAreas.filter(isArea) : validationIssues.map((i) => i.area),
+  );
+  const model = typeof value.model === "string" && safeModelName.test(value.model) ? value.model : undefined;
+  const durationMs = typeof value.durationMs === "number" && Number.isFinite(value.durationMs) && value.durationMs >= 0 ? value.durationMs : undefined;
+  const providerAttemptCount = typeof value.providerAttemptCount === "number" && Number.isInteger(value.providerAttemptCount) && value.providerAttemptCount >= 0 ? value.providerAttemptCount : undefined;
+  const correctionCount = typeof value.correctionCount === "number" && Number.isInteger(value.correctionCount) && value.correctionCount >= 0 ? value.correctionCount : undefined;
+  if (!model && durationMs === undefined && providerAttemptCount === undefined && correctionCount === undefined && validationIssues.length === 0 && areaSet.size === 0) {
+    return undefined;
+  }
+  return {
+    ...(model && { model }),
+    ...(durationMs !== undefined && { durationMs }),
+    ...(providerAttemptCount !== undefined && { providerAttemptCount }),
+    ...(correctionCount !== undefined && { correctionCount }),
+    validationAreas: [...areaSet],
+    validationIssues,
+  };
+}
+
+function readGenerationDiagnostics(data: Record<string, unknown>): PlanningDiagnostics | undefined {
+  const payload = data as Partial<ItineraryErrorResponse>;
+  const gen = isRecord(payload.generation) ? (payload.generation as Partial<GenerationMetadata>) : undefined;
+  const val = isRecord(payload.validation) ? (payload.validation as Partial<ItineraryValidationReport>) : undefined;
+  if (!gen && !val) return undefined;
+
+  const rawIssues = Array.isArray(val?.issues) ? val.issues : [];
+  const validationIssues: PlanningValidationIssue[] = rawIssues
+    .filter((item) => isRecord(item) && (item.severity === undefined || item.severity === "error"))
+    .flatMap((item): PlanningValidationIssue[] => {
+      if (!isRecord(item) || typeof item.code !== "string" || !safeToken.test(item.code) || !isArea(item.area)) return [];
+      return [{ code: item.code, area: item.area, path: formatSafePath(item.path), autoCorrectable: item.auto_correctable !== false }];
+    })
+    .slice(0, 24);
+  const validationAreas = Array.from(new Set(validationIssues.map((issue) => issue.area)));
+  const model = typeof gen?.model === "string" && safeModelName.test(gen.model) ? gen.model : undefined;
+  const durationMs = typeof gen?.duration_ms === "number" && Number.isFinite(gen.duration_ms) && gen.duration_ms >= 0 ? gen.duration_ms : undefined;
+  const providerAttemptCount = typeof gen?.provider_attempt_count === "number" && Number.isInteger(gen.provider_attempt_count) && gen.provider_attempt_count >= 0 ? gen.provider_attempt_count : undefined;
+  const correctionCount = typeof gen?.correction_count === "number" && Number.isInteger(gen.correction_count) && gen.correction_count >= 0 ? gen.correction_count : undefined;
+  if (!model && durationMs === undefined && providerAttemptCount === undefined && correctionCount === undefined && validationIssues.length === 0) {
+    return undefined;
+  }
+  return {
+    ...(model && { model }),
+    ...(durationMs !== undefined && { durationMs }),
+    ...(providerAttemptCount !== undefined && { providerAttemptCount }),
+    ...(correctionCount !== undefined && { correctionCount }),
+    validationAreas,
+    validationIssues,
+  };
+}
+
 export function interpretPlanningResponse(status: number, body: unknown, requestId: string | null, startedAt: number): PlanningState {
   if (isPlanResponse(body) &&
       ((status === 200 && body.outcome !== "persistence_failed") || (status === 503 && body.outcome === "persistence_failed"))) {
@@ -63,9 +167,15 @@ export function interpretPlanningResponse(status: number, body: unknown, request
   }
   const data = isRecord(body) ? body : {};
   const code = isRecord(data.error) && typeof data.error.code === "string" &&
-    /^[a-z0-9_]{1,80}$/.test(data.error.code) ? data.error.code : "unexpected_response";
-  const error = { status, code, issues: status === 422 ? readIssues(data) : {},
-    requestId: safeRequestId(requestId) ?? safeRequestId(data.request_id) };
+    safeToken.test(data.error.code) ? data.error.code : "unexpected_response";
+  const diagnostics = status === 422 ? undefined : readGenerationDiagnostics(data);
+  const error: PlanningError = {
+    status,
+    code,
+    issues: status === 422 ? readIssues(data) : {},
+    requestId: safeRequestId(requestId) ?? safeRequestId(data.request_id),
+    ...(diagnostics && { diagnostics }),
+  };
   if (status === 504 || (status >= 200 && status < 300) || code === "upstream_timeout")
     return { kind: "uncertain", startedAt, error };
   return { kind: "failed", startedAt, error };
@@ -82,7 +192,7 @@ type StoredAttempt = {
   key: string;
   startedAt: number;
   result?: PlanResponse;
-  failure?: { kind: "uncertain" | "failed"; status: number; code: string; requestId?: string };
+  failure?: { kind: "uncertain" | "failed"; status: number; code: string; requestId?: string; diagnostics?: PlanningDiagnostics };
 };
 const missing: PlanningState = { kind: "missing" };
 const states = new Map<string, PlanningState>();
@@ -96,12 +206,14 @@ function readAttempt(): StoredAttempt | null {
     const data: unknown = JSON.parse(sessionStorage.getItem(storageKey) ?? "null");
     if (isRecord(data) && validId(data.key) && typeof data.startedAt === "number") {
       const failure = data.failure;
+      const diagnostics = isRecord(failure) ? sanitizeStoredDiagnostics(failure.diagnostics) : undefined;
       return { key: data.key, startedAt: data.startedAt,
         ...(isPlanResponse(data.result) && { result: data.result }),
         ...(isRecord(failure) && (failure.kind === "uncertain" || failure.kind === "failed") &&
           typeof failure.status === "number" && Number.isInteger(failure.status) &&
-          typeof failure.code === "string" && /^[a-z0-9_]{1,80}$/.test(failure.code) && {
-          failure: { kind: failure.kind, status: failure.status, code: failure.code, requestId: safeRequestId(failure.requestId) },
+          typeof failure.code === "string" && safeToken.test(failure.code) && {
+          failure: { kind: failure.kind, status: failure.status, code: failure.code, requestId: safeRequestId(failure.requestId),
+            ...(diagnostics && { diagnostics }) },
         }),
       };
     }
@@ -187,8 +299,8 @@ async function executePlanning(key: string, request: PlanRequest, startedAt: num
     latestResult = next.result;
     writeAttempt({ key, startedAt, result: next.result });
   } else if (key === latestKey && (next.kind === "failed" || next.kind === "uncertain") && next.error) {
-    const { status, code, requestId } = next.error;
-    writeAttempt({ key, startedAt, failure: { kind: next.kind, status, code, requestId } });
+    const { status, code, requestId, diagnostics } = next.error;
+    writeAttempt({ key, startedAt, failure: { kind: next.kind, status, code, requestId, ...(diagnostics && { diagnostics }) } });
   }
   publish(key, next);
 }

@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { mockValidationError422, mockValidationSuccess } from "../../src/lib/fixtures/travel-validation";
 import { mockPlanClarificationRequired, mockPlanDraftPartialImages, mockPlanInfeasible, mockPlanPersistenceFailed } from "../../src/lib/fixtures/plan-outcomes";
@@ -178,6 +178,51 @@ for (const scenario of [
     }
   });
 }
+
+test("surfaces AI consistency 502 diagnostics without blaming user input or leaking provider text", async ({ page }) => {
+  await page.route(plan, (route) =>
+    route.fulfill({
+      status: 502,
+      json: {
+        error: { code: "itinerary_validation_failed", message: "INTERNAL_GEMINI_SECRET_TRACE" },
+        request_id: "req-502-e2e",
+        generation: {
+          prompt_version: "itinerary-v1.5.1",
+          model: "gemini-3.5-flash-lite",
+          duration_ms: 9100,
+          provider_attempt_count: 2,
+          correction_count: 1,
+        },
+        validation: {
+          issues: [
+            {
+              code: "activity_overlap",
+              path: ["days", 0, "activities", 1],
+              message: "RAW_ISSUE_MESSAGE_NOT_FOR_UI",
+              area: "internal",
+              severity: "error",
+              auto_correctable: true,
+            },
+          ],
+        },
+      },
+    }),
+  );
+  await review(page);
+  await submit(page);
+  await expect(page.getByRole("heading", { name: "Your journey could not be planned" })).toBeVisible();
+  await expect(page.getByText(/Draft consistency check failed/)).toBeVisible();
+  await expect(page.getByText(/Your travel requirements were accepted, but the AI planner/)).toBeVisible();
+  await expect(page.getByText("req-502-e2e", { exact: true })).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("INTERNAL_GEMINI_SECRET_TRACE");
+  await expect(page.locator("body")).not.toContainText("RAW_ISSUE_MESSAGE_NOT_FOR_UI");
+
+  await page.getByText("Technical details").click();
+  await expect(page.getByText("gemini-3.5-flash-lite")).toBeVisible();
+  await expect(page.getByText(/activity_overlap \(days\[0\]\.activities\[1\]\)/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry this submission" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Check My Trips" })).toBeVisible();
+});
 
 test("direct generation entry makes no planning request", async ({ page }) => {
   let calls = 0;
