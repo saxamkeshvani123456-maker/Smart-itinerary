@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Fushimi Inari cedar trail and vermilion torii gates">
+  <defs>
+    <linearGradient id="cedarMist" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#183E35"/>
+      <stop offset="55%" stop-color="#474743"/>
+      <stop offset="100%" stop-color="#B9C7AC"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#cedarMist)"/>
+  <path d="M0 680 L480 420 L720 420 L1200 680 L1200 800 L0 800 Z" fill="#202522" opacity="0.55"/>
+  <g fill="#93000A">
+    <rect x="260" y="130" width="680" height="32" rx="8"/>
+    <rect x="310" y="185" width="580" height="22"/>
+    <rect x="340" y="160" width="38" height="580"/>
+    <rect x="822" y="160" width="38" height="580"/>
+  </g>
+  <g fill="#CF9874" opacity="0.82">
+    <rect x="395" y="245" width="410" height="20" rx="6"/>
+    <rect x="430" y="282" width="340" height="14"/>
+    <rect x="448" y="265" width="24" height="390"/>
+    <rect x="728" y="265" width="24" height="390"/>
+  </g>
+  <g fill="#FFEDE4" opacity="0.72">
+    <rect x="490" y="340" width="220" height="12" rx="4"/>
+    <rect x="515" y="352" width="14" height="220"/>
+    <rect x="671" y="352" width="14" height="220"/>
+  </g>
+</svg>

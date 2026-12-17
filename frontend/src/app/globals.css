@@ -1,0 +1,347 @@
+@import "tailwindcss";
+
+/*
+ * Smart Itinerary — The Cinematic Travel Journal
+ * Exact Stitch Design System tokens (nodes/2847983630782093414).
+ * Single warm-ivory editorial paper canvas; no dark mode.
+ */
+@theme inline {
+  /* Fonts */
+  --font-headline: var(--font-playfair-display), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-title: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* 26 Stitch Colour Tokens */
+  --color-warm-ivory: #F7F5EF;
+  --color-deep-forest: #183E35;
+  --color-muted-sage: #B9C7AC;
+  --color-warm-clay: #CF9874;
+  --color-charcoal: #202522;
+
+  --color-primary: #183E35;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #D9E7CB;
+  --color-on-primary-container: #141E0D;
+
+  --color-secondary: #CF9874;
+  --color-on-secondary: #202522;
+  --color-secondary-container: #FFEDE4;
+  --color-on-secondary-container: #311300;
+
+  --color-tertiary: #B9C7AC;
+  --color-on-tertiary: #141E0D;
+  --color-tertiary-container: #E7F5D9;
+  --color-on-tertiary-container: #141E0D;
+
+  --color-surface: #F7F5EF;
+  --color-surface-container-lowest: #FEFCF6;
+  --color-surface-container-low: #F3F1EB;
+  --color-surface-container: #EAE7DF;
+  --color-surface-container-high: #E4E2DD;
+  --color-on-surface: #202522;
+  --color-on-surface-variant: #474743;
+
+  --color-outline: #787772;
+  --color-outline-variant: #C8C6C1;
+
+  --color-error: #93000A;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FFDAD6;
+  --color-on-error-container: #410002;
+
+  --color-warning: #904D09;
+  --color-on-warning: #FFFFFF;
+  --color-warning-container: #FFDCC4;
+  --color-on-warning-container: #2F1400;
+
+  --color-success: #183E35;
+  --color-on-success: #FFFFFF;
+  --color-success-container: #D9E7CB;
+  --color-on-success-container: #141E0D;
+
+  --color-info: #1D4D5A;
+  --color-on-info: #FFFFFF;
+  --color-info-container: #DBF5FF;
+  --color-on-info-container: #001F27;
+
+  /* 6 Stitch Radius Tokens */
+  --radius-sm: 4px;
+  --radius-DEFAULT: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* 7 Stitch Spacing Tokens */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 64px;
+  --spacing-page-margin: 32px;
+
+  /* Typography Utility Tokens (Desktop defaults; responsive overrides below) */
+  --text-display-xl: 4rem;
+  --text-display-xl--line-height: 4.375rem;
+  --text-display-xl--letter-spacing: -1px;
+
+  --text-display-lg: 3rem;
+  --text-display-lg--line-height: 3.375rem;
+  --text-display-lg--letter-spacing: -0.75px;
+
+  --text-headline-lg: 2.25rem;
+  --text-headline-lg--line-height: 2.75rem;
+  --text-headline-lg--letter-spacing: -0.5px;
+
+  --text-headline-md: 1.75rem;
+  --text-headline-md--line-height: 2.25rem;
+  --text-headline-md--letter-spacing: -0.25px;
+
+  --text-headline-sm: 1.375rem;
+  --text-headline-sm--line-height: 1.75rem;
+  --text-headline-sm--letter-spacing: 0px;
+
+  --text-title-lg: 1.125rem;
+  --text-title-lg--line-height: 1.625rem;
+  --text-title-lg--letter-spacing: -0.1px;
+
+  --text-title-md: 1rem;
+  --text-title-md--line-height: 1.5rem;
+  --text-title-md--letter-spacing: 0px;
+
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.625rem;
+  --text-body-lg--letter-spacing: 0px;
+
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.375rem;
+  --text-body-md--letter-spacing: 0px;
+
+  --text-body-sm: 0.75rem;
+  --text-body-sm--line-height: 1.125rem;
+  --text-body-sm--letter-spacing: 0.1px;
+
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--letter-spacing: 0.1px;
+
+  --text-label-md: 0.75rem;
+  --text-label-md--line-height: 1rem;
+  --text-label-md--letter-spacing: 0.3px;
+
+  --text-label-sm: 0.6875rem;
+  --text-label-sm--line-height: 0.875rem;
+  --text-label-sm--letter-spacing: 0.5px;
+
+  /* Elevation & Motion Tokens */
+  --shadow-editorial: 0 12px 32px -8px rgba(32, 37, 34, 0.08);
+  --transition-duration-state-change: 150ms;
+  --transition-timing-function-state-change: ease-out;
+  --transition-duration-surface-enter: 320ms;
+  --transition-timing-function-surface-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-duration-cinematic-reveal: 700ms;
+  --transition-timing-function-cinematic-reveal: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  color-scheme: light;
+  --duration-state-change: 150ms;
+  --ease-state-change: ease-out;
+  --duration-surface-enter: 320ms;
+  --ease-surface-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-cinematic-reveal: 700ms;
+  --ease-cinematic-reveal: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-ken-burns: 18000ms;
+  --ease-ken-burns: ease-in-out;
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Stitch Responsive Editorial Typography (DESIGN.md mobile & desktop scales) */
+.type-display-xl {
+  font-family: var(--font-headline);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 38px;
+  letter-spacing: -0.5px;
+}
+.type-display-lg {
+  font-family: var(--font-headline);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+  letter-spacing: -0.5px;
+}
+.type-headline-lg {
+  font-family: var(--font-headline);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 30px;
+  letter-spacing: -0.25px;
+}
+
+@media (min-width: 768px) {
+  .type-display-xl {
+    font-size: 64px;
+    line-height: 70px;
+    letter-spacing: -1px;
+  }
+  .type-display-lg {
+    font-size: 48px;
+    line-height: 54px;
+    letter-spacing: -0.75px;
+  }
+  .type-headline-lg {
+    font-size: 36px;
+    line-height: 44px;
+    letter-spacing: -0.5px;
+  }
+}
+
+.type-headline-md {
+  font-family: var(--font-headline);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 36px;
+  letter-spacing: -0.25px;
+}
+.type-headline-sm {
+  font-family: var(--font-headline);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 28px;
+  letter-spacing: 0px;
+}
+.type-title-lg {
+  font-family: var(--font-title);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+  letter-spacing: -0.1px;
+}
+.type-title-md {
+  font-family: var(--font-title);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: 0px;
+}
+.type-body-lg {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 26px;
+  letter-spacing: 0px;
+}
+.type-body-md {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+  letter-spacing: 0px;
+}
+.type-body-sm {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  letter-spacing: 0.1px;
+}
+.type-label-lg {
+  font-family: var(--font-label);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  letter-spacing: 0.1px;
+}
+.type-label-md {
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.3px;
+}
+.type-label-sm {
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.5px;
+}
+
+/* Material Symbols Outlined alignment */
+.material-symbols-outlined {
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  line-height: 1;
+  user-select: none;
+}
+
+/* Tactile hover gating for pointer devices only */
+@media (hover: hover) and (pointer: fine) {
+  .editorial-hover-lift {
+    transition:
+      transform var(--duration-state-change) var(--ease-out-strong),
+      border-color var(--duration-state-change) var(--ease-state-change);
+  }
+  .editorial-hover-lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Progressive cross-document navigation view transitions */
+@view-transition {
+  navigation: auto;
+}
+
+/* Ambient Ken Burns & topographic route motion (compositor/stroke only) */
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-1%, -0.5%, 0);
+  }
+}
+
+@keyframes routeDraw {
+  0% {
+    stroke-dashoffset: 420;
+    opacity: 0.35;
+  }
+  50% {
+    stroke-dashoffset: 0;
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: -420;
+    opacity: 0.35;
+  }
+}
+
+.animate-ken-burns {
+  animation: kenBurnsSlow var(--duration-ken-burns) var(--ease-ken-burns) alternate infinite;
+}
+
+.animate-route-line {
+  stroke-dasharray: 8 8;
+  animation: routeDraw 14s linear infinite;
+}
+
+/* Reduced motion: gentler opacity-only transitions, zero transform drift */
+@media (prefers-reduced-motion: reduce) {
+  .animate-ken-burns,
+  .animate-route-line {
+    animation: none;
+    transform: none;
+  }
+  .editorial-hover-lift:hover {
+    transform: none;
+  }
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}

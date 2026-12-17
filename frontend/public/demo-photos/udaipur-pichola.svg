@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Lake Pichola calm evening pavilion silhouette">
+  <defs>
+    <linearGradient id="lakeSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1D4D5A"/>
+      <stop offset="52%" stop-color="#EAE7DF"/>
+      <stop offset="100%" stop-color="#B9C7AC"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#lakeSky)"/>
+  <path d="M0 440 Q320 350 620 410 T1200 390 L1200 500 L0 500 Z" fill="#183E35" opacity="0.72"/>
+  <rect x="0" y="500" width="1200" height="300" fill="#1D4D5A" opacity="0.65"/>
+  <path d="M360 500 L360 400 L440 375 L520 400 L660 400 L720 370 L780 400 L840 400 L840 500 Z" fill="#FEFCF6"/>
+  <path d="M405 500 L405 445 Q440 420 475 445 L475 500 Z" fill="#CF9874" opacity="0.65"/>
+  <path d="M685 500 L685 445 Q720 420 755 445 L755 500 Z" fill="#CF9874" opacity="0.65"/>
+  <line x1="280" y1="560" x2="920" y2="560" stroke="#FEFCF6" stroke-width="3" opacity="0.45"/>
+  <line x1="360" y1="600" x2="840" y2="600" stroke="#FEFCF6" stroke-width="2" opacity="0.35"/>
+</svg>

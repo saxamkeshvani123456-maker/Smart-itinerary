@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" role="img" aria-label="Amber Fort Dawn architectural silhouette">
+  <defs>
+    <linearGradient id="dawnSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1D4D5A"/>
+      <stop offset="48%" stop-color="#CF9874"/>
+      <stop offset="100%" stop-color="#F7F5EF"/>
+    </linearGradient>
+    <linearGradient id="fortStone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D9A784"/>
+      <stop offset="100%" stop-color="#904D09"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#dawnSky)"/>
+  <circle cx="920" cy="210" r="68" fill="#FFEDE4" opacity="0.72"/>
+  <path d="M0 540 Q240 420 520 470 T1200 440 L1200 800 L0 800 Z" fill="#183E35" opacity="0.9"/>
+  <path d="M210 470 L210 340 L250 320 L290 340 L290 370 L450 370 L450 315 L520 295 L590 315 L590 370 L760 370 L760 335 L810 315 L860 335 L860 470 Z" fill="url(#fortStone)"/>
+  <path d="M485 470 L485 405 Q520 375 555 405 L555 470 Z" fill="#202522" opacity="0.75"/>
+  <path d="M0 640 Q420 610 820 650 T1200 630 L1200 800 L0 800 Z" fill="#141E0D" opacity="0.55"/>
+</svg>

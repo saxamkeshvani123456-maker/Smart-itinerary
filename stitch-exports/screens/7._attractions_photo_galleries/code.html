@@ -1,0 +1,428 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Attractions &amp; Photo Galleries — Smart Itinerary</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-ivory': '#F7F5EF',
+        'deep-forest': '#183E35',
+        'muted-sage': '#B9C7AC',
+        'warm-clay': '#CF9874',
+        'charcoal': '#202522',
+        'primary': '#183E35',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D9E7CB',
+        'on-primary-container': '#141E0D',
+        'secondary': '#CF9874',
+        'on-secondary': '#202522',
+        'secondary-container': '#FFEDE4',
+        'on-secondary-container': '#311300',
+        'tertiary': '#B9C7AC',
+        'on-tertiary': '#141E0D',
+        'tertiary-container': '#E7F5D9',
+        'on-tertiary-container': '#141E0D',
+        'surface': '#F7F5EF',
+        'surface-container-lowest': '#FEFCF6',
+        'surface-container-low': '#F3F1EB',
+        'surface-container': '#EAE7DF',
+        'surface-container-high': '#E4E2DD',
+        'on-surface': '#202522',
+        'on-surface-variant': '#474743',
+        'outline': '#787772',
+        'outline-variant': '#C8C6C1',
+        'error': '#93000A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'warning': '#904D09',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDCC4',
+        'on-warning-container': '#2F1400',
+        'success': '#183E35',
+        'on-success': '#FFFFFF',
+        'success-container': '#D9E7CB',
+        'on-success-container': '#141E0D',
+        'info': '#1D4D5A',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBF5FF',
+        'on-info-container': '#001F27',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1px', fontWeight: '600' }],
+        'display-xl-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '320ms',
+        'cinematic-reveal': '700ms',
+        'ken-burns': '18000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'cinematic-reveal': '0ms',
+        'ken-burns': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'cinematic-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'ken-burns': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Ivory Application Header -->
+    <header class="bg-surface border-b border-outline-variant sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-6 md:px-10 h-16 flex items-center justify-between gap-6">
+        <a href="../landing/LandingPage.html" class="inline-flex items-center gap-2.5 text-on-surface">
+          <svg class="w-7 h-7 text-primary" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M4 27L13.5 11L20 21.5L24.5 15L32 27H4Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+            <circle cx="26" cy="9" r="2" fill="#CF9874"></circle>
+          </svg>
+          <span class="font-headline text-title-lg text-on-surface">Smart Itinerary</span>
+        </a>
+
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-8">
+          <a href="../landing/LandingPage.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">Home</a>
+          <a href="../trip-planner/TripPlanner.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">Plan a Trip</a>
+          <a href="../my-trips/MyTrips.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">My Trips</a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <a href="../itinerary-results/ItineraryResults.html" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_back</span>
+            <span>Back to Itinerary</span>
+          </a>
+          <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant text-on-surface">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-6 md:px-10 py-10 md:py-14">
+
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div class="max-w-2xl">
+          <p class="font-label text-label-md uppercase tracking-widest text-primary mb-2">Wikimedia Commons &amp; Personal Uploads</p>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface">
+            Attractions &amp; Photo Galleries
+          </h1>
+          <p class="font-body text-body-lg text-on-surface-variant mt-2">
+            Explore verified attraction photography with full attribution, retry missing searches, or add your own photographs.
+          </p>
+        </div>
+      </div>
+
+      <!-- Requested Attractions Bento Grid -->
+      <section class="mb-14">
+        <div class="flex items-center gap-3 mb-6">
+          <h2 class="font-headline text-headline-md text-on-surface">Requested Attractions</h2>
+          <span class="px-3 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md">User Requested</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+          <!-- Large Bento Card -->
+          <article class="md:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo" alt="Fushimi Inari Taisha" class="w-full h-72 object-cover">
+            <div class="p-6 flex-1 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md">Requested</span>
+                  <span class="font-label text-label-md text-on-surface-variant tabular-nums">4 photographs</span>
+                </div>
+                <h3 class="font-headline text-headline-sm text-on-surface mt-3">Fushimi Inari Taisha</h3>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1">Fushimi Ward, Kyoto, Japan</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button type="button" data-gallery="fushimi" class="open-gallery-btn px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-md whitespace-nowrap">View Gallery</button>
+                <button type="button" class="open-upload-btn px-4 py-2.5 rounded-full border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-low whitespace-nowrap">Add Your Own Photo</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Side Bento Card -->
+          <article class="md:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrArKbI5Qyqq90g-K5M_-SWg-Z2NCnWLgyqFb5LSMtdt6mxhQL-21VL5iMx2bKUjp9r-BP9t1DnkCDjM45ScQYQlj31ndKMbcW2XTAbEZHBa15qpBTBbJkg09v-VcKlsTK0zToNB9WCP5MmIyfgtmGxxw6xC-wki0jmSS4zk7etX9bWLt6itMN0KLrLfTgBSZDoTg9ZnRZJgD7vNjrzQtf6sUd_8XJKEk9vmsBVVlEXkQ7dE4xYjygtSeVzGlvw" alt="Todai-ji and Nara Park" class="w-full h-72 object-cover">
+            <div class="p-6 flex-1 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md">Requested</span>
+                  <span class="font-label text-label-md text-on-surface-variant tabular-nums">4 photographs</span>
+                </div>
+                <h3 class="font-headline text-headline-sm text-on-surface mt-3">Todai-ji &amp; Nara Park</h3>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1">Nara, Nara Prefecture, Japan</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button type="button" data-gallery="todaiji" class="open-gallery-btn px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-md whitespace-nowrap">View Gallery</button>
+                <button type="button" class="open-upload-btn px-4 py-2.5 rounded-full border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-low whitespace-nowrap">Add Your Own Photo</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- AI-Discovered Attractions & Missing Photo Fallback -->
+      <section>
+        <div class="flex items-center gap-3 mb-6">
+          <h2 class="font-headline text-headline-md text-on-surface">AI-Discovered Attractions</h2>
+          <span class="px-3 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md">AI Discovered</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBiNYW9CiJU-QV5tgWTVgjtLDvVxwB6kuERIrrV38w0CXjg8pIwIUsJke8rZqi_559BpnmOMw1ZM5xsAe3-dvEJ-DLmdxiIxNDraa6VZ9WXvWT__yoh_e20ioBnfk_DB5-dGbXXXBHzjpW6r3b-5we5yHGpyGNbuPGJ_g27Fw6Kf_k_U91NVc1M4Gz8qjm6rqQyjS8nuiD1w7xaQKfZ7J5dJQ4zHWPLV4njOWJnV24sBrm4CXl9zCdGZreNre0P" alt="Kinkaku-ji Golden Pavilion" class="w-full h-52 object-cover">
+            <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md">AI Discovered</span>
+                  <span class="font-label text-label-md text-on-surface-variant tabular-nums">3 photographs</span>
+                </div>
+                <h3 class="font-headline text-headline-sm text-on-surface mt-2">Kinkaku-ji</h3>
+                <p class="font-body text-body-sm text-on-surface-variant">Kita Ward, Kyoto, Japan</p>
+              </div>
+              <button type="button" data-gallery="kinkakuji" class="open-gallery-btn w-full px-4 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-md">View Gallery</button>
+            </div>
+          </article>
+
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAfQQmZRG1Jz9GZa0xs_928BW9dOfCkaxHjSGdplPMB0ie8bBd4ZTWSBE7qjl-dsbd82KgR8UEjDj7oW8yDyno6Iqsiab_Y1TG-Oz4kexlEc8T0hl-SvGQ1_omhn38QxQrNLQhSh21WdAdy6m6FruEkvodwjZ8RTIo4kUQgl0EGriQ2FJtDI_kKRkw_nXdoGbHfl5Muxb5O42Z4zIDX4mONiQc6jAfQs98lYFH6o1RMnJAajRA6wpAdJuPN4Ry9GTo" alt="Arashiyama River Walk" class="w-full h-52 object-cover">
+            <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md">AI Discovered</span>
+                  <span class="font-label text-label-md text-on-surface-variant tabular-nums">2 photographs</span>
+                </div>
+                <h3 class="font-headline text-headline-sm text-on-surface mt-2">Arashiyama River Walk</h3>
+                <p class="font-body text-body-sm text-on-surface-variant">Ukyo Ward, Kyoto, Japan</p>
+              </div>
+              <button type="button" data-gallery="arashiyama" class="open-gallery-btn w-full px-4 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-md">View Gallery</button>
+            </div>
+          </article>
+
+          <!-- Missing / Partial Photo Fallback Card -->
+          <article class="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden flex flex-col">
+            <div class="h-52 bg-surface-container flex flex-col items-center justify-center p-6 text-center border-b border-outline-variant">
+              <span class="material-symbols-outlined text-headline-md text-on-surface-variant mb-2" aria-hidden="true">hide_image</span>
+              <p class="font-body text-body-sm text-on-surface-variant">Photographs are not available for this attraction yet.</p>
+            </div>
+            <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md">AI Discovered</span>
+                  <span class="font-label text-label-md text-on-surface-variant tabular-nums">0 photographs</span>
+                </div>
+                <h3 class="font-headline text-headline-sm text-on-surface mt-2">Uji Tea Heritage Lane</h3>
+                <p class="font-body text-body-sm text-on-surface-variant">Uji, Kyoto Prefecture, Japan</p>
+              </div>
+              <div class="flex flex-col gap-2">
+                <button type="button" id="retry-photo-btn" class="w-full px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md">Retry Photo Search</button>
+                <button type="button" class="open-upload-btn w-full px-4 py-2 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-label-md hover:bg-surface-container">Add Your Own Photo</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Full-Screen Lightbox Gallery Modal -->
+  <dialog id="lightbox-dialog" class="bg-charcoal text-on-primary w-full max-w-5xl rounded-2xl p-0 border border-on-primary/20 overflow-hidden shadow-2xl">
+    <div class="flex flex-col">
+      <header class="flex items-center justify-between px-6 py-4 border-b border-on-primary/15">
+        <div>
+          <h2 id="lb-title" class="font-headline text-headline-sm text-on-primary">Fushimi Inari Taisha</h2>
+          <p id="lb-source-badge" class="font-label text-label-md text-secondary">Automatic Photograph · Wikimedia Commons</p>
+        </div>
+        <button id="lb-close" type="button" aria-label="Close gallery" class="w-10 h-10 rounded-full border border-on-primary/25 flex items-center justify-center hover:bg-on-primary/10">
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </header>
+
+      <div class="relative bg-charcoal flex items-center justify-center p-4 md:p-8">
+        <button id="lb-prev" type="button" aria-label="Previous photograph" class="w-11 h-11 rounded-full bg-charcoal/80 border border-on-primary/30 flex items-center justify-center mr-3 hover:bg-on-primary/15">
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+        </button>
+        <img id="lb-img" src="https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo" alt="Attraction gallery view" class="max-h-96 w-auto rounded-lg object-contain">
+        <button id="lb-next" type="button" aria-label="Next photograph" class="w-11 h-11 rounded-full bg-charcoal/80 border border-on-primary/30 flex items-center justify-center ml-3 hover:bg-on-primary/15">
+          <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+
+      <footer class="px-6 py-4 bg-charcoal border-t border-on-primary/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="font-body text-body-sm text-on-primary/80">
+          <p id="lb-attribution">Photographer: Wikimedia Commons Contributor · License: CC BY-SA 4.0</p>
+          <p class="mt-0.5 text-secondary">Source: Wikimedia Commons &amp; Wikipedia File Page</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo" alt="Thumb 1" class="w-12 h-10 object-cover rounded border-2 border-secondary">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBiNYW9CiJU-QV5tgWTVgjtLDvVxwB6kuERIrrV38w0CXjg8pIwIUsJke8rZqi_559BpnmOMw1ZM5xsAe3-dvEJ-DLmdxiIxNDraa6VZ9WXvWT__yoh_e20ioBnfk_DB5-dGbXXXBHzjpW6r3b-5we5yHGpyGNbuPGJ_g27Fw6Kf_k_U91NVc1M4Gz8qjm6rqQyjS8nuiD1w7xaQKfZ7J5dJQ4zHWPLV4njOWJnV24sBrm4CXl9zCdGZreNre0P" alt="Thumb 2" class="w-12 h-10 object-cover rounded opacity-70">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAfQQmZRG1Jz9GZa0xs_928BW9dOfCkaxHjSGdplPMB0ie8bBd4ZTWSBE7qjl-dsbd82KgR8UEjDj7oW8yDyno6Iqsiab_Y1TG-Oz4kexlEc8T0hl-SvGQ1_omhn38QxQrNLQhSh21WdAdy6m6FruEkvodwjZ8RTIo4kUQgl0EGriQ2FJtDI_kKRkw_nXdoGbHfl5Muxb5O42Z4zIDX4mONiQc6jAfQs98lYFH6o1RMnJAajRA6wpAdJuPN4Ry9GTo" alt="Thumb 3" class="w-12 h-10 object-cover rounded opacity-70">
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- Manual Photo Upload Modal -->
+  <dialog id="upload-dialog" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="upload-title" class="rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant p-6 max-w-lg w-full shadow-xl">
+    <header class="flex items-start justify-between gap-4 mb-4">
+      <div>
+        <h2 id="upload-title" class="font-headline text-headline-sm text-on-surface">Add your own photo</h2>
+        <p class="font-body text-body-sm text-on-surface-variant mt-1">JPEG, PNG, or WebP · Max 5 MiB per photo · Max 8 user photos per gallery.</p>
+      </div>
+      <button id="upload-close" type="button" aria-label="Close upload dialog" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+      </button>
+    </header>
+
+    <label for="file-upload-input" class="border-2 border-dashed border-outline-variant rounded-xl p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:border-primary bg-surface-container-low">
+      <span class="material-symbols-outlined text-headline-md text-primary mb-2" aria-hidden="true">add_photo_alternate</span>
+      <span class="font-title text-title-md text-on-surface">Drop a photograph here or browse</span>
+      <span class="font-body text-body-sm text-on-surface-variant mt-1">User-uploaded photos remain clearly labeled separately from Wikimedia photos.</span>
+      <input id="file-upload-input" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only">
+    </label>
+
+    <div id="upload-feedback" hidden class="mt-4 p-3 rounded-lg bg-tertiary-container text-on-tertiary-container font-body text-body-sm"></div>
+
+    <footer class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-outline-variant">
+      <button id="upload-cancel" type="button" class="px-4 py-2 rounded-full border border-outline-variant text-on-surface font-label text-label-lg">Close</button>
+    </footer>
+  </dialog>
+
+  <dialog id="mobile-nav-drawer" aria-labelledby="drawer-title" class="bg-surface text-on-surface p-6 w-80 max-w-full min-h-[1024px] m-0 border-r border-outline-variant" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between mb-8">
+      <h2 id="drawer-title" class="font-headline text-headline-sm text-on-surface">Smart Itinerary</h2>
+      <button id="close-drawer-btn" type="button" aria-label="Close navigation menu" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <nav class="flex flex-col gap-4">
+      <a href="../landing/LandingPage.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">Home</a>
+      <a href="../trip-planner/TripPlanner.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">Plan a Trip</a>
+      <a href="../my-trips/MyTrips.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">My Trips</a>
+    </nav>
+  </dialog>
+
+  <script data-stitch-original-script="2d20ed5f79bf3960===../../images/attraction_fushimi.jpg|||755e3dfaa86834a3===../../images/attraction_kinkakuji.jpg|||dc76b109a37f7b5d===../../images/attraction_arashiyama.jpg|||c862cc2e3f9f38ee===../../images/attraction_todaiji.jpg">
+    (function () {
+      var lb = document.getElementById('lightbox-dialog');
+      var lbImg = document.getElementById('lb-img');
+      var lbTitle = document.getElementById('lb-title');
+      var galleryItems = [
+        { title: 'Fushimi Inari Taisha', src: 'https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo' },
+        { title: 'Kinkaku-ji Golden Pavilion', src: 'https://lh3.googleusercontent.com/aida/ALJJyrBiNYW9CiJU-QV5tgWTVgjtLDvVxwB6kuERIrrV38w0CXjg8pIwIUsJke8rZqi_559BpnmOMw1ZM5xsAe3-dvEJ-DLmdxiIxNDraa6VZ9WXvWT__yoh_e20ioBnfk_DB5-dGbXXXBHzjpW6r3b-5we5yHGpyGNbuPGJ_g27Fw6Kf_k_U91NVc1M4Gz8qjm6rqQyjS8nuiD1w7xaQKfZ7J5dJQ4zHWPLV4njOWJnV24sBrm4CXl9zCdGZreNre0P' },
+        { title: 'Arashiyama River Walk', src: 'https://lh3.googleusercontent.com/aida/ALJJyrAfQQmZRG1Jz9GZa0xs_928BW9dOfCkaxHjSGdplPMB0ie8bBd4ZTWSBE7qjl-dsbd82KgR8UEjDj7oW8yDyno6Iqsiab_Y1TG-Oz4kexlEc8T0hl-SvGQ1_omhn38QxQrNLQhSh21WdAdy6m6FruEkvodwjZ8RTIo4kUQgl0EGriQ2FJtDI_kKRkw_nXdoGbHfl5Muxb5O42Z4zIDX4mONiQc6jAfQs98lYFH6o1RMnJAajRA6wpAdJuPN4Ry9GTo' },
+        { title: 'Todai-ji & Nara Park', src: 'https://lh3.googleusercontent.com/aida/ALJJyrArKbI5Qyqq90g-K5M_-SWg-Z2NCnWLgyqFb5LSMtdt6mxhQL-21VL5iMx2bKUjp9r-BP9t1DnkCDjM45ScQYQlj31ndKMbcW2XTAbEZHBa15qpBTBbJkg09v-VcKlsTK0zToNB9WCP5MmIyfgtmGxxw6xC-wki0jmSS4zk7etX9bWLt6itMN0KLrLfTgBSZDoTg9ZnRZJgD7vNjrzQtf6sUd_8XJKEk9vmsBVVlEXkQ7dE4xYjygtSeVzGlvw' }
+      ];
+      var idx = 0;
+
+      function showIdx(i) {
+        idx = (i + galleryItems.length) % galleryItems.length;
+        lbImg.src = galleryItems[idx].src;
+        lbTitle.textContent = galleryItems[idx].title;
+      }
+
+      document.querySelectorAll('.open-gallery-btn').forEach(function (btn, i) {
+        btn.addEventListener('click', function () {
+          showIdx(i % galleryItems.length);
+          lb.showModal();
+        });
+      });
+      document.getElementById('lb-close').addEventListener('click', function () { lb.close(); });
+      document.getElementById('lb-prev').addEventListener('click', function () { showIdx(idx - 1); });
+      document.getElementById('lb-next').addEventListener('click', function () { showIdx(idx + 1); });
+      lb.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowLeft') showIdx(idx - 1);
+        if (e.key === 'ArrowRight') showIdx(idx + 1);
+      });
+
+      var upDialog = document.getElementById('upload-dialog');
+      var upFeedback = document.getElementById('upload-feedback');
+      document.querySelectorAll('.open-upload-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { upFeedback.hidden = true; upDialog.showModal(); });
+      });
+      document.getElementById('upload-close').addEventListener('click', function () { upDialog.close(); });
+      document.getElementById('upload-cancel').addEventListener('click', function () { upDialog.close(); });
+      document.getElementById('file-upload-input').addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        upFeedback.hidden = false;
+        if (file.size > 5 * 1024 * 1024) {
+          upFeedback.className = 'mt-4 p-3 rounded-lg bg-error-container text-on-error-container font-body text-body-sm';
+          upFeedback.textContent = 'File exceeds the 5 MiB limit per photograph.';
+        } else {
+          upFeedback.className = 'mt-4 p-3 rounded-lg bg-tertiary-container text-on-tertiary-container font-body text-body-sm';
+          upFeedback.textContent = 'Ready: "' + file.name + '" (User-uploaded photograph).';
+        }
+      });
+
+      document.getElementById('retry-photo-btn').addEventListener('click', function () {
+        this.textContent = 'Searching Wikimedia Commons...';
+      });
+
+      var drawer = document.getElementById('mobile-nav-drawer');
+      document.getElementById('mobile-menu-btn').addEventListener('click', function () { drawer.showModal(); });
+      document.getElementById('close-drawer-btn').addEventListener('click', function () { drawer.close(); });
+    })();
+  </script>
+
+
+</body></html>

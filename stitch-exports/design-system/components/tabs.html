@@ -1,0 +1,89 @@
+<!-- VARIANT: Horizontal -->
+<div class="w-full">
+      <!-- COMPONENT: tabs-horizontal -->
+      <div
+        data-component-id="tabs-horizontal"
+        data-component-type="tabs"
+        data-component-variant="horizontal"
+        class="w-full"
+      >
+        <div role="tablist" aria-label="Itinerary sections" class="flex items-center gap-6 border-b border-outline-variant overflow-x-auto">
+          <button
+            role="tab"
+            id="tab-overview"
+            aria-selected="true"
+            aria-controls="panel-overview"
+            tabindex="0"
+            class="pb-3 border-b-2 border-primary text-primary font-label text-label-lg whitespace-nowrap focus-visible:outline-none"
+          >
+            <span data-design-text-token="label-lg">Overview</span>
+          </button>
+          <button
+            role="tab"
+            id="tab-day-by-day"
+            aria-selected="false"
+            aria-controls="panel-day-by-day"
+            tabindex="-1"
+            class="pb-3 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap focus-visible:outline-none"
+          >
+            <span data-design-text-token="label-lg">Day by Day</span>
+          </button>
+        </div>
+
+        <div
+          role="tabpanel"
+          id="panel-overview"
+          aria-labelledby="tab-overview"
+          tabindex="0"
+          class="pt-6"
+        >
+          <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant">Overview content panel.</p>
+        </div>
+      </div>
+    </div>
+
+<!-- VARIANT: With Icon -->
+<div class="w-full">
+      <!-- COMPONENT: tabs-with-icon -->
+      <div
+        data-component-id="tabs-with-icon"
+        data-component-type="tabs"
+        data-component-variant="with-icon"
+        class="w-full"
+      >
+        <div role="tablist" aria-label="Itinerary views" class="flex items-center gap-6 border-b border-outline-variant overflow-x-auto">
+          <button
+            role="tab"
+            id="tab-photos"
+            aria-selected="true"
+            aria-controls="panel-photos"
+            tabindex="0"
+            class="inline-flex items-center gap-2 pb-3 border-b-2 border-primary text-primary font-label text-label-lg whitespace-nowrap"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">photo_library</span>
+            <span data-design-text-token="label-lg">Attractions &amp; Photos</span>
+          </button>
+          <button
+            role="tab"
+            id="tab-stay"
+            aria-selected="false"
+            aria-controls="panel-stay"
+            tabindex="-1"
+            class="inline-flex items-center gap-2 pb-3 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">luggage</span>
+            <span data-design-text-token="label-lg">Travel &amp; Stay</span>
+          </button>
+        </div>
+
+        <div
+          role="tabpanel"
+          id="panel-photos"
+          aria-labelledby="tab-photos"
+          tabindex="0"
+          class="pt-6"
+        >
+          <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant">Attractions &amp; Photos panel.</p>
+        </div>
+      </div>
+    </div>

@@ -1,0 +1,645 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autumn Quietude: Kyoto &amp; Nara — Smart Itinerary</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-ivory': '#F7F5EF',
+        'deep-forest': '#183E35',
+        'muted-sage': '#B9C7AC',
+        'warm-clay': '#CF9874',
+        'charcoal': '#202522',
+        'primary': '#183E35',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D9E7CB',
+        'on-primary-container': '#141E0D',
+        'secondary': '#CF9874',
+        'on-secondary': '#202522',
+        'secondary-container': '#FFEDE4',
+        'on-secondary-container': '#311300',
+        'tertiary': '#B9C7AC',
+        'on-tertiary': '#141E0D',
+        'tertiary-container': '#E7F5D9',
+        'on-tertiary-container': '#141E0D',
+        'surface': '#F7F5EF',
+        'surface-container-lowest': '#FEFCF6',
+        'surface-container-low': '#F3F1EB',
+        'surface-container': '#EAE7DF',
+        'surface-container-high': '#E4E2DD',
+        'on-surface': '#202522',
+        'on-surface-variant': '#474743',
+        'outline': '#787772',
+        'outline-variant': '#C8C6C1',
+        'error': '#93000A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'warning': '#904D09',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDCC4',
+        'on-warning-container': '#2F1400',
+        'success': '#183E35',
+        'on-success': '#FFFFFF',
+        'success-container': '#D9E7CB',
+        'on-success-container': '#141E0D',
+        'info': '#1D4D5A',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBF5FF',
+        'on-info-container': '#001F27',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1px', fontWeight: '600' }],
+        'display-xl-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '320ms',
+        'cinematic-reveal': '700ms',
+        'ken-burns': '18000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'cinematic-reveal': '0ms',
+        'ken-burns': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'cinematic-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'ken-burns': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Ivory Application Header -->
+    <header class="bg-surface border-b border-outline-variant sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-6 md:px-10 h-16 flex items-center justify-between gap-6">
+        <a href="../landing/LandingPage.html" class="inline-flex items-center gap-2.5 text-on-surface">
+          <svg class="w-7 h-7 text-primary" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M4 27L13.5 11L20 21.5L24.5 15L32 27H4Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+            <circle cx="26" cy="9" r="2" fill="#CF9874"></circle>
+          </svg>
+          <span class="font-headline text-title-lg text-on-surface">Smart Itinerary</span>
+        </a>
+
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-8">
+          <a href="../landing/LandingPage.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">Home</a>
+          <a href="../trip-planner/TripPlanner.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">Plan a Trip</a>
+          <a href="../my-trips/MyTrips.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">My Trips</a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <span class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">check_circle</span>
+            <span>Saved to My Trips</span>
+          </span>
+          <a href="../trip-planner/TripPlanner.html" class="hidden sm:inline-flex items-center px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md">Plan Your Journey</a>
+          <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant text-on-surface">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Outcome / Edge State Preview Bar -->
+    <div class="bg-surface-container-low border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-6 md:px-10 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <span class="font-label text-label-md text-on-surface-variant">Sample Journal &amp; Outcome States:</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-outcome="success" class="outcome-btn px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-md">Completed Itinerary</button>
+          <button type="button" data-outcome="clarification" class="outcome-btn px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md">Clarification Required</button>
+          <button type="button" data-outcome="infeasible" class="outcome-btn px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md">Infeasible</button>
+          <button type="button" data-outcome="persistence" class="outcome-btn px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md">Persistence Failed</button>
+          <button type="button" data-outcome="error" class="outcome-btn px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md">Generation Failure</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Outcome Panels (Hidden by default, shown via state switcher) -->
+    <section id="outcome-clarification" hidden class="max-w-3xl mx-auto my-12 px-6">
+      <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-8">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-md mb-4">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">help</span>
+          <span>Clarification Required</span>
+        </span>
+        <h1 class="font-headline text-headline-lg text-on-surface">A few details need your confirmation</h1>
+        <p class="font-body text-body-md text-on-surface-variant mt-2">The planner returned the following questions before building your itinerary:</p>
+        <ul class="mt-5 flex flex-col gap-3 border-t border-outline-variant pt-5">
+          <li class="p-4 rounded-lg bg-surface-container-low font-body text-body-md text-on-surface">1. Did you mean Nara Park in Nara Prefecture, Japan, or another landmark?</li>
+          <li class="p-4 rounded-lg bg-surface-container-low font-body text-body-md text-on-surface">2. With &#34;avoid night travel&#34; selected, would you prefer morning Shinkansen departures from Tokyo?</li>
+        </ul>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href="../trip-planner/TripPlanner.html" class="px-6 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg">Refine Geographic Labels</a>
+          <a href="../travel-preferences/TravelPreferences.html" class="px-6 py-2.5 rounded-full border border-outline-variant text-on-surface font-label text-label-lg">Add Special Instructions</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="outcome-infeasible" hidden class="max-w-3xl mx-auto my-12 px-6">
+      <div class="bg-surface-container-lowest border border-error rounded-xl p-8">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md mb-4">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">route</span>
+          <span>Infeasible Itinerary</span>
+        </span>
+        <h1 class="font-headline text-headline-lg text-on-surface">This route cannot be planned as requested</h1>
+        <ul class="mt-4 flex flex-col gap-2 text-body-md text-on-surface-variant list-disc pl-5">
+          <li>12 intercontinental destinations cannot be comfortably visited within a 2-day duration while avoiding night travel.</li>
+        </ul>
+        <div class="mt-6">
+          <a href="../trip-planner/TripPlanner.html" class="inline-flex px-6 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg">Edit Trip Requirements</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="outcome-error" hidden class="max-w-3xl mx-auto my-12 px-6">
+      <div class="bg-surface-container-lowest border border-error rounded-xl p-8">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md mb-4">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">error</span>
+          <span>Generation Failure</span>
+        </span>
+        <h1 class="font-headline text-headline-lg text-on-surface">We couldn&#39;t complete this itinerary right now</h1>
+        <p class="font-body text-body-md text-on-surface-variant mt-2">The itinerary generation service timed out while organizing multi-day transfers. Please retry your request.</p>
+        <details class="mt-4 p-3 rounded-lg bg-surface-container-low border border-outline-variant">
+          <summary class="font-label text-label-md text-on-surface cursor-pointer">Troubleshooting details</summary>
+          <p class="font-body text-body-sm text-on-surface-variant mt-2 tabular-nums">Request ID: req_94f8a2c10e7b</p>
+        </details>
+        <div class="mt-6 flex gap-3">
+          <a href="../generating-itinerary/GeneratingItinerary.html" class="px-6 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg">Retry Generation</a>
+          <a href="../review-journey/ReviewJourney.html" class="px-6 py-2.5 rounded-full border border-outline-variant text-on-surface font-label text-label-lg">Back to Review</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Completed Itinerary View -->
+    <div id="completed-itinerary-view" class="flex-1 flex flex-col">
+
+      <!-- Persistence Failed Banner (only shown when persistence state selected) -->
+      <div id="persistence-banner" hidden class="bg-warning-container text-on-warning-container border-b border-warning">
+        <div class="max-w-7xl mx-auto px-6 md:px-10 py-3.5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined" aria-hidden="true">cloud_off</span>
+            <p class="font-body text-body-md">Your itinerary is ready below, but automatic saving to My Trips could not be confirmed.</p>
+          </div>
+          <a href="../my-trips/MyTrips.html" class="px-4 py-1.5 rounded-full bg-on-warning-container text-warning-container font-label text-label-md">Check My Trips</a>
+        </div>
+      </div>
+
+      <!-- Dynamic Destination Hero Banner -->
+      <section class="relative bg-charcoal text-on-primary overflow-hidden">
+        <img id="results-hero-img" src="https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo" alt="Fushimi Inari Taisha in Kyoto" class="w-full h-80 md:h-96 object-cover transition-opacity duration-500">
+        <div class="absolute inset-0 bg-gradient-to-t from-charcoal/90 via-charcoal/50 to-charcoal/25"></div>
+
+        <div class="relative md:absolute inset-0 max-w-7xl mx-auto px-6 md:px-10 py-8 flex flex-col justify-end">
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div class="max-w-3xl">
+              <div class="flex flex-wrap items-center gap-2 mb-3">
+                <span class="px-3 py-1 rounded-full bg-secondary text-on-secondary font-label text-label-md">Sample Itinerary</span>
+                <span class="px-3 py-1 rounded-full bg-charcoal/70 border border-on-primary/25 font-label text-label-md tabular-nums">4 Days · 3 Nights</span>
+                <span class="px-3 py-1 rounded-full bg-charcoal/70 border border-on-primary/25 font-label text-label-md tabular-nums">2 Travellers</span>
+                <span class="px-3 py-1 rounded-full bg-charcoal/70 border border-on-primary/25 font-label text-label-md">Round Trip · Flexible Dates</span>
+              </div>
+              <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-primary">
+                Autumn Quietude: Kyoto &amp; Nara
+              </h1>
+              <p class="font-body text-body-lg text-on-primary/90 mt-2 max-w-2xl">
+                Tokyo → Kyoto → Nara Park → Tokyo. A calm, rail-connected cultural journey prioritizing early temple walks and unhurried afternoon neighbourhoods.
+              </p>
+            </div>
+
+            <!-- Destination Photo Switcher -->
+            <div class="flex items-center gap-2 shrink-0" aria-label="Switch hero destination photograph">
+              <button type="button" data-hero="../../images/attraction_fushimi.jpg" class="hero-switch px-3 py-1.5 rounded-full bg-secondary text-on-secondary font-label text-label-md">Fushimi Inari</button>
+              <button type="button" data-hero="../../images/attraction_kinkakuji.jpg" class="hero-switch px-3 py-1.5 rounded-full bg-charcoal/70 text-on-primary border border-on-primary/25 font-label text-label-md">Kinkaku-ji</button>
+              <button type="button" data-hero="../../images/attraction_todaiji.jpg" class="hero-switch px-3 py-1.5 rounded-full bg-charcoal/70 text-on-primary border border-on-primary/25 font-label text-label-md">Todai-ji</button>
+              <button type="button" data-hero="../../images/neutral_landscape_illustration.jpg" class="hero-switch px-3 py-1.5 rounded-full bg-charcoal/70 text-on-primary border border-on-primary/25 font-label text-label-md">Fallback</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Functional Navigation Tabs -->
+      <div class="bg-surface-container-lowest border-b border-outline-variant sticky top-16 z-20">
+        <div class="max-w-7xl mx-auto px-6 md:px-10">
+          <div role="tablist" aria-label="Itinerary sections" class="flex items-center gap-8 overflow-x-auto">
+            <button role="tab" id="tab-overview" aria-selected="true" aria-controls="panel-overview" class="journal-tab py-4 border-b-2 border-primary text-primary font-label text-label-lg whitespace-nowrap">Overview</button>
+            <button role="tab" id="tab-day-by-day" aria-selected="false" aria-controls="panel-day-by-day" class="journal-tab py-4 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap">Day by Day</button>
+            <button role="tab" id="tab-photos" aria-selected="false" aria-controls="panel-photos" class="journal-tab py-4 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap">Attractions &amp; Photos</button>
+            <button role="tab" id="tab-travel-stay" aria-selected="false" aria-controls="panel-travel-stay" class="journal-tab py-4 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap">Travel &amp; Stay</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Panels Container -->
+      <main class="flex-1 max-w-7xl w-full mx-auto px-6 md:px-10 py-10">
+
+        <!-- TAB 1: OVERVIEW -->
+        <section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" class="flex flex-col gap-10">
+          <!-- Ordered Journey Diagram (Actual location names, NO geographical map) -->
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8">
+            <p class="font-label text-label-md uppercase tracking-widest text-primary mb-2">Ordered Journey Sequence</p>
+            <h2 class="font-headline text-headline-md text-on-surface mb-6">Tokyo → Kyoto → Nara Park → Tokyo</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-center">
+              <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant">
+                <span class="font-label text-label-md text-primary">Origin</span>
+                <p class="font-title text-title-md text-on-surface mt-1">Tokyo, Japan</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-0.5">Morning Shinkansen</p>
+              </div>
+              <div class="p-4 rounded-xl bg-tertiary-container/60 border border-tertiary">
+                <span class="font-label text-label-md text-on-tertiary-container">Stop 1 · 3 Nights</span>
+                <p class="font-title text-title-md text-on-surface mt-1">Kyoto, Japan</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-0.5">Requested destination</p>
+              </div>
+              <div class="p-4 rounded-xl bg-tertiary-container/60 border border-tertiary">
+                <span class="font-label text-label-md text-on-tertiary-container">Stop 2 · Day Excursion</span>
+                <p class="font-title text-title-md text-on-surface mt-1">Nara Park, Nara</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-0.5">Requested destination</p>
+              </div>
+              <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant">
+                <span class="font-label text-label-md text-primary">Return</span>
+                <p class="font-title text-title-md text-on-surface mt-1">Tokyo, Japan</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-0.5">Daytime rail return</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Key Metrics & Lists -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+              <h3 class="font-headline text-headline-sm text-on-surface mb-4">Requested &amp; Discovered</h3>
+              <ul class="flex flex-col gap-3 text-body-md">
+                <li class="flex items-center justify-between gap-2">
+                  <span>Fushimi Inari Taisha</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md">Requested</span>
+                </li>
+                <li class="flex items-center justify-between gap-2">
+                  <span>Nara Park &amp; Todai-ji</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md">Requested</span>
+                </li>
+                <li class="flex items-center justify-between gap-2">
+                  <span>Kinkaku-ji Pavilion</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md">AI Discovered</span>
+                </li>
+                <li class="flex items-center justify-between gap-2">
+                  <span>Arashiyama River Walk</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md">AI Discovered</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+              <h3 class="font-headline text-headline-sm text-on-surface mb-4">Planning Assumptions</h3>
+              <ul class="flex flex-col gap-2.5 font-body text-body-md text-on-surface-variant list-disc pl-5">
+                <li>Daytime Tokaido Shinkansen selected to honor &#34;Avoid night travel&#34;.</li>
+                <li>Early-morning temple slots chosen to honor &#34;Avoid crowded places&#34;.</li>
+                <li>All 3 overnight stays anchored in central Kyoto to minimize transfers.</li>
+              </ul>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+              <h3 class="font-headline text-headline-sm text-on-surface mb-4">Important Travel Notes</h3>
+              <p class="font-body text-body-md text-on-surface-variant">
+                Activity times and transit durations are AI-generated estimates. Temple hours, local holidays, and seasonal rail timetables have not been independently verified.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: DAY BY DAY -->
+        <section role="tabpanel" id="panel-day-by-day" aria-labelledby="tab-day-by-day" hidden class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <!-- Left Sticky Day Navigator (Horizontal on Mobile) -->
+          <aside class="lg:col-span-4 lg:sticky lg:top-36 flex lg:flex-col gap-3 overflow-x-auto pb-2 lg:pb-0">
+            <button type="button" data-day="1" class="day-nav-btn shrink-0 text-left p-4 rounded-xl bg-primary text-on-primary border border-primary transition-colors">
+              <span class="font-label text-label-md opacity-85 block tabular-nums">Day 01 · Flexible</span>
+              <span class="font-headline text-headline-sm block mt-0.5">Arrival in Kyoto &amp; Gion Dusk</span>
+            </button>
+            <button type="button" data-day="2" class="day-nav-btn shrink-0 text-left p-4 rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant hover:border-primary transition-colors">
+              <span class="font-label text-label-md text-on-surface-variant block tabular-nums">Day 02 · Flexible</span>
+              <span class="font-headline text-headline-sm block mt-0.5">Cedar Shrines &amp; Arashiyama</span>
+            </button>
+            <button type="button" data-day="3" class="day-nav-btn shrink-0 text-left p-4 rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant hover:border-primary transition-colors">
+              <span class="font-label text-label-md text-on-surface-variant block tabular-nums">Day 03 · Flexible</span>
+              <span class="font-headline text-headline-sm block mt-0.5">Nara Park &amp; Great Buddha</span>
+            </button>
+            <button type="button" data-day="4" class="day-nav-btn shrink-0 text-left p-4 rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant hover:border-primary transition-colors">
+              <span class="font-label text-label-md text-on-surface-variant block tabular-nums">Day 04 · Flexible</span>
+              <span class="font-headline text-headline-sm block mt-0.5">Golden Pavilion &amp; Return</span>
+            </button>
+          </aside>
+
+          <!-- Main Chronological Timeline -->
+          <div class="lg:col-span-8 flex flex-col gap-6">
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8">
+              <div class="flex flex-wrap items-center justify-between gap-4 border-b border-outline-variant pb-5 mb-6">
+                <div>
+                  <p id="active-day-label" class="font-label text-label-md uppercase tracking-wider text-primary tabular-nums">Day 01 · Tokyo → Kyoto</p>
+                  <h2 id="active-day-title" class="font-headline text-headline-md text-on-surface mt-1">Arrival in Kyoto &amp; Gion Dusk</h2>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-md text-on-surface-variant">JST (UTC+9)</span>
+              </div>
+
+              <!-- Estimate Notice -->
+              <div class="mb-6 p-3.5 rounded-lg bg-surface-container-low border border-outline-variant flex items-center gap-2.5 text-body-sm text-on-surface-variant">
+                <span class="material-symbols-outlined text-title-md text-primary" aria-hidden="true">info</span>
+                <span>Activity times are estimates; external travel conditions and opening hours have not been independently verified.</span>
+              </div>
+
+              <!-- Timeline Entries -->
+              <div id="timeline-entries" class="flex flex-col gap-6">
+                <article class="flex flex-col sm:flex-row gap-4 pb-6 border-b border-outline-variant">
+                  <div class="sm:w-28 shrink-0">
+                    <p class="font-label text-label-md text-on-surface tabular-nums">08:30 – 10:45</p>
+                    <p class="font-body text-body-sm text-on-surface-variant tabular-nums">2h 15m</p>
+                  </div>
+                  <div class="flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">train</span>
+                      <h3 class="font-title text-title-md text-on-surface">Tokaido Shinkansen to Kyoto Station</h3>
+                    </div>
+                    <p class="font-body text-body-sm text-on-surface-variant mt-1">Tokyo Station → Kyoto Station · Transportation</p>
+                    <p class="font-body text-body-md text-on-surface-variant mt-2">Daytime high-speed rail journey overlooking Mount Fuji on clear mornings.</p>
+                  </div>
+                </article>
+
+                <article class="flex flex-col sm:flex-row gap-4 pb-6 border-b border-outline-variant">
+                  <div class="sm:w-28 shrink-0">
+                    <p class="font-label text-label-md text-on-surface tabular-nums">11:30 – 12:15</p>
+                    <p class="font-body text-body-sm text-on-surface-variant tabular-nums">45m</p>
+                  </div>
+                  <div class="flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="material-symbols-outlined text-secondary text-title-md" aria-hidden="true">luggage</span>
+                      <h3 class="font-title text-title-md text-on-surface">Accommodation Check-in &amp; Bag Drop</h3>
+                    </div>
+                    <p class="font-body text-body-sm text-on-surface-variant mt-1">Central Kyoto / Karasuma · Check-in</p>
+                  </div>
+                </article>
+
+                <article class="flex flex-col sm:flex-row gap-4 pb-6 border-b border-outline-variant">
+                  <div class="sm:w-28 shrink-0">
+                    <p class="font-label text-label-md text-on-surface tabular-nums">14:00 – 16:30</p>
+                    <p class="font-body text-body-sm text-on-surface-variant tabular-nums">2h 30m</p>
+                  </div>
+                  <div class="flex-1 flex flex-col sm:flex-row gap-4 justify-between">
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">temple_buddhist</span>
+                        <h3 class="font-title text-title-md text-on-surface">Fushimi Inari Taisha</h3>
+                        <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md">Mandatory Visit</span>
+                      </div>
+                      <p class="font-body text-body-sm text-on-surface-variant mt-1">Fushimi Ward, Kyoto · Sightseeing</p>
+                      <p class="font-body text-body-md text-on-surface-variant mt-2">Walk the cedar-shaded mountain torii trails toward Yotsutsuji viewpoint.</p>
+                    </div>
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo" alt="Fushimi Inari Taisha" class="w-full sm:w-36 h-28 object-cover rounded-lg border border-outline-variant shrink-0">
+                  </div>
+                </article>
+
+                <article class="flex flex-col sm:flex-row gap-4">
+                  <div class="sm:w-28 shrink-0">
+                    <p class="font-label text-label-md text-on-surface tabular-nums">18:30 – 20:00</p>
+                    <p class="font-body text-body-sm text-on-surface-variant tabular-nums">1h 30m</p>
+                  </div>
+                  <div class="flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="material-symbols-outlined text-secondary text-title-md" aria-hidden="true">restaurant</span>
+                      <h3 class="font-title text-title-md text-on-surface">Vegetarian Shojin-inspired Dinner</h3>
+                    </div>
+                    <p class="font-body text-body-sm text-on-surface-variant mt-1">Higashiyama, Kyoto · Meal</p>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: ATTRACTIONS & PHOTOS -->
+        <section role="tabpanel" id="panel-photos" aria-labelledby="tab-photos" hidden class="flex flex-col gap-6">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 class="font-headline text-headline-md text-on-surface">Curated Attraction Galleries</h2>
+              <p class="font-body text-body-md text-on-surface-variant">Real Wikimedia Commons &amp; Wikipedia photography linked to your itinerary.</p>
+            </div>
+            <a href="../attractions-gallery/AttractionsGallery.html" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg">
+              <span>Open Full Photo Galleries</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo" alt="Fushimi Inari Taisha" class="w-full h-48 object-cover">
+              <div class="p-5">
+                <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md">Requested</span>
+                <h3 class="font-headline text-headline-sm text-on-surface mt-2">Fushimi Inari Taisha</h3>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1">Kyoto, Japan · 4 photos</p>
+              </div>
+            </article>
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrArKbI5Qyqq90g-K5M_-SWg-Z2NCnWLgyqFb5LSMtdt6mxhQL-21VL5iMx2bKUjp9r-BP9t1DnkCDjM45ScQYQlj31ndKMbcW2XTAbEZHBa15qpBTBbJkg09v-VcKlsTK0zToNB9WCP5MmIyfgtmGxxw6xC-wki0jmSS4zk7etX9bWLt6itMN0KLrLfTgBSZDoTg9ZnRZJgD7vNjrzQtf6sUd_8XJKEk9vmsBVVlEXkQ7dE4xYjygtSeVzGlvw" alt="Todai-ji Temple" class="w-full h-48 object-cover">
+              <div class="p-5">
+                <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md">Requested</span>
+                <h3 class="font-headline text-headline-sm text-on-surface mt-2">Todai-ji &amp; Nara Park</h3>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1">Nara, Japan · 4 photos</p>
+              </div>
+            </article>
+            <article class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBiNYW9CiJU-QV5tgWTVgjtLDvVxwB6kuERIrrV38w0CXjg8pIwIUsJke8rZqi_559BpnmOMw1ZM5xsAe3-dvEJ-DLmdxiIxNDraa6VZ9WXvWT__yoh_e20ioBnfk_DB5-dGbXXXBHzjpW6r3b-5we5yHGpyGNbuPGJ_g27Fw6Kf_k_U91NVc1M4Gz8qjm6rqQyjS8nuiD1w7xaQKfZ7J5dJQ4zHWPLV4njOWJnV24sBrm4CXl9zCdGZreNre0P" alt="Kinkaku-ji Golden Pavilion" class="w-full h-48 object-cover">
+              <div class="p-5">
+                <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md">AI Discovered</span>
+                <h3 class="font-headline text-headline-sm text-on-surface mt-2">Kinkaku-ji</h3>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1">Kyoto, Japan · 3 photos</p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- TAB 4: TRAVEL & STAY -->
+        <section role="tabpanel" id="panel-travel-stay" aria-labelledby="tab-travel-stay" hidden class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+            <h2 class="font-headline text-headline-sm text-on-surface mb-4">Transportation Suggestions</h2>
+            <ul class="flex flex-col gap-4 text-body-md">
+              <li class="pb-3 border-b border-outline-variant">
+                <p class="font-title text-title-md text-on-surface">Day 1: Tokyo → Kyoto</p>
+                <p class="text-on-surface-variant mt-1">Suggested mode: Daytime Tokaido Shinkansen (avoids overnight transit).</p>
+              </li>
+              <li class="pb-3 border-b border-outline-variant">
+                <p class="font-title text-title-md text-on-surface">Day 3: Kyoto → Nara Park → Kyoto</p>
+                <p class="text-on-surface-variant mt-1">Suggested mode: Direct Kintetsu or JR Nara Line rapid rail.</p>
+              </li>
+              <li>
+                <p class="font-title text-title-md text-on-surface">Day 4: Kyoto → Tokyo</p>
+                <p class="text-on-surface-variant mt-1">Suggested mode: Afternoon Shinkansen return.</p>
+              </li>
+            </ul>
+          </div>
+
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
+            <h2 class="font-headline text-headline-sm text-on-surface mb-4">Accommodation Plan</h2>
+            <dl class="flex flex-col gap-4">
+              <div>
+                <dt class="font-label text-label-md text-on-surface-variant">Overnight anchor</dt>
+                <dd class="font-title text-title-md text-on-surface mt-0.5">Central Kyoto / Karasuma-Oike (3 nights)</dd>
+              </div>
+              <div>
+                <dt class="font-label text-label-md text-on-surface-variant">Selected preference</dt>
+                <dd class="font-body text-body-md text-on-surface mt-0.5">Let AI decide (quiet, transit-accessible district)</dd>
+              </div>
+              <div>
+                <dt class="font-label text-label-md text-on-surface-variant">Requirements applied</dt>
+                <dd class="font-body text-body-md text-on-surface-variant mt-0.5">Single base hotel to avoid unnecessary transfers and luggage moves.</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+  <dialog id="mobile-nav-drawer" aria-labelledby="drawer-title" class="bg-surface text-on-surface p-6 w-80 max-w-full min-h-[1024px] m-0 border-r border-outline-variant" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between mb-8">
+      <h2 id="drawer-title" class="font-headline text-headline-sm text-on-surface">Smart Itinerary</h2>
+      <button id="close-drawer-btn" type="button" aria-label="Close navigation menu" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <nav class="flex flex-col gap-4">
+      <a href="../landing/LandingPage.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">Home</a>
+      <a href="../trip-planner/TripPlanner.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">Plan a Trip</a>
+      <a href="../my-trips/MyTrips.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">My Trips</a>
+    </nav>
+  </dialog>
+
+  <script>
+    (function () {
+      var heroImg = document.getElementById('results-hero-img');
+      document.querySelectorAll('.hero-switch').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          heroImg.src = btn.getAttribute('data-hero');
+          document.querySelectorAll('.hero-switch').forEach(function (b) {
+            b.className = 'hero-switch px-3 py-1.5 rounded-full bg-charcoal/70 text-on-primary border border-on-primary/25 font-label text-label-md';
+          });
+          btn.className = 'hero-switch px-3 py-1.5 rounded-full bg-secondary text-on-secondary font-label text-label-md';
+        });
+      });
+
+      var tabs = document.querySelectorAll('.journal-tab');
+      var panels = document.querySelectorAll('[role="tabpanel"]');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          tabs.forEach(function (t) {
+            t.setAttribute('aria-selected', 'false');
+            t.className = 'journal-tab py-4 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap';
+          });
+          tab.setAttribute('aria-selected', 'true');
+          tab.className = 'journal-tab py-4 border-b-2 border-primary text-primary font-label text-label-lg whitespace-nowrap';
+          var targetId = tab.getAttribute('aria-controls');
+          panels.forEach(function (p) { p.hidden = p.id !== targetId; });
+        });
+      });
+
+      var dayData = {
+        '1': { label: 'Day 01 · Tokyo → Kyoto', title: 'Arrival in Kyoto & Gion Dusk' },
+        '2': { label: 'Day 02 · Kyoto Valley', title: 'Cedar Shrines & Arashiyama' },
+        '3': { label: 'Day 03 · Kyoto → Nara → Kyoto', title: 'Nara Park & Great Buddha' },
+        '4': { label: 'Day 04 · Kyoto → Tokyo', title: 'Golden Pavilion & Return' }
+      };
+      document.querySelectorAll('.day-nav-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var d = btn.getAttribute('data-day');
+          document.getElementById('active-day-label').textContent = dayData[d].label;
+          document.getElementById('active-day-title').textContent = dayData[d].title;
+          document.querySelectorAll('.day-nav-btn').forEach(function (b) {
+            b.className = 'day-nav-btn shrink-0 text-left p-4 rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant hover:border-primary transition-colors';
+          });
+          btn.className = 'day-nav-btn shrink-0 text-left p-4 rounded-xl bg-primary text-on-primary border border-primary transition-colors';
+        });
+      });
+
+      var completed = document.getElementById('completed-itinerary-view');
+      var persistBanner = document.getElementById('persistence-banner');
+      var clarif = document.getElementById('outcome-clarification');
+      var infeas = document.getElementById('outcome-infeasible');
+      var err = document.getElementById('outcome-error');
+
+      document.querySelectorAll('.outcome-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.getAttribute('data-outcome');
+          document.querySelectorAll('.outcome-btn').forEach(function (b) {
+            b.className = 'outcome-btn px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md';
+          });
+          btn.className = 'outcome-btn px-3 py-1 rounded-full bg-primary text-on-primary font-label text-label-md';
+          completed.hidden = !(mode === 'success' || mode === 'persistence');
+          persistBanner.hidden = mode !== 'persistence';
+          clarif.hidden = mode !== 'clarification';
+          infeas.hidden = mode !== 'infeasible';
+          err.hidden = mode !== 'error';
+        });
+      });
+
+      var drawer = document.getElementById('mobile-nav-drawer');
+      document.getElementById('mobile-menu-btn').addEventListener('click', function () { drawer.showModal(); });
+      document.getElementById('close-drawer-btn').addEventListener('click', function () { drawer.close(); });
+    })();
+  </script>
+
+
+</body></html>

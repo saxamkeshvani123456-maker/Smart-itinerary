@@ -1,0 +1,517 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Itinerary — Plan. Travel. Explore.</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-ivory': '#F7F5EF',
+        'deep-forest': '#183E35',
+        'muted-sage': '#B9C7AC',
+        'warm-clay': '#CF9874',
+        'charcoal': '#202522',
+        'primary': '#183E35',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D9E7CB',
+        'on-primary-container': '#141E0D',
+        'secondary': '#CF9874',
+        'on-secondary': '#202522',
+        'secondary-container': '#FFEDE4',
+        'on-secondary-container': '#311300',
+        'tertiary': '#B9C7AC',
+        'on-tertiary': '#141E0D',
+        'tertiary-container': '#E7F5D9',
+        'on-tertiary-container': '#141E0D',
+        'surface': '#F7F5EF',
+        'surface-container-lowest': '#FEFCF6',
+        'surface-container-low': '#F3F1EB',
+        'surface-container': '#EAE7DF',
+        'surface-container-high': '#E4E2DD',
+        'on-surface': '#202522',
+        'on-surface-variant': '#474743',
+        'outline': '#787772',
+        'outline-variant': '#C8C6C1',
+        'error': '#93000A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'warning': '#904D09',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDCC4',
+        'on-warning-container': '#2F1400',
+        'success': '#183E35',
+        'on-success': '#FFFFFF',
+        'success-container': '#D9E7CB',
+        'on-success-container': '#141E0D',
+        'info': '#1D4D5A',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBF5FF',
+        'on-info-container': '#001F27',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1px', fontWeight: '600' }],
+        'display-xl-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '320ms',
+        'cinematic-reveal': '700ms',
+        'ken-burns': '18000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'cinematic-reveal': '0ms',
+        'ken-burns': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'cinematic-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'ken-burns': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    @keyframes kenBurnsSlow {
+      0% { transform: scale(1) translate3d(0, 0, 0); }
+      50% { transform: scale(1.06) translate3d(-0.8%, -0.5%, 0); }
+      100% { transform: scale(1) translate3d(0, 0, 0); }
+    }
+    @keyframes routeDraw {
+      0% { stroke-dashoffset: 420; opacity: 0.35; }
+      50% { stroke-dashoffset: 0; opacity: 0.85; }
+      100% { stroke-dashoffset: -420; opacity: 0.35; }
+    }
+    @keyframes revealUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-ken-burns { animation: kenBurnsSlow 22s ease-in-out infinite; }
+    .animate-route-line { stroke-dasharray: 8 8; animation: routeDraw 14s linear infinite; }
+    .animate-reveal { animation: revealUp 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .animate-reveal-delay-1 { animation: revealUp 700ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both; }
+    .animate-reveal-delay-2 { animation: revealUp 700ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both; }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-ken-burns, .animate-route-line, .animate-reveal, .animate-reveal-delay-1, .animate-reveal-delay-2 {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Full-Viewport Cinematic Hero -->
+    <section class="relative min-h-[1024px] flex flex-col justify-between overflow-hidden bg-charcoal text-on-primary" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Background Carousel Photography -->
+      <div class="absolute inset-0 z-0 overflow-hidden">
+        <img id="hero-slide-img" src="https://lh3.googleusercontent.com/aida/ALJJyrDVMyF8-gDTAHbNnKEfYV79TI1JrW3e5vp8PcZPIAORP8KAXcI85iDLgBko4yCsQsJNbhS1Mb0ldeFSsQ_4Cwz5fdK15_tClevCSnol8L6U4CVY9xBZv7vxeBL1ixu_R5G8S26o4-siFaD5JvRBWQEE8gJ2S0R4w6UGPQAu38bi4urlhb7G0zSirBxdI3V-A8nrd1wGWG7Pz8xF4vOpfGjAdP7Ou767SrEgl4d0hmNkPfTm5eZICf4bI8hgn1SnuA" alt="Amber Fort in Jaipur overlooking Maota Lake at golden sunrise" class="w-full h-full object-cover animate-ken-burns transition-opacity duration-cinematic-reveal">
+        <div class="absolute inset-0 bg-gradient-to-b from-charcoal/75 via-charcoal/45 to-charcoal/90"></div>
+      </div>
+
+      <!-- Subtle Animated Golden Route Lines & Topographic Contours -->
+      <svg class="absolute inset-0 w-full h-full pointer-events-none z-10 opacity-50" viewBox="0 0 1440 900" fill="none" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-40 640 C 260 520, 480 690, 780 540 C 1020 420, 1240 480, 1490 320" stroke="#CF9874" stroke-width="1.5" class="animate-route-line"></path>
+        <path d="M120 860 C 420 740, 680 790, 960 660 C 1180 560, 1340 600, 1480 510" stroke="#B9C7AC" stroke-width="1" stroke-dasharray="4 6" opacity="0.55"></path>
+      </svg>
+
+      <!-- Transparent Global Navigation -->
+      <header class="relative z-20 w-full max-w-7xl mx-auto px-6 md:px-10 py-6 flex items-center justify-between gap-6">
+        <a href="LandingPageAmberDawn.html" class="inline-flex items-center gap-3 text-on-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary rounded">
+          <svg class="w-8 h-8 text-secondary" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M4 27L13.5 11L20 21.5L24.5 15L32 27H4Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+            <path d="M10.5 27L16.5 17.5L22.5 27" stroke="#F7F5EF" stroke-width="1.25" stroke-linejoin="round"></path>
+            <circle cx="26" cy="9" r="2" fill="currentColor"></circle>
+          </svg>
+          <span data-design-text-token="headline-sm" class="font-headline text-headline-sm tracking-tight text-on-primary">Smart Itinerary</span>
+        </a>
+
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-8">
+          <a href="LandingPageAmberDawn.html" class="font-label text-label-lg text-on-primary border-b border-secondary pb-1">Home</a>
+          <a href="../trip-planner/TripPlanner.html" class="font-label text-label-lg text-on-primary/85 hover:text-on-primary transition-colors">Plan a Trip</a>
+          <a href="../my-trips/MyTrips.html" class="font-label text-label-lg text-on-primary/85 hover:text-on-primary transition-colors">My Trips</a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <a href="../trip-planner/TripPlanner.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="hidden sm:inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-secondary text-on-secondary font-label text-label-lg transition-transform duration-state-change hover:opacity-95 active:scale-[0.98]">
+            <span data-design-text-token="label-lg">Plan Your Journey</span>
+          </a>
+          <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-on-primary/30 text-on-primary">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Hero Center Editorial Typography -->
+      <div class="relative z-20 w-full max-w-7xl mx-auto px-6 md:px-10 my-auto py-12">
+        <div class="max-w-3xl">
+          <p class="font-label text-label-md uppercase tracking-widest text-secondary-container mb-4 animate-reveal">The Cinematic Travel Journal</p>
+          <h1 data-design-text-token="display-xl" class="font-headline text-display-xl-mobile md:text-display-xl text-on-primary text-balance animate-reveal">
+            Plan. Travel. Explore.
+          </h1>
+          <p data-design-text-token="body-lg" class="font-body text-body-lg text-on-primary max-w-xl mt-6 text-pretty animate-reveal-delay-1">
+            Turn your travel ideas into beautifully planned journeys. Tell us where you want to go, and let intelligent planning take care of the details.
+          </p>
+          <div class="flex flex-wrap items-center gap-4 mt-8 animate-reveal-delay-2">
+            <a href="../trip-planner/TripPlanner.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-primary text-on-primary border border-secondary/40 font-label text-label-lg transition-transform duration-state-change hover:opacity-95 active:scale-[0.98]">
+              <span data-design-text-token="label-lg">Plan Your Journey</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a href="#how-it-works" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-charcoal/65 text-on-primary border border-on-primary/40 font-label text-label-lg transition-colors duration-state-change hover:bg-charcoal/80">
+              <span data-design-text-token="label-lg">Discover How It Works</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Destination Meta, Carousel Controls & Scroll Indicator -->
+      <div class="relative z-20 w-full max-w-7xl mx-auto px-6 md:px-10 pb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+        <div>
+          <p class="font-label text-label-md text-secondary-container uppercase tracking-wider">Featured Destination</p>
+          <p id="hero-dest-name" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-primary mt-1">Amber Fort, Jaipur</p>
+          <p id="hero-dest-caption" class="font-body text-body-sm text-on-primary/90 mt-0.5">Maota Lake &amp; Aravalli Hills at sunrise</p>
+        </div>
+
+        <div class="flex items-center gap-6">
+          <div class="flex items-center gap-2" role="group" aria-label="Featured destinations">
+            <button type="button" data-slide="0" class="hero-dot px-3 py-1 rounded-full bg-secondary text-on-secondary font-label text-label-md transition-colors">Jaipur</button>
+            <button type="button" data-slide="1" class="hero-dot px-3 py-1 rounded-full bg-charcoal/60 text-on-primary/85 border border-on-primary/25 font-label text-label-md hover:bg-charcoal/80 transition-colors">Udaipur</button>
+            <button type="button" data-slide="2" class="hero-dot px-3 py-1 rounded-full bg-charcoal/60 text-on-primary/85 border border-on-primary/25 font-label text-label-md hover:bg-charcoal/80 transition-colors">Himalayas</button>
+            <button type="button" data-slide="3" class="hero-dot px-3 py-1 rounded-full bg-charcoal/60 text-on-primary/85 border border-on-primary/25 font-label text-label-md hover:bg-charcoal/80 transition-colors">Kyoto</button>
+            <button type="button" data-slide="4" class="hero-dot hidden sm:inline-flex px-3 py-1 rounded-full bg-charcoal/60 text-on-primary/85 border border-on-primary/25 font-label text-label-md hover:bg-charcoal/80 transition-colors">Amalfi</button>
+          </div>
+
+          <a href="#how-it-works" aria-label="Scroll to Discover How It Works" class="hidden md:inline-flex items-center gap-2 text-on-primary/80 hover:text-on-primary font-label text-label-md">
+            <span>Scroll</span>
+            <span class="material-symbols-outlined text-title-md animate-bounce" aria-hidden="true">south</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Three-Step Experience -->
+    <section id="how-it-works" class="bg-surface py-16 md:py-24 border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-6 md:px-10">
+        <div class="max-w-2xl mb-14">
+          <p class="font-label text-label-md uppercase tracking-widest text-primary mb-3">How It Works</p>
+          <h2 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
+            From a single spark to a day-by-day travel journal.
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 flex flex-col justify-between gap-6">
+            <div>
+              <span class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-tertiary-container text-on-tertiary-container mb-6">
+                <span class="material-symbols-outlined" aria-hidden="true">edit_location_alt</span>
+              </span>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface mb-3">Tell us where you want to travel.</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                Enter your starting point, ordered cities or landmarks worldwide, and traveller count. Keep dates flexible or let the planner decide the pace.
+              </p>
+            </div>
+            <p class="font-label text-label-md text-primary">Only 3 required fields</p>
+          </article>
+
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 flex flex-col justify-between gap-6">
+            <div>
+              <span class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-secondary-container text-on-secondary-container mb-6">
+                <span class="material-symbols-outlined" aria-hidden="true">explore</span>
+              </span>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface mb-3">Let AI design your itinerary.</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                Gemini AI structures realistic daily timelines, discovers complementary sights, respects your avoid preferences, and retrieves verified Wikimedia photography.
+              </p>
+            </div>
+            <p class="font-label text-label-md text-primary">Validated &amp; transparent assumptions</p>
+          </article>
+
+          <article class="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 flex flex-col justify-between gap-6">
+            <div>
+              <span class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-primary-container text-on-primary-container mb-6">
+                <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+              </span>
+              <h3 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface mb-3">Explore your personalized journey.</h3>
+              <p class="font-body text-body-md text-on-surface-variant text-pretty">
+                Read your trip like a luxury magazine—switch between Overview, Day-by-Day timelines, curated Attractions &amp; Photos, and Travel &amp; Stay notes.
+              </p>
+            </div>
+            <p class="font-label text-label-md text-primary">Saved automatically to My Trips</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Illustrative Itinerary Preview (Clearly Labeled as Example) -->
+    <section class="bg-surface-container-low py-16 md:py-24 border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-6 md:px-10">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div class="max-w-2xl">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md mb-4">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">auto_stories</span>
+              <span>Illustrative Sample Itinerary</span>
+            </span>
+            <h2 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface">
+              Autumn Quietude: Kyoto &amp; Nara
+            </h2>
+            <p class="font-body text-body-lg text-on-surface-variant mt-3">
+              An example 4-day editorial journal generated from Tokyo → Kyoto → Nara for 2 travellers.
+            </p>
+          </div>
+          <a href="../itinerary-results/ItineraryResults.html" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-primary text-primary font-label text-label-lg hover:bg-primary hover:text-on-primary transition-colors">
+            <span>Inspect Sample Journal</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-xl p-6 md:p-8">
+            <div class="flex items-center justify-between border-b border-outline-variant pb-4 mb-6">
+              <div>
+                <p class="font-label text-label-md text-primary uppercase tracking-wider">Day 02 · Sample Day</p>
+                <h3 class="font-headline text-headline-md text-on-surface mt-1">Cedar Shrines &amp; Tea Lanes</h3>
+              </div>
+              <span class="font-body text-body-sm text-on-surface-variant tabular-nums">Kyoto, Japan</span>
+            </div>
+
+            <div class="flex flex-col gap-6">
+              <div class="flex gap-4 items-start">
+                <div class="w-20 shrink-0 font-label text-label-md text-on-surface-variant tabular-nums pt-1">07:30</div>
+                <div class="flex-1 pb-6 border-b border-outline-variant">
+                  <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">temple_buddhist</span>
+                    <h4 class="font-title text-title-md text-on-surface">Fushimi Inari Taisha</h4>
+                    <span class="px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md">Requested</span>
+                  </div>
+                  <p class="font-body text-body-md text-on-surface-variant mt-1.5">Early morning ascent through the quieter upper vermilion torii paths before midday crowds.</p>
+                </div>
+              </div>
+
+              <div class="flex gap-4 items-start">
+                <div class="w-20 shrink-0 font-label text-label-md text-on-surface-variant tabular-nums pt-1">12:30</div>
+                <div class="flex-1 pb-6 border-b border-outline-variant">
+                  <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-secondary text-title-md" aria-hidden="true">restaurant</span>
+                    <h4 class="font-title text-title-md text-on-surface">Midday Matcha &amp; Soba Break</h4>
+                  </div>
+                  <p class="font-body text-body-md text-on-surface-variant mt-1.5">Unhurried lunch near Uji-bound rail corridor with rest time.</p>
+                </div>
+              </div>
+
+              <div class="flex gap-4 items-start">
+                <div class="w-20 shrink-0 font-label text-label-md text-on-surface-variant tabular-nums pt-1">15:00</div>
+                <div class="flex-1">
+                  <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">park</span>
+                    <h4 class="font-title text-title-md text-on-surface">Arashiyama River Walk</h4>
+                    <span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md">AI Discovered</span>
+                  </div>
+                  <p class="font-body text-body-md text-on-surface-variant mt-1.5">Late afternoon walk across Togetsukyo Bridge as valley light softens.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDrs2bql05rsn24-fMkORItdYEtoDLwqZfbsHEmYB-bxJZjgaEb80ebfFWpTFf1HwlO2PFhWd0qfG_ToX74Q7qn8nNNlAjPWHmC7j_CfR4XR8ZPGt3YVMzoI1CQsalFDJDFenGL9_Go5kS1SnkFMDC9SNyFPfEZka59bX0l7iJjfzy_pAgUxTOYZRO1ue2RAtTqQHKMIeUSBmAOMniJAS7iJkb5u8IVeSvfyKsO1cEi4QD6PYGz2j5wmuImTTs" alt="Vermilion torii gates of Fushimi Inari Taisha" class="w-full h-52 object-cover">
+              <div class="p-5">
+                <p class="font-label text-label-md text-on-surface-variant">Sample Destination Gallery</p>
+                <p class="font-headline text-headline-sm text-on-surface mt-1">Authentic photography with full attribution</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Photography Showcase -->
+    <section class="bg-surface py-16 md:py-24 border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-6 md:px-10">
+        <div class="max-w-2xl mb-12">
+          <p class="font-label text-label-md uppercase tracking-widest text-primary mb-3">Worldwide Horizons</p>
+          <h2 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface">
+            Built for journeys across every continent.
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <figure class="rounded-xl overflow-hidden border border-outline-variant bg-surface-container-lowest">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBYC6X1kU7-F650xv6B_o-D8E774bhwBhLAtNuakfzsHFdm82YZaZvBhP7iyAmTfHzaj8c1V2iNd-ajL0BHsSoBG30A1D6wd_Ma6-HUTbSPEymzd3QZO9CW5r9kHtdqxnUFYRJiP6RfRFYq_jqAtSGi-hTSGf0lyPqSLnfUi2UI75M9xZgbCD8M9g7IJJPPzGbXCGulkTi2OdI29LmLRjyE6PgXoDs2bjg3EsunyLBLlyUljolEJ70Qng" alt="Layered Himalayan mountain ridges at sunrise" class="w-full h-64 object-cover">
+            <figcaption class="p-5">
+              <p class="font-headline text-headline-sm text-on-surface">The Himalayas</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1">High-altitude passes &amp; monastery valleys</p>
+            </figcaption>
+          </figure>
+
+          <figure class="rounded-xl overflow-hidden border border-outline-variant bg-surface-container-lowest">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCEYicYKhRBMOn09nhUs24L_p1BlcYdDeoFJfUeiQLl_BLalmuagk9DMnVHO6AVg-F69icM8kv-LZTutzMzv_lun4OXMgdbeY3qO2PDmxRl1mIeeFSgxqN_wfeNLs5-Whb9cTUFEyL5xXcgYyDVOjM1lSB5rC_E_25GCrBvS-M7V6VMYN9w18k7nw_qDFkmWxMmZM7QM5aMiciFi6Nm45KnbMSN5UPJ75h1k0fc6A1SxRwV3EE" alt="Kyoto pagoda and autumn maples in morning mist" class="w-full h-64 object-cover">
+            <figcaption class="p-5">
+              <p class="font-headline text-headline-sm text-on-surface">Kyoto, Japan</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1">Historic wooden temples &amp; bamboo groves</p>
+            </figcaption>
+          </figure>
+
+          <figure class="rounded-xl overflow-hidden border border-outline-variant bg-surface-container-lowest">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBdmjQlpQ5U2NECKkvuEbocTuZQHq7oSpZ75PN6hmdDiMHEwm5hM0-YwbOTGSkLFg1xcHlAZqJC6TIF78oLe5M9DzbUckxbZ6ifyHT91QVZxKQKm6JCpOEdtxKiprG6FWTg6Ezs6C0nWizMUdzAibm-GP0t8bjPT3ADAVA5indUZoYXnMkBpF1YlOPrKxN2ekg2PHdTwypwcX5ChK_Qz85wRO4h6e0x7mlXhs1U8bYds7bo7ko" alt="Coastal cliffs along the Amalfi Coast" class="w-full h-64 object-cover">
+            <figcaption class="p-5">
+              <p class="font-headline text-headline-sm text-on-surface">Amalfi Coast, Italy</p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1">Cliffside villages &amp; Mediterranean terraces</p>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final Cinematic CTA -->
+    <section class="relative bg-primary text-on-primary py-20 md:py-28 overflow-hidden">
+      <div class="max-w-4xl mx-auto px-6 md:px-10 text-center relative z-10">
+        <p class="font-label text-label-md uppercase tracking-widest text-secondary mb-4">Begin Your Journal</p>
+        <h2 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-primary text-balance">
+          Your next journey deserves more than a spreadsheet.
+        </h2>
+        <p class="font-body text-body-lg text-on-primary/85 max-w-xl mx-auto mt-5">
+          Share your starting point and the places calling to you—Smart Itinerary will compose the rest.
+        </p>
+        <div class="mt-9 flex justify-center">
+          <a href="../trip-planner/TripPlanner.html" class="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-secondary text-on-secondary font-label text-label-lg transition-transform duration-state-change hover:opacity-95 active:scale-[0.98]">
+            <span>Plan Your Journey</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-surface-container-lowest border-t border-outline-variant py-10">
+      <div class="max-w-7xl mx-auto px-6 md:px-10 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-2 text-on-surface">
+          <span class="font-headline text-title-lg">Smart Itinerary</span>
+          <span class="text-on-surface-variant font-body text-body-sm">· The Cinematic Travel Journal</span>
+        </div>
+        <div class="flex items-center gap-6 font-label text-label-md text-on-surface-variant">
+          <a href="LandingPage.html" class="hover:text-on-surface">Home</a>
+          <a href="../trip-planner/TripPlanner.html" class="hover:text-on-surface">Plan a Trip</a>
+          <a href="../my-trips/MyTrips.html" class="hover:text-on-surface">My Trips</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Mobile Navigation Drawer -->
+  <dialog id="mobile-nav-drawer" data-component-id="modal-drawer" data-component-type="modal" data-component-variant="drawer" aria-labelledby="drawer-title" class="bg-surface text-on-surface p-6 w-80 max-w-full min-h-[1024px] m-0 border-r border-outline-variant" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between mb-8">
+      <h2 id="drawer-title" class="font-headline text-headline-sm text-on-surface">Smart Itinerary</h2>
+      <button id="close-drawer-btn" type="button" aria-label="Close navigation menu" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <nav class="flex flex-col gap-4">
+      <a href="LandingPage.html" class="font-title text-title-md text-primary py-2 border-b border-outline-variant">Home</a>
+      <a href="../trip-planner/TripPlanner.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">Plan a Trip</a>
+      <a href="../my-trips/MyTrips.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">My Trips</a>
+      <a href="../trip-planner/TripPlanner.html" class="mt-4 inline-flex items-center justify-center px-5 py-3 rounded-full bg-primary text-on-primary font-label text-label-lg">Plan Your Journey</a>
+    </nav>
+  </dialog>
+
+  <script data-stitch-original-script="35bbd6ecc21d7e60===../../images/hero_amber_fort_dawn.jpg|||cd14efcf7f579c79===../../images/hero_udaipur.jpg|||8246a0d736d944fd===../../images/hero_himalayas.jpg|||4eb7ab354f107a66===../../images/hero_kyoto.jpg|||65e4bf7c89468782===../../images/hero_amalfi.jpg">
+    (function () {
+      var slides = [
+        { img: 'https://lh3.googleusercontent.com/aida/ALJJyrDVMyF8-gDTAHbNnKEfYV79TI1JrW3e5vp8PcZPIAORP8KAXcI85iDLgBko4yCsQsJNbhS1Mb0ldeFSsQ_4Cwz5fdK15_tClevCSnol8L6U4CVY9xBZv7vxeBL1ixu_R5G8S26o4-siFaD5JvRBWQEE8gJ2S0R4w6UGPQAu38bi4urlhb7G0zSirBxdI3V-A8nrd1wGWG7Pz8xF4vOpfGjAdP7Ou767SrEgl4d0hmNkPfTm5eZICf4bI8hgn1SnuA', name: 'Amber Fort, Jaipur', caption: 'Maota Lake & Aravalli Hills at sunrise', alt: 'Amber Fort in Jaipur overlooking Maota Lake at golden sunrise' },
+        { img: 'https://lh3.googleusercontent.com/aida/ALJJyrAPyPYKhAA3JLu2SLe26ph7Y3HJO1GBoIrCkhRxmwCswwMOhCMzwrpXOqLGxSJUB_iznCeizB02bvUknqpUpbhcX2t3fXi46t1IqBcSOxYHeofhnAbLpA0KOFquR4BEGrBZ81zGH5UTTpzSjK8W5dSLH11cUPHzDqiSh2te0tOsihQfVHjWeEqCzwfnok4_CB5yvXUpZ_UJ3CG2HWqYM9oB0Ubmf_dZt1r5NDE3p67hyXnWZ-Uceg', name: 'Udaipur, Rajasthan', caption: 'Lake Pichola & City Palace at twilight', alt: 'Lake Pichola and City Palace in Udaipur at warm twilight' },
+        { img: 'https://lh3.googleusercontent.com/aida/ALJJyrBYC6X1kU7-F650xv6B_o-D8E774bhwBhLAtNuakfzsHFdm82YZaZvBhP7iyAmTfHzaj8c1V2iNd-ajL0BHsSoBG30A1D6wd_Ma6-HUTbSPEymzd3QZO9CW5r9kHtdqxnUFYRJiP6RfRFYq_jqAtSGi-hTSGf0lyPqSLnfUi2UI75M9xZgbCD8M9g7IJJPPzGbXCGulkTi2OdI29LmLRjyE6PgXoDs2bjg3EsunyLBLlyUljolEJ70Qng', name: 'The Himalayas', caption: 'Layered mountain ridges in morning mist', alt: 'Layered Himalayan mountain ridges in soft morning mist' },
+        { img: 'https://lh3.googleusercontent.com/aida/ALJJyrCEYicYKhRBMOn09nhUs24L_p1BlcYdDeoFJfUeiQLl_BLalmuagk9DMnVHO6AVg-F69icM8kv-LZTutzMzv_lun4OXMgdbeY3qO2PDmxRl1mIeeFSgxqN_wfeNLs5-Whb9cTUFEyL5xXcgYyDVOjM1lSB5rC_E_25GCrBvS-M7V6VMYN9w18k7nw_qDFkmWxMmZM7QM5aMiciFi6Nm45KnbMSN5UPJ75h1k0fc6A1SxRwV3EE', name: 'Kyoto, Japan', caption: 'Wooden pagodas & autumn maples', alt: 'Kyoto historic wooden pagoda and autumn maple trees' },
+        { img: 'https://lh3.googleusercontent.com/aida/ALJJyrBdmjQlpQ5U2NECKkvuEbocTuZQHq7oSpZ75PN6hmdDiMHEwm5hM0-YwbOTGSkLFg1xcHlAZqJC6TIF78oLe5M9DzbUckxbZ6ifyHT91QVZxKQKm6JCpOEdtxKiprG6FWTg6Ezs6C0nWizMUdzAibm-GP0t8bjPT3ADAVA5indUZoYXnMkBpF1YlOPrKxN2ekg2PHdTwypwcX5ChK_Qz85wRO4h6e0x7mlXhs1U8bYds7bo7ko', name: 'Amalfi Coast, Italy', caption: 'Cliffside villages above the Tyrrhenian Sea', alt: 'Positano and coastal cliffs along the Amalfi Coast' }
+      ];
+      var imgEl = document.getElementById('hero-slide-img');
+      var nameEl = document.getElementById('hero-dest-name');
+      var captionEl = document.getElementById('hero-dest-caption');
+      var dots = document.querySelectorAll('.hero-dot');
+      var current = 0;
+
+      function setSlide(idx) {
+        current = idx;
+        var s = slides[idx];
+        imgEl.style.opacity = '0.35';
+        setTimeout(function () {
+          imgEl.src = s.img;
+          imgEl.alt = s.alt;
+          nameEl.textContent = s.name;
+          captionEl.textContent = s.caption;
+          imgEl.style.opacity = '1';
+        }, 180);
+        dots.forEach(function (dot, i) {
+          if (i === idx) {
+            dot.className = 'hero-dot px-3 py-1 rounded-full bg-secondary text-on-secondary font-label text-label-md transition-colors';
+          } else {
+            dot.className = 'hero-dot ' + (i === 4 ? 'hidden sm:inline-flex ' : '') + 'px-3 py-1 rounded-full bg-charcoal/60 text-on-primary/85 border border-on-primary/25 font-label text-label-md hover:bg-charcoal/80 transition-colors';
+          }
+        });
+      }
+
+      dots.forEach(function (dot) {
+        dot.addEventListener('click', function () {
+          setSlide(Number(dot.getAttribute('data-slide')));
+        });
+      });
+
+      var drawer = document.getElementById('mobile-nav-drawer');
+      document.getElementById('mobile-menu-btn').addEventListener('click', function () { drawer.showModal(); });
+      document.getElementById('close-drawer-btn').addEventListener('click', function () { drawer.close(); });
+    })();
+  </script>
+
+
+</body></html>

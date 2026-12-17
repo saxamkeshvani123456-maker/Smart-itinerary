@@ -1,0 +1,31 @@
+<!-- VARIANT: Text -->
+<div class="flex flex-wrap items-start gap-6">
+      <!-- COMPONENT: input-field-text -->
+      <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5 w-80">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Starting location</span>
+        <input
+          type="text"
+          placeholder="e.g., Tokyo, London, or New Delhi"
+          aria-describedby="input-field-text-1-hint"
+          class="w-full px-4 py-3 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
+        >
+        <span id="input-field-text-1-hint" data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Where your journey begins.</span>
+      </label>
+    </div>
+
+<!-- VARIANT: With Icon -->
+<div class="flex flex-wrap items-start gap-6">
+      <!-- COMPONENT: input-field-icon -->
+      <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-1.5 w-80">
+        <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Add destination</span>
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-on-surface-variant text-title-lg absolute left-3.5 pointer-events-none" aria-hidden="true">location_on</span>
+          <input
+            type="text"
+            placeholder="City, region, or attraction — press Enter"
+            class="w-full pl-11 pr-4 py-3 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"
+          >
+        </div>
+        <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Supports 1–50 entries in your entered order.</span>
+      </label>
+    </div>

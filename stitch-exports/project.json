@@ -1,0 +1,110 @@
+﻿{
+    "name":  "projects/17012829484247176188",
+    "title":  "Smart Itinerary Travel Planner",
+    "visibility":  "PRIVATE",
+    "createTime":  "2026-12-17T05:47:36.351202Z",
+    "updateTime":  "2026-12-17T06:06:00.187486Z",
+    "projectType":  "DESIGN_V2",
+    "thumbnailScreenshot":  {
+                                "name":  "projects/17012829484247176188/files/17292189114193398988",
+                                "downloadUrl":  "[REDACTED_EXPIRING_SIGNED_URL]"
+                            },
+    "origin":  "WEB",
+    "designTheme":  {
+
+                    },
+    "screenInstances":  [
+                            {
+                                "id":  "node_2847983630782093414",
+                                "width":  960,
+                                "height":  1440,
+                                "label":  "Smart Itinerary â€” Cinematic Travel Journal",
+                                "sourceAsset":  "assets/canvas_node_node_2847983630782093414",
+                                "type":  "DESIGN_SYSTEM_INSTANCE"
+                            },
+                            {
+                                "id":  "node_6680856636638888727",
+                                "sourceScreen":  "projects/17012829484247176188/screens/node_6680856636638888727",
+                                "x":  6580,
+                                "width":  1280,
+                                "height":  1152,
+                                "label":  "2. Smart Trip Planner",
+                                "type":  "SCREEN_INSTANCE"
+                            },
+                            {
+                                "id":  "node_6759219263558724818",
+                                "sourceScreen":  "projects/17012829484247176188/screens/node_6759219263558724818",
+                                "x":  7960,
+                                "width":  1280,
+                                "height":  1114,
+                                "label":  "3. Travel Preferences",
+                                "type":  "SCREEN_INSTANCE"
+                            },
+                            {
+                                "id":  "node_9311791952358313380",
+                                "sourceScreen":  "projects/17012829484247176188/screens/node_9311791952358313380",
+                                "x":  1060,
+                                "y":  4224,
+                                "width":  1280,
+                                "height":  1130,
+                                "label":  "4. Review Your Journey",
+                                "type":  "SCREEN_INSTANCE"
+                            },
+                            {
+                                "id":  "node_1074353308201177516",
+                                "sourceScreen":  "projects/17012829484247176188/screens/node_1074353308201177516",
+                                "x":  2440,
+                                "y":  4224,
+                                "width":  1280,
+                                "height":  1024,
+                                "label":  "5. Crafting Your Journey (AI Loading)",
+                                "type":  "SCREEN_INSTANCE"
+                            },
+                            {
+                                "id":  "node_15175424041709660666",
+                                "sourceScreen":  "projects/17012829484247176188/screens/node_15175424041709660666",
+                                "x":  3820,
+                                "y":  4224,
+                                "width":  1280,
+                                "height":  1170,
+                                "label":  "6. Generated Itinerary Results",
+                                "type":  "SCREEN_INSTANCE"
+                            },
+                            {
+                                "id":  "node_8690165281040776245",
+                                "sourceScreen":  "projects/17012829484247176188/screens/node_8690165281040776245",
+                                "x":  1060,
+                                "y":  5594,
+                                "width":  1280,
+                                "height":  1425,
+                                "label":  "7. Attractions \u0026 Photo Galleries",
+                                "type":  "SCREEN_INSTANCE"
+                            },
+                            {
+                                "id":  "node_640018475057757134",
+                                "sourceScreen":  "projects/17012829484247176188/screens/node_640018475057757134",
+                                "x":  2440,
+                                "y":  5594,
+                                "width":  1280,
+                                "height":  1024,
+                                "label":  "8. My Trips (Travel Journal)",
+                                "type":  "SCREEN_INSTANCE"
+                            },
+                            {
+                                "id":  "node_14706387421292328555",
+                                "sourceScreen":  "projects/17012829484247176188/screens/node_14706387421292328555",
+                                "x":  2440,
+                                "width":  1280,
+                                "height":  3984,
+                                "label":  "1a. Landing Page â€” Amber Fort Dawn",
+                                "type":  "SCREEN_INSTANCE"
+                            }
+                        ],
+    "metadata":  {
+                     "userRole":  "OWNER"
+                 },
+    "sharingSettings":  {
+                            "accessType":  "RESTRICTED"
+                        },
+    "dataBoundary":  "CONSUMER_3P"
+}

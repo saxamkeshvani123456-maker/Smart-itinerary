@@ -1,0 +1,442 @@
+[
+  {
+    "id": "01-landing",
+    "title": "1. Landing Page — Amber Fort Dawn",
+    "htmlPath": "stitch-exports/screens/1a._landing_page_amber_fort_dawn/code.html",
+    "screenshotPath": "stitch-exports/reference-screenshots/01-landing.png",
+    "metrics": {
+      "title": "Smart Itinerary — Plan. Travel. Explore.",
+      "scrollHeight": 3987,
+      "overflowX1280": false,
+      "scrollWidth1280": 1280,
+      "h1FontFamily": "\"Playfair Display\", sans-serif",
+      "bodyFontFamily": "Inter, sans-serif",
+      "bodyBg": "rgb(247, 245, 239)",
+      "imagesTotal": 5,
+      "brokenImages": [
+        {
+          "alt": "Amber Fort in Jaipur overlooking Maota Lake at golden sunrise",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrDVMyF8-gDTAHbNnKEfYV79TI1JrW3e5vp8PcZPIAORP8KAXcI85iDLgBko4yCsQsJNbhS1Mb0ldeFSsQ_4Cwz5fdK15_tClevCSnol8L6U4CVY9xBZv7vxeBL1ixu_R5G8S26o4-siFaD5JvRBWQEE8gJ2S0R4w6UGPQAu38bi4urlhb7G0zSirBxdI3V-A8nrd1wGWG7Pz8xF4vOpfGjAdP7Ou767SrEgl4d0hmNkPfTm5eZICf4bI8hgn1SnuA",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Vermilion torii gates of Fushimi Inari Taisha",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrDrs2bql05rsn24-fMkORItdYEtoDLwqZfbsHEmYB-bxJZjgaEb80ebfFWpTFf1HwlO2PFhWd0qfG_ToX74Q7qn8nNNlAjPWHmC7j_CfR4XR8ZPGt3YVMzoI1CQsalFDJDFenGL9_Go5kS1SnkFMDC9SNyFPfEZka59bX0l7iJjfzy_pAgUxTOYZRO1ue2RAtTqQHKMIeUSBmAOMniJAS7iJkb5u8IVeSvfyKsO1cEi4QD6PYGz2j5wmuImTTs",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Layered Himalayan mountain ridges at sunrise",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrBYC6X1kU7-F650xv6B_o-D8E774bhwBhLAtNuakfzsHFdm82YZaZvBhP7iyAmTfHzaj8c1V2iNd-ajL0BHsSoBG30A1D6wd_Ma6-HUTbSPEymzd3QZO9CW5r9kHtdqxnUFYRJiP6RfRFYq_jqAtSGi-hTSGf0lyPqSLnfUi2UI75M9xZgbCD8M9g7IJJPPzGbXCGulkTi2OdI29LmLRjyE6PgXoDs2bjg3EsunyLBLlyUljolEJ70Qng",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Kyoto pagoda and autumn maples in morning mist",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrCEYicYKhRBMOn09nhUs24L_p1BlcYdDeoFJfUeiQLl_BLalmuagk9DMnVHO6AVg-F69icM8kv-LZTutzMzv_lun4OXMgdbeY3qO2PDmxRl1mIeeFSgxqN_wfeNLs5-Whb9cTUFEyL5xXcgYyDVOjM1lSB5rC_E_25GCrBvS-M7V6VMYN9w18k7nw_qDFkmWxMmZM7QM5aMiciFi6Nm45KnbMSN5UPJ75h1k0fc6A1SxRwV3EE",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Coastal cliffs along the Amalfi Coast",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrBdmjQlpQ5U2NECKkvuEbocTuZQHq7oSpZ75PN6hmdDiMHEwm5hM0-YwbOTGSkLFg1xcHlAZqJC6TIF78oLe5M9DzbUckxbZ6ifyHT91QVZxKQKm6JCpOEdtxKiprG6FWTg6Ezs6C0nWizMUdzAibm-GP0t8bjPT3ADAVA5indUZoYXnMkBpF1YlOPrKxN2ekg2PHdTwypwcX5ChK_Qz85wRO4h6e0x7mlXhs1U8bYds7bo7ko",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        }
+      ],
+      "loadedFontsCount": 6,
+      "overflowX768": false,
+      "overflowX390": false
+    },
+    "blockedRequests": [],
+    "failedRequests": [
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrCJbSZteE3Crr92kRoAxYxV98adGog61w9UZrpYpru_cPhMdS9qMxxHBrI5e_jZKBF17XN_CZAo1ezJTM5emb_fK3ntVpnk-jmvvfbuyYdBCUYSdlkMOLDQtFaGrlYE7zkHz4jJwIe7MA6w83_68dJvNaQxg_N8mR4byo0C_lypWJXVXniqoiyzxgnh8hdXOLvTAFjeXyM0uy7U7PxagVOIvfsWvx109X7oBlWLsmi8xkb4VVzX9PTrf9tElv_AgEi9a9E3MVwoolGObP13vl_pk_UM9DgWuYWTnnaCO9Y61U8VMe7HeU9_60wUqKR7BtnHszTmzHgC9jXd2sk90hbBE99STFR16_A3oQZokhpV5n0w5WCZcjYGYo47Im0vQG3of4tBOv9XORibSIWRco9LBSoyQH2ICum6nPh6xsPb5X-gtdEO63FEhaqbPvzFsVKLg-D3OR61rjcugoekntmo70mvsSWgYXScBIgWHh3JEqgfClytocopM8AXQeVakl0Pwbsd-ps12usFjkbM1Nx-XHZxRCzTbsDontC7KcYuSJCplpX90ilGnKGTW7PhxwNIXFZJSau2ErZA9hDFiiRMb9-cswilz6ekWPkw2EqvIaZa7CnBcacVZQhjVy0OXim8vshCXZoWZuhYZUAq4I1km65OhqU8iQ41MDIBmF9525CzP521yvJdwrzkNvZKiqUagd_Vwzqrwv3zlHOtqRNtDcKvRP7cwDIqHwMoXrs0gih0vTtogRgdg2qBDUv4Yd5hZml_rv8RKzQKUJ7cHyhRN3NsOzE5abMrEbf3raN_51n_PSfQfnLAKB6CdbNQxR_YJ7VN_AlKcNifxW7cNvYjUDaiW6VzTvSH%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      },
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrAF4Va8Wac9EmI6QeLA-SEh3F_1iDE12c5r6Yd_5XI6lH6woCVynNta2U6-GnH6GOkUf3SkkvsEExf3IM-1iBlyfndvY48Ncb6oZDmXSTaB9lJa8TCCboe1TZP7X000svK6qrR5boay0rZuRAnG0wOwUPz98dRhzY3KXL1JpExhmQL2FClwMMnP44RtY5HJVblmU3KPiOeNihFhdL0jYBZ1eaTq4KJTieV6cFdwzp3G5YiXNomTISpXR5IiGev8Yfj0cH824whf6SG8BrjxRy2gQbU_nrZweX-qkZJE0cA1zSmaB1uPKp5ciZ3xkSOcE4uZiJolTBXpdfqPXlfkaIjhkFWVN2ghvwWFfugRzPTx86XI3HSVs270KQap9aDJZmHScWg751MtNXuROig1MYrFeuciZhTwfnQ_a3xNTnFgobl53d9kmfjmXGxzbTFv1Ewp_JxrY8mywH62KaDg6ZymG_u2-FdK0kDKb7HjzA4Np-EDSy9a3olSWUWq4OifBdbFQD2dxon-SpcARA-iIfX21tVpk_UPSU0YnOOkd8zpWOgdHfZCU_9KKqFkVlTx9s3v0dgmcfm8TdagcvQWtN8ZiEZeqEMUkRM0f5fgnLXSY0_ghuPvE8fwb6ajXsUwWY8FWM5n2tDR4aGn0hQwprldvosF5rpH-2_L61kK2P655xLMyLJpVgpeIwsMfV2q11DIrec4J7AUDvIVccny7XyyfDmyrrtMjFDLOglDof-EPEChL2R5p3GjQDKUOtWpuTATg5XOgdR7EG0v8ZSoZIbCDvXAmeOcdV9Umx4YT7Yx3IGDa_cgTxrha_pt-c-LCLz-25xPVAOhxqNTZx32idMsTtJuG64%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      },
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrB5UTMdWYa6mzjVMUP1xaXRS_934FZeb4wpOQylnrPLSnbjNK3b139AwsNAaYJt439JVh4aPRMpFMFehJraxgkQQZBHIk81MU4qSg4pJQha6_qPuCUTHN4Hylrm5gX4Jx4XVp6Tdvp292qWkyM6U2RVF6n2hYjiqjLjSL1dNcWJBVhsvOgt1jbagVbpR56t5iZqxYhsjo8rsVIb_9aJCg5nDiY4XdIi8iL2Ww6-hZnILk9S0qx2aqaN6p6q4tEYYO7s_RWiV3Z3YxxKlYFHvJZsUQOoAjrH5NS4qqu_Vdph1v-KTG_nUny7q5TKedPHHpzxECYS4Rvq1i3OyypUPo4QUvmKaVRPKRQnt9xnXdessjc8ue-J0dlncm_a-ruyQzOgP97Sq3J2wmde3mj6CVMKP39BIqZbNL3iKQXUX79htcvqDAerXigC8RUTD3RQlZ6uhJ7EVMOde4efNr9pBpp5MrfKYxk0HPecFvDhy8GyYXgAGsvQpv3fX8R62LBwCsRb4Imap99hR3R5vC5Be9vWqqjuA9DLMGf4J4s9W19oFHTj0GBvBmt3bExaP3LKwuDvCEP_ohMrsipBmcpO23C5a2JEjJteai4Ymx8vhyJee1k6cAnKtvJkWigVin8wIjXOTEJFk2nHly6hNiCZJrI2ssmSRYBEdq8DJv45lphDPpN5k6SKHo1gFWCiBZSB4edyU0ynx_jLEeoFu-e8BJMPkN7ZzZo-H8iM7JSFto1evppoY7oQxMWTrPa6GfczNUNTcNxLyYZCiptYOx3qy9ya3KvjSR-eUTMuIBkY19zbqsjbNzRdMXtnl3Wk4HXg8FzNjW2XDISH-21wq6XZxPU0SUgL4bvAASBvJdw%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      },
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrBArbwa_PPWqZ_iXRjVuVdt4ojVcX4c3xHtxX_m0wEZTJxF6Ej3yI6sJrlI9mL38usda_uVjithsserPqyNPtMustehJcxQ1zwVK_0hJgbkNNt5Tgx6AndsXGPznpSVeI0P2OSTcBYZiogDF464Tq-_iqBELxOJFTaotR9w4Wz__cHPWH27_et-WkSUSpqUgH_bWyNPi8zxdmJGL6RJucZ8n-3eIwAoLk0l4lt4k5aOb1DrKcc85vU3bPbLhyBLbLyNIedqmjYhC4ccxFApbeeure3D4zRTpmK-OGzxAZO0iknP714vL9z9LOBCp-fYLYoN7B939596KbWZbR_ZsBVo4ZYUntDvZwbONSWm831DQP7b0WIjx0yv0KnHv6vjO4liFXvs9LEwvy1kVDxOiamArjarHq2nEqsDwRfBeokwS3cAi85s6q1QpgdTNlzQscOkCFKEeYYRA17lJZC5igWJ-nklhfyCN-JtJ4_80k9sNMJuMEAlCWA1NH6fMrQ2wzG_tT0AlHhC82LVWKiWxTqDtXcOX76ULAowou0ti5VLVx0g_FBOztj4l09WgOWx0t8DkH-57QC6chYV5kLkE04xibPMV17ADnwlLRrr8wnIAQE-YhT08wb_FE_JHrI8LAFrwHsPYURz9dDeIOSdyXLi_Jog5SIVoq5GrnAiqBeopA_BqxvXOPTQ6NcBX2s83KDQpI01Y5Sb1pswgNFkz46EB_XM2TeVleCU4dOItx9ZPDcLdXfkeofKjQNtpdoOAuW7moUSJHjl994B30uelHXqNJ7zNKYP8AwZUruY4_pe6pp5fVKrqwpKJ25D1O9abXy2I5QnopiAPdxurZXJxARTIA%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      },
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrBgK8FB8DFuR2FLcZUtYGD8rm1mqtKBMGm7Nb55M-VmQmNbrf8FySMWUoY25nmZ-aM0IOnHt5yaqLr5Eeni99QWxEzjWqULbrfiNLHFPdddR_6X98MJ5Z_93jjMs3GoSsiWVoSukz5eBBF_jFf56jDCQZJQITmJt5EBJcngNshFWThWAoIwhMJmR8PqM2DrY-ekBfa5SIqMT2WXcdlP7ZX8JuDpi5pJ1DWjrQveWxSx53tF20h02JpSsiIyVU8BGVMdQs18l1Psn353zk_-IjcZoV1IvRjgweHQUQtKdxQAbqaOmGsRiP3-WKFzcn1XbApoWi8sjopy3hhCYsMiAM1HQZZXopFmwsqEhY3d-eI-tYrn_cQm-dk8Ua5oI0G5M-VGqLZH9q9K7ByqL3e59q7zqeJ7HlHzp6qwfhx9GjjVV9LsSkIthmnjjfAQ2nLe8FPfAEAY2ggcSeiaIoyNW1f9JwxyBIXXS9te2evJuAETDDgRvrDzZcIN3pEklzgFK36605qFk_kPkhMpcyAglPq4cnODVdz5QwoCWMhw7ZRptqS6UL6dNBoPmgxlHe05m1B7i83wg4jNGXSXtjgiAXuOIlAOeHgf9IZ43IhQFY_G62QDRiecv9_KzT5lB1nc96429ailD4KAG1gpfjAVyyjIImpOdQpD26zLELwNfFSn4kIiVsE-fcsDHjYzjARt6Voh0dHYs5BAgxuZWxukIx-AjA_Q1-GQXDrxwxD7kerRoXr9iSjiPuxpLmjzzKjccBmYal9CvOpem9nU4IHOMXTpN4yLQ5j8I8pRpLI9PWb_d_PjTA8cqOh6XZdaCZ9RIZQU-kwYBOANOJ1CAN2eY_bB%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "id": "02-trip-planner",
+    "title": "2. Smart Trip Planner",
+    "htmlPath": "stitch-exports/screens/2._smart_trip_planner/code.html",
+    "screenshotPath": "stitch-exports/reference-screenshots/02-trip-planner.png",
+    "metrics": {
+      "title": "Plan a Trip — Smart Itinerary",
+      "scrollHeight": 1156,
+      "overflowX1280": false,
+      "scrollWidth1280": 1280,
+      "h1FontFamily": "\"Playfair Display\", sans-serif",
+      "bodyFontFamily": "Inter, sans-serif",
+      "bodyBg": "rgb(247, 245, 239)",
+      "imagesTotal": 1,
+      "brokenImages": [
+        {
+          "alt": "Winding mountain pass through lush valleys at golden hour",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrDBxx-lbjAow_b3jzjigtbEpAcGAPfbLSqUvBo78pYCwIPidCEkh1nhzvPS7ggPHyMTWMlEoLXAtJZccNcsUbEIK8TEO3eEvEGc8Qinq84Y-ee66MPCsWfIxZpFioNXY4ocJqzZX1ndq8fTX3_dDaqf7NPEx5u0pLPE0DtlIqBlGtWjkd7g9RAuNCccbDhV1nRBYBL3vsvzfw3YYHE9CHIYNlTOi5PMDIGsshoqxQ2S6qW87DveA9JdX-pgFgHvnQ",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        }
+      ],
+      "loadedFontsCount": 5,
+      "overflowX768": false,
+      "overflowX390": false
+    },
+    "blockedRequests": [],
+    "failedRequests": [
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrByCSVYQw0_M6aDr8wx1nkzpdvLHSYIw-vjeDAN64M9OmNvV5XTT6uMuLnvf-lb_kPkJvmEiVG1J77BWnbRp4s7lEnlxlKRm8nV-iwGTnUci_f2i1PEOpAVf0pKQ_mLddQwGk_-y2HX_OHR9J-M2gfISwSIoM_aupEqH1oBxT4xAi3OCXBczZW1p_6GP5yFnDG0I35rM-QoA0Z1d_o2j09OolV3D20kZnpcSNwHtYN38xNWWXVm5Q_MBUNvOnn0Od40Z4LVoJjv6i_80xFiKNRgEhsDoxHGKmgy1QmwnsOKbzSYsV4c5n08V1v1xNFN0PfJgmvAo1sJ_UDj-6e4H0j-FB0Wde0M0EIhH9Nk0z1Bp-ByodgHUCRTw_5ooxSqs726iqTl7Vbkv05_UncgyliDTiDk0K87tPfaCPDfMrdyD63NhwyShKUnEPRW5sSXO17mCH7Bj4s8vS0Vip5RbYfuhu7HibdCLz7Gig_oCEqCq_0c51nJBBxt8aXe2cKFTuVnRBTUx5SkfLEpRPMlvuimcI2rA6jIMuOwce4A5-9VaYHGhS4_kpQoBeqyVOj3bdzs24zQFHTBK6u2kltcFmwkFxYnzRXni18lDtdr_x7Xj_W80x-ynShpfk0NVbta4e5i5zuQE6L31gIu7ZpoFFLYKv-peNDsJPleIsFkj43YjHdLRvJYd0vLOOSthcQt6ohujJr0wjr5mFChTKBr2-900ALeKWfkFxY_bakFHxLt56f-RYaS9SpfSOArJ8i8Vjllw5oWG01m1coDyjNV2MDEJZ--H_-EwxVaUlJcTtWH4nsuuC-64EqLNnzTXb1JB9OkJz7GcRYqc1CR6hZc1phL2pTQk9Y9S6DqxRk%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "id": "03-travel-preferences",
+    "title": "3. Travel Preferences",
+    "htmlPath": "stitch-exports/screens/3._travel_preferences/code.html",
+    "screenshotPath": "stitch-exports/reference-screenshots/03-travel-preferences.png",
+    "metrics": {
+      "title": "Travel Preferences — Smart Itinerary",
+      "scrollHeight": 1117,
+      "overflowX1280": false,
+      "scrollWidth1280": 1280,
+      "h1FontFamily": "\"Playfair Display\", sans-serif",
+      "bodyFontFamily": "Inter, sans-serif",
+      "bodyBg": "rgb(247, 245, 239)",
+      "imagesTotal": 1,
+      "brokenImages": [
+        {
+          "alt": "Kyoto pagoda and autumn maple trees in soft morning mist",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrCEYicYKhRBMOn09nhUs24L_p1BlcYdDeoFJfUeiQLl_BLalmuagk9DMnVHO6AVg-F69icM8kv-LZTutzMzv_lun4OXMgdbeY3qO2PDmxRl1mIeeFSgxqN_wfeNLs5-Whb9cTUFEyL5xXcgYyDVOjM1lSB5rC_E_25GCrBvS-M7V6VMYN9w18k7nw_qDFkmWxMmZM7QM5aMiciFi6Nm45KnbMSN5UPJ75h1k0fc6A1SxRwV3EE",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        }
+      ],
+      "loadedFontsCount": 6,
+      "overflowX768": false,
+      "overflowX390": false
+    },
+    "blockedRequests": [],
+    "failedRequests": [
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrDLfriQrIBj5uqvb8JYRU9bdM_VLLQJJj7eUdZ3GTsHctG5Ga-cR0IxbcSllT6tYFIODL66PXvboLAVcizrx2mMiSkQofUJJ2bGXEf6B4s7udVZ_lI8XLXgWXx0Al9A57NFn0Ro0vLNg5j3SMiYP16Vmz-Hh2knXb4ilRj_rpW_nyDn95dWmU0lrniiC3nFh4QsTCeZC3T79rYFr1dYyZ_2UvrzgqOy1kSRxvpcq9xv2KIQOWPi-swmDe5dsr0nPLWARD21J9bgBlXx9u3VkazJUK9Uo3dnLYNhHMcj7H3O3vYBMWj5nf9BjUjMz_en0qjytkVUnQfsVJlZvB4kb_uep-S4w5H8K9mUcYyKlPm-Sp-kk2LaAb04iGAt5gnn6YASvdCNzTqh9hN-ijBL9ellzjxZvhQZiZyRvfvbB75UQlN_CP8dAmT06JJ7H8hNFP_qpwXZ4Jp0P8xVf2hqNkJahGZw7DXPrL-N4oGgBthiFG8Aq860yv1z2O1d9EFAfkBuyYyvRDf2lmVDb_Ew_uNwWNn1r4vHYX-binFcHTemYubBJdUXWCEbzX_6HO94kyziv8b5j4IFGcjuYBkBPrKhdI61pdOvUHo89JDRDF8IGoUhYOAYwjhREDF27yLVDz4hQoNNFEPsIFhajJGChWTSFNzaRd6CI5mLPGKt94lR5zpVUeVYdiL1U4JGV6BHkpP10ryXhGyz_BkVTRn0P7X0ggRlbtYqSA7Sn9FIHW_ZTjNapNcX1Wl2Hug1Cd1kqEwtV23FfHd0KxI33Fkbw5bgz1BX9NUFa6xdfOIKWASUZqvBCnSq3vfX2RPatxWEfMA20Lxt4vEocNVz6eQ6s50u%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "id": "04-review-journey",
+    "title": "4. Review Your Journey",
+    "htmlPath": "stitch-exports/screens/4._review_your_journey/code.html",
+    "screenshotPath": "stitch-exports/reference-screenshots/04-review-journey.png",
+    "metrics": {
+      "title": "Review Your Journey — Smart Itinerary",
+      "scrollHeight": 1132,
+      "overflowX1280": false,
+      "scrollWidth1280": 1280,
+      "h1FontFamily": "\"Playfair Display\", sans-serif",
+      "bodyFontFamily": "Inter, sans-serif",
+      "bodyBg": "rgb(247, 245, 239)",
+      "imagesTotal": 0,
+      "brokenImages": [],
+      "loadedFontsCount": 6,
+      "overflowX768": false,
+      "overflowX390": false
+    },
+    "blockedRequests": [],
+    "failedRequests": [],
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "id": "05-generation",
+    "title": "5. Crafting Your Journey",
+    "htmlPath": "stitch-exports/screens/5._crafting_your_journey_ai_loading/code.html",
+    "screenshotPath": "stitch-exports/reference-screenshots/05-generation.png",
+    "metrics": {
+      "title": "Crafting Your Journey — Smart Itinerary",
+      "scrollHeight": 1024,
+      "overflowX1280": false,
+      "scrollWidth1280": 1280,
+      "h1FontFamily": "\"Playfair Display\", sans-serif",
+      "bodyFontFamily": "Inter, sans-serif",
+      "bodyBg": "rgb(247, 245, 239)",
+      "imagesTotal": 0,
+      "brokenImages": [],
+      "loadedFontsCount": 5,
+      "overflowX768": false,
+      "overflowX390": false
+    },
+    "blockedRequests": [],
+    "failedRequests": [],
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "id": "06-itinerary-results",
+    "title": "6. Generated Itinerary Results",
+    "htmlPath": "stitch-exports/screens/6._generated_itinerary_results/code.html",
+    "screenshotPath": "stitch-exports/reference-screenshots/06-itinerary-results.png",
+    "metrics": {
+      "title": "Autumn Quietude: Kyoto & Nara — Smart Itinerary",
+      "scrollHeight": 1173,
+      "overflowX1280": false,
+      "scrollWidth1280": 1280,
+      "h1FontFamily": "\"Playfair Display\", sans-serif",
+      "bodyFontFamily": "Inter, sans-serif",
+      "bodyBg": "rgb(247, 245, 239)",
+      "imagesTotal": 5,
+      "brokenImages": [
+        {
+          "alt": "Fushimi Inari Taisha in Kyoto",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Fushimi Inari Taisha",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Fushimi Inari Taisha",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Todai-ji Temple",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrArKbI5Qyqq90g-K5M_-SWg-Z2NCnWLgyqFb5LSMtdt6mxhQL-21VL5iMx2bKUjp9r-BP9t1DnkCDjM45ScQYQlj31ndKMbcW2XTAbEZHBa15qpBTBbJkg09v-VcKlsTK0zToNB9WCP5MmIyfgtmGxxw6xC-wki0jmSS4zk7etX9bWLt6itMN0KLrLfTgBSZDoTg9ZnRZJgD7vNjrzQtf6sUd_8XJKEk9vmsBVVlEXkQ7dE4xYjygtSeVzGlvw",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Kinkaku-ji Golden Pavilion",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrBiNYW9CiJU-QV5tgWTVgjtLDvVxwB6kuERIrrV38w0CXjg8pIwIUsJke8rZqi_559BpnmOMw1ZM5xsAe3-dvEJ-DLmdxiIxNDraa6VZ9WXvWT__yoh_e20ioBnfk_DB5-dGbXXXBHzjpW6r3b-5we5yHGpyGNbuPGJ_g27Fw6Kf_k_U91NVc1M4Gz8qjm6rqQyjS8nuiD1w7xaQKfZ7J5dJQ4zHWPLV4njOWJnV24sBrm4CXl9zCdGZreNre0P",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        }
+      ],
+      "loadedFontsCount": 6,
+      "overflowX768": false,
+      "overflowX390": false
+    },
+    "blockedRequests": [],
+    "failedRequests": [
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrAdy6h2pUyD_14lkAeP1CEZxDa9iPMPNEmqEp4DRQ1hYwITG1wDBYKmJ-eUXhM7NQXhDWAcHnLgDR1BWDnQRzyCf-l5F3M4RevFFsjRl-J-RVKQT5C8d79jFadrJU5y1SsBYflkX87FHzueIAUAujMYaOH1zpQ1raCKun6k4wNEuqNSDStO7VXCpq3KjS9x6xWeF0rO-2sGAZN7Q0LNVV7hgjJfMOPwF6qW7P3Qp3V1RPFqaAajzvEfIut5zVnlJZmdLU29yps9Jw41h4l-lVw050fmyBAH4_rQUiXfY95Li01lugnc_0Ng7iiRNHrQrUizGH2cLvclYtCFsZAld7r3I7YPKquzuWqc8jA_Ost9uCytO4Btpy1_3vgEkqiWdBe7V3S4c9bir1YdNhnHcd4Yq4OiYEz4hV2ZKlLID4O4V9YuhZl2vzq69WvxTWwidbI5Sp_UOadnw1S8ITAID59LRSovPgFFXbMY8kcMvkTdDke7pF49B69IkHnKqz-jtOn1H4_1nXHkJr-STNbDM4qy8vXlv53MrO4pGMJcNK_LPRgA0LLZkkIHLj7IJzYZcbmGZsOKwDLiEyUxfikR6cfTFuf0b3-3d8T_EwNAOYCBDdyWmWdpYK6C6_cUy3B9J4qM4CnvnteUpFzWZ5CJf9Z1t2dprf_ud1SQV4UILPoLNzG0BLh8Yaa-2reUjv3X7mfDfiCvxbf-1Dqac2aDWJoOSZOHhor7eelUnrvyjkDaItzcewdAGFvWSSd75kZTTORnkfpYlz6PQWgiemy4tu-Bor-RfY7c9FKaOyE4p0eTfbENXQGiSopbtyLv06a6vEdFj99HtkOMpr-5F2nCeJg-KR9qWrZ-wHgN%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      },
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrCFot5wqfYFCMsnBSCXLTPNfPqswn6urtKffw3HMBt9xzw7rrkwsvwi_9hE5tU_0oXqF5i2ODiWH-CT_gDwf7kTfjhl8ODkir_5wqhhDoHDhhfpGvZvQplaS_6OCvSUv8D1jrOb_Lo0-RliBIItozyzWwpRspDmDlavJedqaSPVJx4CwpXNsc45-gVctnwAeQzQfTrtTBkHodjVPX5w-K-Zlfj9Ev3ADruKFnRrvvNzqP-bzbgVv4VVEU2OllEF15OBHhyJwK5vRpFwQC9h4tk77T8RLUeXGNZ5EDBUMxquCNCI0-kvoSs7kjRj9yETP5TiFMkqcsbGRh4HkgZcT3q8iy_qCmMY4ii-4I87tyCy5vFKYJCm77JRGd6SZuntWUsaKAAY2RZ0bTf5XQwEXJ_A1aKCmuleolegLZKnvJXHBSshhMpiBZRX7yu93FJ44gUe5uLbwBGSLgoswCs3ck6Bam_DvJx30AlwcOoBqdTkPhIuQtIKHZKRgb0P-8P-u4LqIo22cKujQE-GBBz6UGQZj66TWEjQUw66k-vfyuQiPQxk4BYNu0gmwRzdvyQ21AGJZ68SscxnETWBrGAo3VShlgZ9hnjyH_mQRlMvNPNA2DUOAZ4I6gJf4NFO565imYbaa_6a0MD7JwT1aE2wQ3UDT95_wG3mbkF_A9BrIRCSBGwAGViyKgp5f8XVSL2st9UVE8EDIs1RwyCEDRwFzRFBhjVfG9OsSty4OMjJR-nF_01bqvX6EcyzISGeJrr6__d3kBkq-ZFO2vybahPphhLGizhivoOGevy5XQfRMcFGpYyI9L_BYLZuMSSvXOZbf4uWt3mjZ3aWJd5oxTnp1F9LNvfub-lmXFwfJo8%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      },
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrBLfBQNbXNjUt66rr0I1rnhrRDzSlZH-N-gfbHDcNVBn83AnWxw_31AoYsPB5sRPY2warN30WFzVfUbZyK0c27QvElPTaTABy9_WRi-huIm2UTvxd4qC7Vuvdj4ATl-L__hNoQazNV9R5HdmJlg49oEgCyKbFg8JfXvaAyNOh2sSXx8Zma-wo8e-2CMYw1gUqVxj72uzoazy7zq966LbBdjA908Nh-LaGUROpCy6XN_IV8SCYgY7FQcHf8ZerfIdNfMg_1IhoLXxre1EyYAKnBN5x1DJUyVZMGKCrOXdpEPzv5hxWiKrJpezQS0BAJqEHXcuLcPEBspxgxYsjm6RI5tbRJDjO6eHMI0VzJXSI020cZlgtDsFm_nJlUzHFEzjusGTnJXcBoKvODIoS9rod00H4l0SKRGzgY2Av3Yu93dY9m79QYXKvdBbSVClEEir-B_hmqQRKs8kb9ERzTwUp11KZ818NCLLBnXY88Pi5QIEZXxaDNEJcY-E2XpJdDlEmwdPayCoAbD7UMe2Ew1L51xHsmSacezPrtkfsp5N3c3UV8uZtXyigVc1ZV8iC93KqH3hUM1-Iom5A5KiITbQASNLd5WyF3cyGanDcDEp5_tMX_tdLhV319B8p_b8jts_Sl7xAIJxgOgzIlToR5sa0BATiZRvp3bhALo9ewe_g21nvY-7Of-3UYI-fzgHgQiUg3hkd-G-WggSM7fsoRgx79x_9vJ6k0B-42FEwYTMpk1CenS6SUT6Ih6JcGULHuBFW-dCwYVtVuEn9JQj1QfANijtXH1xc6K7bytDSOPFignjkpu3hAqroEm89PUhMijgOCYgHUQmhfEzGkqZNx2TuPx9CYw-lB_VkSo%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "id": "07-attractions-gallery",
+    "title": "7. Attractions & Photo Galleries",
+    "htmlPath": "stitch-exports/screens/7._attractions_photo_galleries/code.html",
+    "screenshotPath": "stitch-exports/reference-screenshots/07-attractions-gallery.png",
+    "metrics": {
+      "title": "Attractions & Photo Galleries — Smart Itinerary",
+      "scrollHeight": 1427,
+      "overflowX1280": false,
+      "scrollWidth1280": 1280,
+      "h1FontFamily": "\"Playfair Display\", sans-serif",
+      "bodyFontFamily": "Inter, sans-serif",
+      "bodyBg": "rgb(247, 245, 239)",
+      "imagesTotal": 8,
+      "brokenImages": [
+        {
+          "alt": "Fushimi Inari Taisha",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Todai-ji and Nara Park",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrArKbI5Qyqq90g-K5M_-SWg-Z2NCnWLgyqFb5LSMtdt6mxhQL-21VL5iMx2bKUjp9r-BP9t1DnkCDjM45ScQYQlj31ndKMbcW2XTAbEZHBa15qpBTBbJkg09v-VcKlsTK0zToNB9WCP5MmIyfgtmGxxw6xC-wki0jmSS4zk7etX9bWLt6itMN0KLrLfTgBSZDoTg9ZnRZJgD7vNjrzQtf6sUd_8XJKEk9vmsBVVlEXkQ7dE4xYjygtSeVzGlvw",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Kinkaku-ji Golden Pavilion",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrBiNYW9CiJU-QV5tgWTVgjtLDvVxwB6kuERIrrV38w0CXjg8pIwIUsJke8rZqi_559BpnmOMw1ZM5xsAe3-dvEJ-DLmdxiIxNDraa6VZ9WXvWT__yoh_e20ioBnfk_DB5-dGbXXXBHzjpW6r3b-5we5yHGpyGNbuPGJ_g27Fw6Kf_k_U91NVc1M4Gz8qjm6rqQyjS8nuiD1w7xaQKfZ7J5dJQ4zHWPLV4njOWJnV24sBrm4CXl9zCdGZreNre0P",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Arashiyama River Walk",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrAfQQmZRG1Jz9GZa0xs_928BW9dOfCkaxHjSGdplPMB0ie8bBd4ZTWSBE7qjl-dsbd82KgR8UEjDj7oW8yDyno6Iqsiab_Y1TG-Oz4kexlEc8T0hl-SvGQ1_omhn38QxQrNLQhSh21WdAdy6m6FruEkvodwjZ8RTIo4kUQgl0EGriQ2FJtDI_kKRkw_nXdoGbHfl5Muxb5O42Z4zIDX4mONiQc6jAfQs98lYFH6o1RMnJAajRA6wpAdJuPN4Ry9GTo",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Attraction gallery view",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Thumb 1",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Thumb 2",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrBiNYW9CiJU-QV5tgWTVgjtLDvVxwB6kuERIrrV38w0CXjg8pIwIUsJke8rZqi_559BpnmOMw1ZM5xsAe3-dvEJ-DLmdxiIxNDraa6VZ9WXvWT__yoh_e20ioBnfk_DB5-dGbXXXBHzjpW6r3b-5we5yHGpyGNbuPGJ_g27Fw6Kf_k_U91NVc1M4Gz8qjm6rqQyjS8nuiD1w7xaQKfZ7J5dJQ4zHWPLV4njOWJnV24sBrm4CXl9zCdGZreNre0P",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Thumb 3",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrAfQQmZRG1Jz9GZa0xs_928BW9dOfCkaxHjSGdplPMB0ie8bBd4ZTWSBE7qjl-dsbd82KgR8UEjDj7oW8yDyno6Iqsiab_Y1TG-Oz4kexlEc8T0hl-SvGQ1_omhn38QxQrNLQhSh21WdAdy6m6FruEkvodwjZ8RTIo4kUQgl0EGriQ2FJtDI_kKRkw_nXdoGbHfl5Muxb5O42Z4zIDX4mONiQc6jAfQs98lYFH6o1RMnJAajRA6wpAdJuPN4Ry9GTo",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        }
+      ],
+      "loadedFontsCount": 5,
+      "overflowX768": false,
+      "overflowX390": false
+    },
+    "blockedRequests": [],
+    "failedRequests": [
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrCMHR9TxHYh_zZkih_A2qgwzgks5TDivpPnMI3ylrOT0OveyoZYHdC3-Xv2ev78upKJtnwQdxajV_RshwHWTBvGeBTRCTuc04ypKejI7KMXJ0TY5JB6SaHWqdvV3l7rbZ0lUIN_sn9gVsCuVA4LAlx3AsuJkaQlI-8olsOxWPVxhG2pBE6HK6MGm4OHYBkL89WleNdh67XyMzPjUbrv7k6vkQHY4XYdFb8CK4Hlpu_dEQGgY2NbSbrFF8h_JVaf-yTqHT7Nu3Tz2DaSbzNVV2iZPpK7KU3l-ZO1bc0Mp94n7Hvgkddkf-kAV4JkD2WBewBBJbIyTLuHRe311bxETk5tNMxtgV1tHjSjGuliFBP-h_ms0Q3Wl8gfQyTXVQ8QZbtGIo3hGqhE7c8imvuaCXnLDFkE1zV1IfrDPoYii4TbUnOSb8NIHov0XMEGHVal82FUGArW6L9k2Ozu7s68NuHHNx5zCN2x92wnWiSoVpJh3BtGHZYA8-TnfJ_1YwXJWFw-1S1XLFklSTA-LaBNDkrdPCpcao7HFIdVV74bKlXlYmmgbpNbWpSkEDRfVM-9Ytk8Dih43NeHx7JSmHznXg_3fUtM0YxXgIo9EJQK_q7rG40Yc34rLKdsn2oPpr4KNnYwLJUv9394NO2BYXNhPiWtof6v-MDbQFVBH4OYwy7Hnigt1GvUIo5KCmrzZCiA9PaPJFs-twWpBiCHZrvPDKsnc_yeCfdR-G1mQDI4pG7mM2Mxq6cO0NnISw28-v4EeXfDBGZ85uGse6dKwxmePq8WZtLQe6JX_gbgDujKX-LuSC1befDNGQWcaVXueYeHqkuGA1W8CWlbEqSCWWeucwO5IUhwuyYj6DdnxBw%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      },
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrDNYG00f6a7_nr3lbMA5NW2q52JhofVcH8NUpStr0cXE5WX6Qmq1nG0Tz-gnbErY9GOThBUpnBrk00zPUopXSFJXVGcRbo-00eb3byDVK2g-kptV6xbDNTfuLkU0oNQjCsvnaBb4iuU75R_2H1gOVM64wepc-0leh5y_YaenvEWYWL5knFGDceZYbKgk3rK1kthKUCWTTucQ7utdpT4L_O5xVkJW2d7mfRZCEU5MUWAQcZUGaHpn__pr4qqaSR3pTkKheTAWDtEB3dah1nHfN_zwq9RlpylfskJySKEKlduF2V0q0pAgXDPYs2fObrxzeUE9aFKcRwywUNw0DCO8a3n2nfBuLsCeT2EH3F5i_DdIDiscBtOwEPLneMTg_et4kMgMFuxboVFah56w0ndVnhrIy9nQ6eunGqDYyD0cN90vjTlwT-z7plgv_gsVmC_75k_6uMpGo1IujPzhIxj6YqJfaCsaggXguulsxWz5fPWcgnlM0KJ2B0sZt8uhwQDQqa06eu_ddywgkpYw3-mVqr3k56awY4PGKYl2voL7Y1x34q9PjtxTEPFHyzEHC29oNtmR8rDHZfhBswUa9JjaohQVXQaZKjdktMPqyUFVju7wNT2S4BTBVV8MY6eIN0LX5W0AMaXTbJ7mSvjfAzncbEy72_k6cjNzaZFYDZdgSJjoIBXdptpPekroxBu1TcJbtB0WyB9aRfTL-L0EhgGG7Pt77by-HiNFHlKjGFJd2n1VINDzkjQqMrVSfB8Ryp9W9jQuNvxDCL3JO5XxN6Q3aEqvIRkvDidZL27pFWC0YCjX967wQcN7HJjWugKRJdPeDnQFxXae7MetvRNFUggga6y9_kixrzy_WDI%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      },
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrD6QMMEGx6LByy33TrZpPjb0A6ozVKA-eKVkFJZI-XLqvLEVMmhu3--duKseWp5Erim5gWmrAsJcRuVy3jhlSHOEfTBfUlG0pobah96W9rlVcxRa2J8ZNYlNZFfT6Ug2HScN_zNpsjJ-ObJAFAXtXgVnV6Dkly0f0t0_ivMV3Bhlo0QGw4I0xWzdPdpzuM9Js55SsbKisdRZe_kodji3qg2bGXwHFZ9MhKrUGNiYfNTqEmyH4Lw_-Yy5S7bkiTSLBN567jLzK6U91XRWzMMc47soctdRa4dZH_l2DlqQHjCqLp_Pc291f07Hczc06shbqkP4WY6t4EC0YdppBvlS3cg36BR5okyH1aoeM7LU_1h_lkiVXfIO6Cx6wD3QGDejC33ZZ0N6dFVZ_mHWO7NQL5emI3EftJoEFNVCALGHEOW0TIj5YmntoXjKsbe6LzuEIZGws5lToGghuAcPpkFZQRRw3ZsO1iwesatzVbUZqzPrukjZ1QNc16L9guTSYBcxVTYEdpjkS5E19o1SSMqYR7Dyeh9DBgfZJyCzUkmswksCaA43-FXAKXcj9NFXUlwmC8nn8I6YQAcXr8DcOGDA5B_25fi_WuJv7BBeRPnHNXGyJp-Zb9lz5cjgZ8ek_XW4xNzhQEIyTHp4I8IMQFaUzLKHPwu599WEQpZphRtsfOrMSgbqOM-A32iGVYZJ93v7WyE5RHUcwucSn-rH4zSAF-WHNQDZhtE8RIrn-qgP2P8ssVHrURYkJDdmZMLpvknO0Qv574VAzg5l8DVZicq4Ks8rIspTL5Akl101rH-QYT8ouqCina4TshP-kuuAJ46t5-Sa7l8lbAsveUm0p-OvrUJoVevG02qApscAEs4%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      },
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrALJ2KFshKnfb4pY6tfghLGSQzT3pwUYtfbYHVYVsxGV7gJzsYCdcONkMMWQ8jyRJfCvKfqSYw5oJgnFMqamkjcXEfXVFKgt0_5y_39XU8x9Uif1ueDj4agflEfWTRUFDbAJsUrsDLxQQBNXfar99erZ0he9lKMjN68GSLF565TfHnx9w_-8eIVNEEhMvFs7yy1r2p-ZNvmDBE5vIYLRxYhz6PXBu9hjuHQ8KkO6e9L_qOdRiaLdorkzMpdKpjM_EWJ5dlpIP2m0WjMeoVSGVy2Cy0gHpAc3_4oiYl7XAz1Vgo_csCHP4mY5QUixbJxStI-ZhMR69-t-TZvYA_7v7AA6SxV9HTo-mZKtmkWVb5YGXsSefP2eD3DDsASEcJ10PIcdOzgqz1sFghLd8vw-y0MOcGycjZXg0I1XRPBqnEI795YC-IUBJKTwCTfcevwE-_otP2f8QqTMjEQ62T7VMEdYCJzET6O_m_aI6UDrFhIY87aC9stFoxyx3sWtlKwhwo7bL9oom-_R75vhrEEZlgMqBhE_LY2SSXqWec430fxbFzQ-jgIWp56DlQFXaNwsy0-l2-ft9UQ4GHSk6qPCZyqQoQsRACO6A_PcI28uDcjAZPc7ANoXpw1fh9D8jtRsbq6CnBdCIcuMiZO3GDNrz5TWc-sZ1YZljiM1zgHr0aBjVyN_Jozf4JSTGROMG8Iwcwnbg6Mb_eTyFgCcVbnTZE4FwOf6_vmv9WzRED63rpYMx9L9HjVpXymnmf21HAvzimkCcg5DXp-N2KUAXmLkCkFI6xALvroqQl65_bR_Zl5MSC17gspenp1gbtlzoFJCDBWzWBTZQlPyXsNZ1b7gjZETuqL63elfzMM%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  {
+    "id": "08-my-trips",
+    "title": "8. My Trips — Travel Journal",
+    "htmlPath": "stitch-exports/screens/8._my_trips_travel_journal/code.html",
+    "screenshotPath": "stitch-exports/reference-screenshots/08-my-trips.png",
+    "metrics": {
+      "title": "My Trips — Smart Itinerary",
+      "scrollHeight": 1024,
+      "overflowX1280": false,
+      "scrollWidth1280": 1280,
+      "h1FontFamily": "\"Playfair Display\", sans-serif",
+      "bodyFontFamily": "Inter, sans-serif",
+      "bodyBg": "rgb(247, 245, 239)",
+      "imagesTotal": 4,
+      "brokenImages": [
+        {
+          "alt": "Kyoto and Nara cover",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Jaipur and Udaipur cover",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrDxJM-nppKtsVXSVNUkCl2cuJaTl8lBru6oWP0XcNYZeu2bgE5HDipiVl0OdvpOELxELiLWwUKermWCFZshWfdDcfy9fax62oNCMfOAbAM9YKF-8GFsTUoJkpF3Z6snl82TsYL3_NkQ-rjDYt2VzV7Oywovix7_nnPxrdSVf9KXbxvPik9H8UNE1OCxiAuD11BxNBZ-XeIVTOL4MAbVMM7Mhzac99gEyTEhxNhFoaVZ7ooPBM2cCA",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Topographic travel journal placeholder",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrClGwcmiE_zRZJpNa12HAphI5xU0X7EiMYOf1IzaFLhL5Txda-rvNjOElFGle3o0SK2KsooQnyQfcnHVzqnN4oq5L-90GoPlHKcPTPlbDCIeu1tCO-TkNqbpEDpBOoXEi8O9wAMJ_P6LOzMm21zSggaLreAYVno1xaKlFED8zJCmD9tMwXeKlMdHQGgeppdeEx4-kZwO9FHJDOwIq41ufVgBDowxFiqzXyMmZ7TPlQ1vq6HvRG9-SePNkhpIxnIcMQ1AJrPnwBdWPg",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        },
+        {
+          "alt": "Travel journal illustration",
+          "src": "https://lh3.googleusercontent.com/aida/ALJJyrClGwcmiE_zRZJpNa12HAphI5xU0X7EiMYOf1IzaFLhL5Txda-rvNjOElFGle3o0SK2KsooQnyQfcnHVzqnN4oq5L-90GoPlHKcPTPlbDCIeu1tCO-TkNqbpEDpBOoXEi8O9wAMJ_P6LOzMm21zSggaLreAYVno1xaKlFED8zJCmD9tMwXeKlMdHQGgeppdeEx4-kZwO9FHJDOwIq41ufVgBDowxFiqzXyMmZ7TPlQ1vq6HvRG9-SePNkhpIxnIcMQ1AJrPnwBdWPg",
+          "complete": true,
+          "naturalWidth": 0,
+          "naturalHeight": 0
+        }
+      ],
+      "loadedFontsCount": 4,
+      "overflowX768": false,
+      "overflowX390": false
+    },
+    "blockedRequests": [],
+    "failedRequests": [
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrCppRv4YaVkIaXJzeXs4q18cJr2f-3AbnOMlOAGEsAiv94rK9jFGw2nQYglddODhEouaKcsf4PV8oth8f1vZ7jdFws_U1E5ifZl-5K6QgQpPt6vhK0CgkNa9ubw7WbeUL0kZxa38XQMhc02rq_uoDDbiv-S3VJr0f4gp5MKGIY9HQrpNMMI9A3I65P7JFBAPgCP3_S4eWyH7EAx0JjPhkFig0XZ-ClCU0nDiGrF6EjqjSnnGsrZmgPii0iDZJrVfUES8U4mC3ruGB8L9Yr1U1Z8NSaAQ3soRD5snIaeAld8CzWwkcDi_FSvzmg_xujoU70gQUr17P71LVJ4EtIKKUNaYGevYZyS2t5gV4zh3FAxZcOO8-67R-LbZgnRMSGaSbFRnVHYOX1vpscP9EMRgASt7PsHkTVkacigGgku9WbULnHIcl6PuPhArfq0bTdCoQK9IKyWPteITC9CeqSWY08CPo5KlSD5D79sRDJzjMiWZwthcsjJ1HqitYLts3smsTMY0FxCnh1Qq_yI4yqnzKHAWSrzROPF7uoIN3gZIZY1VQYJPUDgyv1lWNGmIA7-TB33JkAdgIFoqJOk8CaYHDAuIbUwPUh13472GtAn_OI5Ex6HchXTWJjXy6GqEOfzJ1a-BMKNTb68YrxvEcy0IiUze8Edf8lKR3mv39SkFWpROxjoMl_pAPd08SxzaHaCb96aSDD0ENbsabU1ijJjumkDFv2fXXnrNy216gF6dYjMm3s7XNYR4NpnmLdN9xOjKjS63LylRxCAnOoeJTnwCGTSe7iYht51-prexx4P0TXOaGe933l6GIlDOVTIHHIu9YX8QcmjZ5DYF8LR_ohPPe-_m7OBF5Ssg2gsBeyiJd6NuZrhnZsgtw%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      },
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrBhu8WxWMkJtAbSXG57V_9eaM8lPi2y6yMzQpNldRwqO4T1l65yYBSa3wgVKe9rrnyUF3br0xSgioHft_Hp5tsmrDpBjAe3CpOKEvvwp_kugO1hB4JwLQJV5qmqPtmRIV4BmVHxAEsa44qEHctgqFM2htG7Do7mKJ9fvAvLpnQ76KIKEp1SR9uSypKdJGk_Z9RjvNXYKPDop5ME4ERiBLcTD0gsIt51437RGZD1SL9xpDuCd3D-cvfviKtqEAnK6UGPrUdT6tQkxlmeUbFS8HjoLns1Ba_4nIrw1-bVZQU9wxGiub3hRe32byHlilqOet_pm7UCNXEvrqtC_24HA46VghiZuysq_23MO1xCOt3yYwZa9upjJa81l674oIPEcUZZos8QKTti3EU1vdDebVOdcDwrb9W1WS1ON0jmUVzKBUmuGF67W7BOI3yj5bij0-sSwcK3PNzVyBvis-_E3Q7C7dFyc1zQdEfEQn4XZPfAdFfag9AETUB1ITmhAfIH3DjE2dX-RsXHx5sK17dUAeOCqqkcEEA8GZ3AoIzNupqYHxsekamsdUOygY7reyx_IgOvnK-nhtyD4Cc6173SLkguhxuObzgWTnANPSf0nhldLm5yjkQZA7a4OrYaLcac6wdklZIu5gsfdeUX8YxPj_WSvUV8FoZXo2HhLDyAeKZwdfnnXBDD2wG4AMHPCEV-lMmjxYKmWghrgxfMcUfffYnu67WU6-6FBcfSY5QW09uIRbssHWOnJuekqhcMNsGYbss_Em4jmsZ57-f0B1UV67QC68acPSRp31KNwV67iX1YIivdqEmbfA6dP1EqgBXvKxcA9KzIzGb1xQekx4scZ8fyfFg%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      },
+      {
+        "url": "https://accounts.google.com/ServiceLogin?continue=https://lh3.google.com/rd-aida/ALJJyrCMpkVd0qkIdzu4Ssocisx7s67F2Tuui3HdFZ3-pGfQpT9baOLsyWu8NWFLpgW9R3aQGL22R4uvP4aRYN2LpgQlUVVRUWIbo_NzwVVN5Cd5-FZVYzcXz0gtH0HqWX45EwLY9BDKpID7eZInX0_W9E-oPFyID64-NLkR69mGeZ7Cjwxk31xCuM_A87k471F8s1XTi-9VPvZAc3QdgEBcp5NWyV4olxQNOH_OKUEtzet8LvhZfn06tvriLgn8-uIHvWBcH9Wq50bGE9ABPenjEu5lgjJtUwZgdOTRfU4uEy11IypyP31WmbM5P5Qe5uWYFqGHAdhguFQ0Bn_ffxQ8-qqpLPoaP7p61UpV9QwmLvR8ZgKAjsx52oWGp4LL7KyHhh56Jm47cOwRKtV-lTwTlH8pJILdEK_WmbVSe1mliv03cNDXdk6iTgeUrB2p02k8VoJTA5LstFoKTq9i7N2-GFfD_Ul4dNawjkoqUqj6y9j3Xgdq8jCZBU1hJ3bzwmsd1KwTVepeJ7iQiiYAugvwwovdkA8e_7DCd1tiQ06hAvQcXGAH1MgvCpE8qquK5-b5BW4uFqSIMPW4pCo08jK1QfxbNsi5CNpgsk1U5Ewyv7oTECD6aggcDelvbaoM_GyI1JlN7-DP_-gusAk2X7Ch0NvB8IrdhuJmTG7sYR6wPtavKpPVbUTZusa1Omz_IPwS5bgUeS9wcgT1OznU00622v7rLBWEuSrCOkJomvfeNzSLbWAxsjflXfHuZDC3vKNeM9VwS4--NTKa1xmNDAbtvgERz2apPWgaFwbcfF5o-QNcosXXycfMC5DYRQtYcKH_iqv8PPpyvIIujN7DxxdeUXB2KttKNh1kr9aI%3Ds512&hl=en",
+        "reason": "net::ERR_BLOCKED_BY_ORB"
+      }
+    ],
+    "consoleErrors": [],
+    "pageErrors": []
+  }
+]

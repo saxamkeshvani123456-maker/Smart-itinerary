@@ -1,0 +1,371 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Travel Preferences — Smart Itinerary</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-ivory': '#F7F5EF',
+        'deep-forest': '#183E35',
+        'muted-sage': '#B9C7AC',
+        'warm-clay': '#CF9874',
+        'charcoal': '#202522',
+        'primary': '#183E35',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D9E7CB',
+        'on-primary-container': '#141E0D',
+        'secondary': '#CF9874',
+        'on-secondary': '#202522',
+        'secondary-container': '#FFEDE4',
+        'on-secondary-container': '#311300',
+        'tertiary': '#B9C7AC',
+        'on-tertiary': '#141E0D',
+        'tertiary-container': '#E7F5D9',
+        'on-tertiary-container': '#141E0D',
+        'surface': '#F7F5EF',
+        'surface-container-lowest': '#FEFCF6',
+        'surface-container-low': '#F3F1EB',
+        'surface-container': '#EAE7DF',
+        'surface-container-high': '#E4E2DD',
+        'on-surface': '#202522',
+        'on-surface-variant': '#474743',
+        'outline': '#787772',
+        'outline-variant': '#C8C6C1',
+        'error': '#93000A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'warning': '#904D09',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDCC4',
+        'on-warning-container': '#2F1400',
+        'success': '#183E35',
+        'on-success': '#FFFFFF',
+        'success-container': '#D9E7CB',
+        'on-success-container': '#141E0D',
+        'info': '#1D4D5A',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBF5FF',
+        'on-info-container': '#001F27',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1px', fontWeight: '600' }],
+        'display-xl-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '320ms',
+        'cinematic-reveal': '700ms',
+        'ken-burns': '18000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'cinematic-reveal': '0ms',
+        'ken-burns': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'cinematic-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'ken-burns': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Ivory Application Header -->
+    <header class="bg-surface border-b border-outline-variant sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-6 md:px-10 h-16 flex items-center justify-between gap-6">
+        <a href="../landing/LandingPage.html" class="inline-flex items-center gap-2.5 text-on-surface">
+          <svg class="w-7 h-7 text-primary" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M4 27L13.5 11L20 21.5L24.5 15L32 27H4Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+            <circle cx="26" cy="9" r="2" fill="#CF9874"></circle>
+          </svg>
+          <span class="font-headline text-title-lg text-on-surface">Smart Itinerary</span>
+        </a>
+
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-8">
+          <a href="../landing/LandingPage.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">Home</a>
+          <a href="../trip-planner/TripPlanner.html" class="font-label text-label-lg text-primary border-b-2 border-primary py-5">Plan a Trip</a>
+          <a href="../my-trips/MyTrips.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">My Trips</a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <a href="../trip-planner/TripPlanner.html" class="hidden sm:inline-flex items-center px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md">Plan Your Journey</a>
+          <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant text-on-surface">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12">
+      <!-- Left Scenic Column -->
+      <aside class="lg:col-span-5 relative min-h-64 lg:min-h-[1024px] bg-primary text-on-primary overflow-hidden flex flex-col justify-end p-8 md:p-12" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCEYicYKhRBMOn09nhUs24L_p1BlcYdDeoFJfUeiQLl_BLalmuagk9DMnVHO6AVg-F69icM8kv-LZTutzMzv_lun4OXMgdbeY3qO2PDmxRl1mIeeFSgxqN_wfeNLs5-Whb9cTUFEyL5xXcgYyDVOjM1lSB5rC_E_25GCrBvS-M7V6VMYN9w18k7nw_qDFkmWxMmZM7QM5aMiciFi6Nm45KnbMSN5UPJ75h1k0fc6A1SxRwV3EE" alt="Kyoto pagoda and autumn maple trees in soft morning mist" class="absolute inset-0 w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/75 to-charcoal/55"></div>
+        <div class="relative z-10 max-w-md">
+          <p class="inline-block px-3 py-1 rounded-full bg-charcoal/80 font-label text-label-md uppercase tracking-widest text-secondary-container mb-3">Step 2 of 3 · Travel Preferences</p>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-primary text-balance">
+            Shape the rhythm of your days.
+          </h1>
+          <p class="font-body text-body-lg text-on-primary mt-4 text-pretty">
+            Share how you like to stay, what you prefer to avoid, and any personal notes—all optional and mapped directly to your itinerary.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Right Ivory Preferences Form -->
+      <section class="lg:col-span-7 bg-surface px-6 md:px-14 py-10 md:py-14">
+        <div class="max-w-2xl w-full mx-auto flex flex-col gap-8">
+
+          <!-- Three-Step Navigation -->
+          <nav aria-label="Planning steps" class="flex items-center gap-3 sm:gap-6 border-b border-outline-variant pb-5 overflow-x-auto">
+            <a href="../trip-planner/TripPlanner.html" class="inline-flex items-center gap-2 font-label text-label-lg text-on-surface-variant hover:text-on-surface whitespace-nowrap">
+              <span class="w-6 h-6 rounded-full bg-tertiary-container text-on-tertiary-container inline-flex items-center justify-center text-label-md">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+              </span>
+              <span>Trip Details</span>
+            </a>
+            <span class="text-outline-variant" aria-hidden="true">/</span>
+            <a href="TravelPreferences.html" class="inline-flex items-center gap-2 font-label text-label-lg text-primary whitespace-nowrap">
+              <span class="w-6 h-6 rounded-full bg-primary text-on-primary inline-flex items-center justify-center text-label-md tabular-nums">2</span>
+              <span>Preferences</span>
+            </a>
+            <span class="text-outline-variant" aria-hidden="true">/</span>
+            <a href="../review-journey/ReviewJourney.html" class="inline-flex items-center gap-2 font-label text-label-lg text-on-surface-variant hover:text-on-surface whitespace-nowrap">
+              <span class="w-6 h-6 rounded-full border border-outline-variant text-on-surface-variant inline-flex items-center justify-center text-label-md tabular-nums">3</span>
+              <span>Review</span>
+            </a>
+          </nav>
+
+          <!-- Selectable Accommodation Cards -->
+          <div class="flex flex-col gap-3">
+            <h2 class="font-headline text-headline-sm text-on-surface">Accommodation style</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="accommodation-grid">
+              <button type="button" data-accom="Let AI decide" class="accom-card text-left p-4 rounded-xl bg-primary text-on-primary border border-primary transition-colors">
+                <span class="material-symbols-outlined text-title-lg mb-2 block" aria-hidden="true">auto_awesome</span>
+                <span class="font-title text-title-md block">Let AI decide</span>
+                <span class="font-body text-body-sm opacity-85 block mt-0.5">Balanced to route</span>
+              </button>
+              <button type="button" data-accom="Standard" class="accom-card text-left p-4 rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant hover:border-primary transition-colors">
+                <span class="material-symbols-outlined text-title-lg text-primary mb-2 block" aria-hidden="true">hotel</span>
+                <span class="font-title text-title-md block">Standard</span>
+                <span class="font-body text-body-sm text-on-surface-variant block mt-0.5">Well-located stays</span>
+              </button>
+              <button type="button" data-accom="Affordable" class="accom-card text-left p-4 rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant hover:border-primary transition-colors">
+                <span class="material-symbols-outlined text-title-lg text-primary mb-2 block" aria-hidden="true">bed</span>
+                <span class="font-title text-title-md block">Affordable</span>
+                <span class="font-body text-body-sm text-on-surface-variant block mt-0.5">Simple &amp; practical</span>
+              </button>
+              <button type="button" data-accom="Luxury" class="accom-card text-left p-4 rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant hover:border-primary transition-colors">
+                <span class="material-symbols-outlined text-title-lg text-primary mb-2 block" aria-hidden="true">villa</span>
+                <span class="font-title text-title-md block">Luxury</span>
+                <span class="font-body text-body-sm text-on-surface-variant block mt-0.5">Boutique &amp; heritage</span>
+              </button>
+              <button type="button" data-accom="Hostel" class="accom-card text-left p-4 rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant hover:border-primary transition-colors">
+                <span class="material-symbols-outlined text-title-lg text-primary mb-2 block" aria-hidden="true">group</span>
+                <span class="font-title text-title-md block">Hostel</span>
+                <span class="font-body text-body-sm text-on-surface-variant block mt-0.5">Social &amp; central</span>
+              </button>
+              <button type="button" data-accom="Resort" class="accom-card text-left p-4 rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant hover:border-primary transition-colors">
+                <span class="material-symbols-outlined text-title-lg text-primary mb-2 block" aria-hidden="true">spa</span>
+                <span class="font-title text-title-md block">Resort</span>
+                <span class="font-body text-body-sm text-on-surface-variant block mt-0.5">Restorative retreat</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Avoid Preferences Chips + Custom Input -->
+          <div class="flex flex-col gap-3">
+            <h2 class="font-headline text-headline-sm text-on-surface">Things to avoid</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">Select any constraints or add your own.</p>
+            <div id="avoid-chips" class="flex flex-wrap gap-2.5">
+              <button type="button" aria-pressed="true" class="avoid-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+                <span>Avoid night travel</span>
+              </button>
+              <button type="button" aria-pressed="false" class="avoid-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-low">
+                <span>Avoid long road journeys</span>
+              </button>
+              <button type="button" aria-pressed="true" class="avoid-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+                <span>Avoid crowded places</span>
+              </button>
+              <button type="button" aria-pressed="false" class="avoid-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-low">
+                <span>Avoid strenuous activities</span>
+              </button>
+              <button type="button" aria-pressed="false" class="avoid-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-low">
+                <span>Avoid unnecessary transfers</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-2 mt-1">
+              <input id="custom-avoid-input" type="text" placeholder="Add your own avoid preference (e.g., early morning departures)" class="flex-1 px-4 py-2.5 rounded-md bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+              <button id="add-avoid-btn" type="button" class="px-4 py-2.5 rounded-md bg-surface-container-low border border-outline-variant font-label text-label-md text-on-surface hover:bg-surface-container">Add</button>
+            </div>
+          </div>
+
+          <!-- Special Instructions -->
+          <div class="flex flex-col gap-2">
+            <label for="special-instructions" class="font-headline text-headline-sm text-on-surface">Special instructions</label>
+            <textarea id="special-instructions" rows="3" placeholder="Dietary needs, accessibility considerations, midday rest periods, cultural interests, or family requirements..." class="w-full px-4 py-3 rounded-md bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">Prefer quiet morning temple visits, vegetarian-friendly lunch stops, and unhurried afternoon walks.</textarea>
+          </div>
+
+          <!-- Advanced Photo Preference: Images per attraction (1-8, default 4) -->
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 class="font-title text-title-md text-on-surface">Images per attraction</h2>
+              <p class="font-body text-body-sm text-on-surface-variant mt-0.5">Wikimedia Commons &amp; Wikipedia retrieval (1–8, default 4).</p>
+            </div>
+            <div class="flex items-center gap-4">
+              <input id="images-per-site" type="range" min="1" max="8" value="4" class="w-32 accent-primary">
+              <span id="images-count-badge" class="w-9 h-9 rounded-full bg-tertiary-container text-on-tertiary-container font-title text-title-md inline-flex items-center justify-center tabular-nums">4</span>
+            </div>
+          </div>
+
+          <!-- Navigation Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-outline-variant">
+            <a href="../trip-planner/TripPlanner.html" class="px-5 py-2.5 rounded-full border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-low">Back</a>
+            <div class="flex flex-wrap items-center gap-3">
+              <a href="../review-journey/ReviewJourney.html" class="px-5 py-2.5 rounded-full text-on-surface-variant font-label text-label-lg hover:text-on-surface">Skip Optional Preferences</a>
+              <a href="../review-journey/ReviewJourney.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95">
+                <span data-design-text-token="label-lg">Continue to Review</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="mobile-nav-drawer" aria-labelledby="drawer-title" class="bg-surface text-on-surface p-6 w-80 max-w-full min-h-[1024px] m-0 border-r border-outline-variant" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between mb-8">
+      <h2 id="drawer-title" class="font-headline text-headline-sm text-on-surface">Smart Itinerary</h2>
+      <button id="close-drawer-btn" type="button" aria-label="Close navigation menu" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <nav class="flex flex-col gap-4">
+      <a href="../landing/LandingPage.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">Home</a>
+      <a href="../trip-planner/TripPlanner.html" class="font-title text-title-md text-primary py-2 border-b border-outline-variant">Plan a Trip</a>
+      <a href="../my-trips/MyTrips.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">My Trips</a>
+    </nav>
+  </dialog>
+
+  <script>
+    (function () {
+      var cards = document.querySelectorAll('.accom-card');
+      cards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          cards.forEach(function (c) {
+            c.className = 'accom-card text-left p-4 rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant hover:border-primary transition-colors';
+            var icon = c.querySelector('.material-symbols-outlined');
+            if (icon) icon.classList.add('text-primary');
+          });
+          card.className = 'accom-card text-left p-4 rounded-xl bg-primary text-on-primary border border-primary transition-colors';
+          var activeIcon = card.querySelector('.material-symbols-outlined');
+          if (activeIcon) activeIcon.classList.remove('text-primary');
+        });
+      });
+
+      function bindChipToggle(chip) {
+        chip.addEventListener('click', function () {
+          var pressed = chip.getAttribute('aria-pressed') === 'true';
+          chip.setAttribute('aria-pressed', String(!pressed));
+          if (!pressed) {
+            chip.className = 'avoid-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md';
+            if (!chip.querySelector('.material-symbols-outlined')) {
+              chip.insertAdjacentHTML('afterbegin', '<span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>');
+            }
+          } else {
+            chip.className = 'avoid-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md hover:bg-surface-container-low';
+            var ic = chip.querySelector('.material-symbols-outlined');
+            if (ic) ic.remove();
+          }
+        });
+      }
+      document.querySelectorAll('.avoid-chip').forEach(bindChipToggle);
+
+      var customInput = document.getElementById('custom-avoid-input');
+      document.getElementById('add-avoid-btn').addEventListener('click', function () {
+        var val = customInput.value.trim();
+        if (!val) return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', 'true');
+        btn.className = 'avoid-chip inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md';
+        btn.innerHTML = '<span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span><span>' + val.replace(/</g, '&lt;') + '</span>';
+        bindChipToggle(btn);
+        document.getElementById('avoid-chips').appendChild(btn);
+        customInput.value = '';
+      });
+
+      var slider = document.getElementById('images-per-site');
+      var badge = document.getElementById('images-count-badge');
+      slider.addEventListener('input', function () { badge.textContent = slider.value; });
+
+      var drawer = document.getElementById('mobile-nav-drawer');
+      document.getElementById('mobile-menu-btn').addEventListener('click', function () { drawer.showModal(); });
+      document.getElementById('close-drawer-btn').addEventListener('click', function () { drawer.close(); });
+    })();
+  </script>
+
+
+</body></html>

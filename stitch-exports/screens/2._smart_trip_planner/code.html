@@ -1,0 +1,436 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Plan a Trip — Smart Itinerary</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-ivory': '#F7F5EF',
+        'deep-forest': '#183E35',
+        'muted-sage': '#B9C7AC',
+        'warm-clay': '#CF9874',
+        'charcoal': '#202522',
+        'primary': '#183E35',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D9E7CB',
+        'on-primary-container': '#141E0D',
+        'secondary': '#CF9874',
+        'on-secondary': '#202522',
+        'secondary-container': '#FFEDE4',
+        'on-secondary-container': '#311300',
+        'tertiary': '#B9C7AC',
+        'on-tertiary': '#141E0D',
+        'tertiary-container': '#E7F5D9',
+        'on-tertiary-container': '#141E0D',
+        'surface': '#F7F5EF',
+        'surface-container-lowest': '#FEFCF6',
+        'surface-container-low': '#F3F1EB',
+        'surface-container': '#EAE7DF',
+        'surface-container-high': '#E4E2DD',
+        'on-surface': '#202522',
+        'on-surface-variant': '#474743',
+        'outline': '#787772',
+        'outline-variant': '#C8C6C1',
+        'error': '#93000A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'warning': '#904D09',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDCC4',
+        'on-warning-container': '#2F1400',
+        'success': '#183E35',
+        'on-success': '#FFFFFF',
+        'success-container': '#D9E7CB',
+        'on-success-container': '#141E0D',
+        'info': '#1D4D5A',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBF5FF',
+        'on-info-container': '#001F27',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1px', fontWeight: '600' }],
+        'display-xl-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '320ms',
+        'cinematic-reveal': '700ms',
+        'ken-burns': '18000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'cinematic-reveal': '0ms',
+        'ken-burns': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'cinematic-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'ken-burns': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Ivory Application Header -->
+    <header class="bg-surface border-b border-outline-variant sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-6 md:px-10 h-16 flex items-center justify-between gap-6">
+        <a href="../landing/LandingPage.html" class="inline-flex items-center gap-2.5 text-on-surface">
+          <svg class="w-7 h-7 text-primary" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M4 27L13.5 11L20 21.5L24.5 15L32 27H4Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+            <circle cx="26" cy="9" r="2" fill="#CF9874"></circle>
+          </svg>
+          <span class="font-headline text-title-lg text-on-surface">Smart Itinerary</span>
+        </a>
+
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-8">
+          <a href="../landing/LandingPage.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">Home</a>
+          <a href="TripPlanner.html" class="font-label text-label-lg text-primary border-b-2 border-primary py-5">Plan a Trip</a>
+          <a href="../my-trips/MyTrips.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">My Trips</a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <a href="TripPlanner.html" class="hidden sm:inline-flex items-center px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md">Plan Your Journey</a>
+          <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant text-on-surface">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Split-Screen Composition -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12">
+
+      <!-- Left Scenic Column -->
+      <aside class="lg:col-span-5 relative min-h-64 lg:min-h-[1024px] bg-primary text-on-primary overflow-hidden flex flex-col justify-end p-8 md:p-12" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrDBxx-lbjAow_b3jzjigtbEpAcGAPfbLSqUvBo78pYCwIPidCEkh1nhzvPS7ggPHyMTWMlEoLXAtJZccNcsUbEIK8TEO3eEvEGc8Qinq84Y-ee66MPCsWfIxZpFioNXY4ocJqzZX1ndq8fTX3_dDaqf7NPEx5u0pLPE0DtlIqBlGtWjkd7g9RAuNCccbDhV1nRBYBL3vsvzfw3YYHE9CHIYNlTOi5PMDIGsshoqxQ2S6qW87DveA9JdX-pgFgHvnQ" alt="Winding mountain pass through lush valleys at golden hour" class="absolute inset-0 w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-charcoal/95 via-charcoal/75 to-charcoal/55"></div>
+        <!-- Subtle Topographic Contour Lines -->
+        <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-30" viewBox="0 0 600 800" fill="none" aria-hidden="true">
+          <path d="M-40 200 C 140 160, 260 280, 620 180" stroke="#F7F5EF" stroke-width="1"></path>
+          <path d="M-40 260 C 160 220, 280 340, 620 240" stroke="#CF9874" stroke-width="1" stroke-dasharray="6 6"></path>
+          <path d="M-40 320 C 180 280, 300 400, 620 300" stroke="#B9C7AC" stroke-width="1"></path>
+        </svg>
+
+        <div class="relative z-10 max-w-md">
+          <p class="inline-block px-3 py-1 rounded-full bg-charcoal/80 font-label text-label-md uppercase tracking-widest text-secondary-container mb-3">Step 1 of 3 · Trip Details</p>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-primary text-balance">
+            Let&#39;s plan your journey.
+          </h1>
+          <p class="font-body text-body-lg text-on-primary mt-4 text-pretty">
+            Start with only three essentials—where you begin, the places calling to you, and who is travelling. Everything else is optional.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Right Ivory Planning Form -->
+      <section class="lg:col-span-7 bg-surface px-6 md:px-14 py-10 md:py-14 flex flex-col justify-between">
+        <div class="max-w-2xl w-full mx-auto">
+
+          <!-- Three-Step Navigation -->
+          <nav aria-label="Planning steps" class="flex items-center gap-3 sm:gap-6 border-b border-outline-variant pb-5 mb-8 overflow-x-auto">
+            <a href="TripPlanner.html" class="inline-flex items-center gap-2 font-label text-label-lg text-primary whitespace-nowrap">
+              <span class="w-6 h-6 rounded-full bg-primary text-on-primary inline-flex items-center justify-center text-label-md tabular-nums">1</span>
+              <span>Trip Details</span>
+            </a>
+            <span class="text-outline-variant" aria-hidden="true">/</span>
+            <a href="../travel-preferences/TravelPreferences.html" class="inline-flex items-center gap-2 font-label text-label-lg text-on-surface-variant hover:text-on-surface whitespace-nowrap">
+              <span class="w-6 h-6 rounded-full border border-outline-variant text-on-surface-variant inline-flex items-center justify-center text-label-md tabular-nums">2</span>
+              <span>Preferences</span>
+            </a>
+            <span class="text-outline-variant" aria-hidden="true">/</span>
+            <a href="../review-journey/ReviewJourney.html" class="inline-flex items-center gap-2 font-label text-label-lg text-on-surface-variant hover:text-on-surface whitespace-nowrap">
+              <span class="w-6 h-6 rounded-full border border-outline-variant text-on-surface-variant inline-flex items-center justify-center text-label-md tabular-nums">3</span>
+              <span>Review</span>
+            </a>
+          </nav>
+
+          <form id="planner-form" class="flex flex-col gap-7" onsubmit="return false;">
+
+            <!-- Required Field 1: Starting Location -->
+            <div data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <label for="starting-location" class="font-label text-label-lg text-on-surface">
+                  Starting location <span class="text-error" aria-hidden="true">*</span>
+                </label>
+                <span class="font-label text-label-md text-primary">Required</span>
+              </div>
+              <input id="starting-location" type="text" value="Tokyo, Japan" placeholder="e.g., Tokyo, London, or New Delhi" class="w-full px-4 py-3 rounded-md bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+              <span class="font-body text-body-sm text-on-surface-variant">Free-text entry for any city, airport, or region worldwide.</span>
+            </div>
+
+            <!-- Required Field 2: Destinations (1-50 ordered chips) -->
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <label for="destination-input" class="font-label text-label-lg text-on-surface">
+                  Destinations <span class="text-error" aria-hidden="true">*</span>
+                </label>
+                <span class="font-label text-label-md text-on-surface-variant tabular-nums"><span id="dest-count">2</span> / 50 entries</span>
+              </div>
+
+              <div class="relative flex items-center gap-2">
+                <input id="destination-input" type="text" placeholder="Type a city, region, or attraction and press Enter" class="flex-1 px-4 py-3 rounded-md bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                <button id="add-dest-btn" type="button" class="px-4 py-3 rounded-md bg-surface-container-low border border-outline-variant font-label text-label-lg text-on-surface hover:bg-surface-container">
+                  Add
+                </button>
+              </div>
+
+              <!-- Ordered Removable Destination Chips -->
+              <div id="destination-chips" class="flex flex-wrap gap-2.5 pt-2" aria-live="polite">
+                <span data-component-id="chip-input" data-component-type="chip" data-component-variant="input" class="inline-flex items-center gap-2 pl-3.5 pr-2 py-1.5 rounded-full bg-tertiary-container text-on-tertiary-container border border-tertiary font-label text-label-md">
+                  <span data-design-text-token="label-md">1. Kyoto, Japan</span>
+                  <button type="button" aria-label="Remove Kyoto, Japan" class="remove-chip w-5 h-5 rounded-full inline-flex items-center justify-center hover:bg-surface-container-lowest">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+                  </button>
+                </span>
+                <span data-component-id="chip-input" data-component-type="chip" data-component-variant="input" class="inline-flex items-center gap-2 pl-3.5 pr-2 py-1.5 rounded-full bg-tertiary-container text-on-tertiary-container border border-tertiary font-label text-label-md">
+                  <span data-design-text-token="label-md">2. Nara Park, Nara</span>
+                  <button type="button" aria-label="Remove Nara Park, Nara" class="remove-chip w-5 h-5 rounded-full inline-flex items-center justify-center hover:bg-surface-container-lowest">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+                  </button>
+                </span>
+              </div>
+              <span class="font-body text-body-sm text-on-surface-variant">Preserves your exact entered order and geographic qualifiers.</span>
+            </div>
+
+            <!-- Required Field 3: Number of Travellers (1-100 stepper) -->
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <label for="traveller-count" class="font-label text-label-lg text-on-surface">
+                  Number of travellers <span class="text-error" aria-hidden="true">*</span>
+                </label>
+                <span class="font-label text-label-md text-on-surface-variant">1–100 travellers</span>
+              </div>
+
+              <div class="inline-flex items-center gap-4 bg-surface-container-lowest border border-outline-variant rounded-lg p-2 w-fit">
+                <button id="dec-traveller" type="button" aria-label="Decrease travellers" class="w-10 h-10 rounded-md bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container">
+                  <span class="material-symbols-outlined" aria-hidden="true">remove</span>
+                </button>
+                <input id="traveller-count" type="number" min="1" max="100" value="2" class="w-16 text-center bg-transparent border-0 font-title text-title-lg text-on-surface tabular-nums focus:ring-0">
+                <button id="inc-traveller" type="button" aria-label="Increase travellers" class="w-10 h-10 rounded-md bg-surface-container-low text-on-surface flex items-center justify-center hover:bg-surface-container">
+                  <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Expandable Optional Trip Details -->
+            <details class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 group" open>
+              <summary class="flex items-center justify-between cursor-pointer list-none">
+                <div>
+                  <h2 class="font-title text-title-md text-on-surface">Optional Dates, Duration &amp; Route Type</h2>
+                  <p class="font-body text-body-sm text-on-surface-variant mt-0.5">Flexible dates, AI-decided duration (up to 14 days), and round-trip defaults.</p>
+                </div>
+                <span class="material-symbols-outlined text-on-surface-variant transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>
+              </summary>
+
+              <div class="pt-6 mt-5 border-t border-outline-variant flex flex-col gap-6">
+                <!-- Trip Duration with prominent Let AI decide -->
+                <div class="flex flex-col gap-2">
+                  <span class="font-label text-label-lg text-on-surface">Trip duration</span>
+                  <div class="flex flex-wrap items-center gap-3">
+                    <button id="ai-duration-btn" type="button" aria-pressed="true" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md">
+                      <span class="material-symbols-outlined text-body-md" aria-hidden="true">auto_awesome</span>
+                      <span>Let AI decide</span>
+                    </button>
+                    <div class="flex items-center gap-2">
+                      <input id="duration-days" type="number" min="1" max="14" placeholder="1–14" class="w-24 px-3 py-2 rounded-md bg-surface border border-outline-variant text-body-md tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                      <span class="font-body text-body-sm text-on-surface-variant">days (max 14)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Flexible Travel Dates -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <label class="flex flex-col gap-1.5">
+                    <span class="font-label text-label-md text-on-surface">Start date (optional)</span>
+                    <input type="date" class="px-3.5 py-2.5 rounded-md bg-surface border border-outline-variant text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                  </label>
+                  <label class="flex flex-col gap-1.5">
+                    <span class="font-label text-label-md text-on-surface">End date (optional)</span>
+                    <input type="date" class="px-3.5 py-2.5 rounded-md bg-surface border border-outline-variant text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                  </label>
+                </div>
+
+                <!-- Round Trip or One-Way + Ending Location -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+                  <div class="flex flex-col gap-1.5">
+                    <span class="font-label text-label-md text-on-surface">Trip type</span>
+                    <div class="grid grid-cols-2 gap-2 p-1 rounded-lg bg-surface-container-low border border-outline-variant">
+                      <button type="button" id="trip-round" class="py-2 rounded-md bg-primary text-on-primary font-label text-label-md">Round trip</button>
+                      <button type="button" id="trip-oneway" class="py-2 rounded-md text-on-surface-variant font-label text-label-md hover:text-on-surface">One-way</button>
+                    </div>
+                  </div>
+
+                  <label class="flex flex-col gap-1.5">
+                    <span class="font-label text-label-md text-on-surface">Ending location (optional)</span>
+                    <input type="text" placeholder="Defaults to starting location" class="px-3.5 py-2.5 rounded-md bg-surface border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary">
+                  </label>
+                </div>
+              </div>
+            </details>
+
+            <!-- Action Bar -->
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-outline-variant">
+              <a href="../landing/LandingPage.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface">Back to Home</a>
+              <a href="../travel-preferences/TravelPreferences.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity">
+                <span data-design-text-token="label-lg">Continue to Preferences</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+
+          </form>
+        </div>
+      </section>
+    </main>
+
+  </div>
+
+  <dialog id="mobile-nav-drawer" aria-labelledby="drawer-title" class="bg-surface text-on-surface p-6 w-80 max-w-full min-h-[1024px] m-0 border-r border-outline-variant" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between mb-8">
+      <h2 id="drawer-title" class="font-headline text-headline-sm text-on-surface">Smart Itinerary</h2>
+      <button id="close-drawer-btn" type="button" aria-label="Close navigation menu" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <nav class="flex flex-col gap-4">
+      <a href="../landing/LandingPage.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">Home</a>
+      <a href="TripPlanner.html" class="font-title text-title-md text-primary py-2 border-b border-outline-variant">Plan a Trip</a>
+      <a href="../my-trips/MyTrips.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">My Trips</a>
+    </nav>
+  </dialog>
+
+  <script>
+    (function () {
+      var destInput = document.getElementById('destination-input');
+      var chipsContainer = document.getElementById('destination-chips');
+      var countEl = document.getElementById('dest-count');
+      var destinations = ['Kyoto, Japan', 'Nara Park, Nara'];
+
+      function renderChips() {
+        chipsContainer.innerHTML = '';
+        destinations.forEach(function (dest, idx) {
+          var chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-2 pl-3.5 pr-2 py-1.5 rounded-full bg-tertiary-container text-on-tertiary-container border border-tertiary font-label text-label-md';
+          chip.innerHTML = '<span>' + (idx + 1) + '. ' + dest.replace(/</g, '&lt;') + '</span><button type="button" aria-label="Remove ' + dest.replace(/"/g, '&quot;') + '" class="w-5 h-5 rounded-full inline-flex items-center justify-center hover:bg-surface-container-lowest"><span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span></button>';
+          chip.querySelector('button').addEventListener('click', function () {
+            destinations.splice(idx, 1);
+            renderChips();
+          });
+          chipsContainer.appendChild(chip);
+        });
+        countEl.textContent = String(destinations.length);
+      }
+
+      function addDest() {
+        var val = destInput.value.trim();
+        if (val && destinations.length < 50) {
+          destinations.push(val);
+          destInput.value = '';
+          renderChips();
+        }
+      }
+
+      destInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); addDest(); }
+      });
+      document.getElementById('add-dest-btn').addEventListener('click', addDest);
+      renderChips();
+
+      var countInput = document.getElementById('traveller-count');
+      document.getElementById('dec-traveller').addEventListener('click', function () {
+        var v = Math.max(1, Number(countInput.value || 1) - 1);
+        countInput.value = v;
+      });
+      document.getElementById('inc-traveller').addEventListener('click', function () {
+        var v = Math.min(100, Number(countInput.value || 1) + 1);
+        countInput.value = v;
+      });
+
+      var aiDurBtn = document.getElementById('ai-duration-btn');
+      var durInput = document.getElementById('duration-days');
+      aiDurBtn.addEventListener('click', function () {
+        var active = aiDurBtn.getAttribute('aria-pressed') === 'true';
+        aiDurBtn.setAttribute('aria-pressed', String(!active));
+        if (!active) {
+          durInput.value = '';
+          aiDurBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md';
+        } else {
+          aiDurBtn.className = 'inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-md';
+        }
+      });
+
+      var roundBtn = document.getElementById('trip-round');
+      var onewayBtn = document.getElementById('trip-oneway');
+      roundBtn.addEventListener('click', function () {
+        roundBtn.className = 'py-2 rounded-md bg-primary text-on-primary font-label text-label-md';
+        onewayBtn.className = 'py-2 rounded-md text-on-surface-variant font-label text-label-md hover:text-on-surface';
+      });
+      onewayBtn.addEventListener('click', function () {
+        onewayBtn.className = 'py-2 rounded-md bg-primary text-on-primary font-label text-label-md';
+        roundBtn.className = 'py-2 rounded-md text-on-surface-variant font-label text-label-md hover:text-on-surface';
+      });
+
+      var drawer = document.getElementById('mobile-nav-drawer');
+      document.getElementById('mobile-menu-btn').addEventListener('click', function () { drawer.showModal(); });
+      document.getElementById('close-drawer-btn').addEventListener('click', function () { drawer.close(); });
+    })();
+  </script>
+
+
+</body></html>

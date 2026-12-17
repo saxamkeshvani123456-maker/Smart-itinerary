@@ -1,0 +1,374 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Review Your Journey — Smart Itinerary</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-ivory': '#F7F5EF',
+        'deep-forest': '#183E35',
+        'muted-sage': '#B9C7AC',
+        'warm-clay': '#CF9874',
+        'charcoal': '#202522',
+        'primary': '#183E35',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D9E7CB',
+        'on-primary-container': '#141E0D',
+        'secondary': '#CF9874',
+        'on-secondary': '#202522',
+        'secondary-container': '#FFEDE4',
+        'on-secondary-container': '#311300',
+        'tertiary': '#B9C7AC',
+        'on-tertiary': '#141E0D',
+        'tertiary-container': '#E7F5D9',
+        'on-tertiary-container': '#141E0D',
+        'surface': '#F7F5EF',
+        'surface-container-lowest': '#FEFCF6',
+        'surface-container-low': '#F3F1EB',
+        'surface-container': '#EAE7DF',
+        'surface-container-high': '#E4E2DD',
+        'on-surface': '#202522',
+        'on-surface-variant': '#474743',
+        'outline': '#787772',
+        'outline-variant': '#C8C6C1',
+        'error': '#93000A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'warning': '#904D09',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDCC4',
+        'on-warning-container': '#2F1400',
+        'success': '#183E35',
+        'on-success': '#FFFFFF',
+        'success-container': '#D9E7CB',
+        'on-success-container': '#141E0D',
+        'info': '#1D4D5A',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBF5FF',
+        'on-info-container': '#001F27',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1px', fontWeight: '600' }],
+        'display-xl-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '320ms',
+        'cinematic-reveal': '700ms',
+        'ken-burns': '18000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'cinematic-reveal': '0ms',
+        'ken-burns': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'cinematic-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'ken-burns': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Ivory Application Header -->
+    <header class="bg-surface border-b border-outline-variant sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-6 md:px-10 h-16 flex items-center justify-between gap-6">
+        <a href="../landing/LandingPage.html" class="inline-flex items-center gap-2.5 text-on-surface">
+          <svg class="w-7 h-7 text-primary" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M4 27L13.5 11L20 21.5L24.5 15L32 27H4Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+            <circle cx="26" cy="9" r="2" fill="#CF9874"></circle>
+          </svg>
+          <span class="font-headline text-title-lg text-on-surface">Smart Itinerary</span>
+        </a>
+
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-8">
+          <a href="../landing/LandingPage.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">Home</a>
+          <a href="../trip-planner/TripPlanner.html" class="font-label text-label-lg text-primary border-b-2 border-primary py-5">Plan a Trip</a>
+          <a href="../my-trips/MyTrips.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">My Trips</a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <a href="../trip-planner/TripPlanner.html" class="hidden sm:inline-flex items-center px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md">Plan Your Journey</a>
+          <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant text-on-surface">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-6 md:px-10 py-10 md:py-14">
+
+      <!-- Three-Step Navigation -->
+      <nav aria-label="Planning steps" class="flex items-center gap-3 sm:gap-6 border-b border-outline-variant pb-5 mb-10 overflow-x-auto">
+        <a href="../trip-planner/TripPlanner.html" class="inline-flex items-center gap-2 font-label text-label-lg text-on-surface-variant hover:text-on-surface whitespace-nowrap">
+          <span class="w-6 h-6 rounded-full bg-tertiary-container text-on-tertiary-container inline-flex items-center justify-center text-label-md">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+          </span>
+          <span>Trip Details</span>
+        </a>
+        <span class="text-outline-variant" aria-hidden="true">/</span>
+        <a href="../travel-preferences/TravelPreferences.html" class="inline-flex items-center gap-2 font-label text-label-lg text-on-surface-variant hover:text-on-surface whitespace-nowrap">
+          <span class="w-6 h-6 rounded-full bg-tertiary-container text-on-tertiary-container inline-flex items-center justify-center text-label-md">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+          </span>
+          <span>Preferences</span>
+        </a>
+        <span class="text-outline-variant" aria-hidden="true">/</span>
+        <a href="ReviewJourney.html" class="inline-flex items-center gap-2 font-label text-label-lg text-primary whitespace-nowrap">
+          <span class="w-6 h-6 rounded-full bg-primary text-on-primary inline-flex items-center justify-center text-label-md tabular-nums">3</span>
+          <span>Review</span>
+        </a>
+      </nav>
+
+      <!-- Header + Validation Toggle -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <p class="font-label text-label-md uppercase tracking-widest text-primary mb-2">Step 3 of 3 · Final Confirmation</p>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface">
+            Review your journey.
+          </h1>
+          <p class="font-body text-body-lg text-on-surface-variant mt-2">
+            Confirm your entered details, applied defaults, and areas where AI will decide before generation begins.
+          </p>
+        </div>
+
+        <button id="toggle-validation-btn" type="button" class="self-start md:self-auto px-4 py-2 rounded-full border border-outline-variant bg-surface-container-lowest font-label text-label-md text-on-surface-variant hover:text-on-surface">
+          Preview Backend Validation Warning
+        </button>
+      </div>
+
+      <!-- Backend Validation Banner (toggled for demo) -->
+      <div id="validation-banner" hidden class="mb-8 p-5 rounded-xl bg-warning-container text-on-warning-container border border-warning flex items-start gap-3">
+        <span class="material-symbols-outlined text-title-lg shrink-0 mt-0.5" aria-hidden="true">warning</span>
+        <div class="flex-1">
+          <h2 class="font-title text-title-md">Validation Notice from Planning Service</h2>
+          <p class="font-body text-body-md mt-1">
+            &#34;Nara Park, Nara&#34; is a specific attraction inside Nara Prefecture; transit times from Kyoto will be estimated. You may proceed or refine the label.
+          </p>
+        </div>
+      </div>
+
+      <!-- Provenance Legend -->
+      <div class="flex flex-wrap items-center gap-3 mb-8 p-4 rounded-xl bg-surface-container-low border border-outline-variant">
+        <span class="font-label text-label-md text-on-surface-variant mr-2">Source legend:</span>
+        <span class="px-3 py-1 rounded-full bg-primary/10 text-primary border border-primary/25 font-label text-label-md">User-provided</span>
+        <span class="px-3 py-1 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md">Applied default</span>
+        <span class="px-3 py-1 rounded-full bg-info-container text-on-info-container font-label text-label-md">Derived from dates</span>
+        <span class="px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md">Decided by AI</span>
+      </div>
+
+      <!-- Confirmation Sections -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+
+        <!-- Section 1: Route & Travellers -->
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between gap-5">
+          <div>
+            <div class="flex items-center justify-between border-b border-outline-variant pb-4 mb-5">
+              <h2 class="font-headline text-headline-sm text-on-surface">Route &amp; Travellers</h2>
+              <a href="../trip-planner/TripPlanner.html" class="font-label text-label-md text-primary hover:underline">Edit Details</a>
+            </div>
+
+            <dl class="flex flex-col gap-4">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <dt class="font-label text-label-md text-on-surface-variant">Starting location</dt>
+                  <dd class="font-title text-title-md text-on-surface mt-0.5">Tokyo, Japan</dd>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/25 font-label text-label-md shrink-0">User-provided</span>
+              </div>
+
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <dt class="font-label text-label-md text-on-surface-variant">Ordered destinations (2)</dt>
+                  <dd class="font-body text-body-md text-on-surface mt-1">1. Kyoto, Japan → 2. Nara Park, Nara</dd>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/25 font-label text-label-md shrink-0">User-provided</span>
+              </div>
+
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <dt class="font-label text-label-md text-on-surface-variant">Traveller count</dt>
+                  <dd class="font-title text-title-md text-on-surface tabular-nums mt-0.5">2 travellers</dd>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/25 font-label text-label-md shrink-0">User-provided</span>
+              </div>
+
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <dt class="font-label text-label-md text-on-surface-variant">Trip type</dt>
+                  <dd class="font-body text-body-md text-on-surface mt-0.5">Round trip</dd>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md shrink-0">Applied default</span>
+              </div>
+
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <dt class="font-label text-label-md text-on-surface-variant">Ending location</dt>
+                  <dd class="font-body text-body-md text-on-surface mt-0.5">Tokyo, Japan (matches start)</dd>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md shrink-0">Applied default</span>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        <!-- Section 2: Timing & Preferences -->
+        <section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 flex flex-col justify-between gap-5">
+          <div>
+            <div class="flex items-center justify-between border-b border-outline-variant pb-4 mb-5">
+              <h2 class="font-headline text-headline-sm text-on-surface">Timing &amp; Preferences</h2>
+              <a href="../travel-preferences/TravelPreferences.html" class="font-label text-label-md text-primary hover:underline">Edit Preferences</a>
+            </div>
+
+            <dl class="flex flex-col gap-4">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <dt class="font-label text-label-md text-on-surface-variant">Travel dates</dt>
+                  <dd class="font-body text-body-md text-on-surface mt-0.5">Flexible dates (no fixed calendar range)</dd>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-info-container text-on-info-container font-label text-label-md shrink-0">Derived from dates</span>
+              </div>
+
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <dt class="font-label text-label-md text-on-surface-variant">Trip duration</dt>
+                  <dd class="font-body text-body-md text-on-surface mt-0.5">Automatic pacing (up to 14 days)</dd>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md shrink-0">Decided by AI</span>
+              </div>
+
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <dt class="font-label text-label-md text-on-surface-variant">Accommodation preference</dt>
+                  <dd class="font-body text-body-md text-on-surface mt-0.5">Let AI decide</dd>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md shrink-0">Decided by AI</span>
+              </div>
+
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <dt class="font-label text-label-md text-on-surface-variant">Avoid preferences</dt>
+                  <dd class="font-body text-body-md text-on-surface mt-0.5">Avoid night travel, Avoid crowded places</dd>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/25 font-label text-label-md shrink-0">User-provided</span>
+              </div>
+
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <dt class="font-label text-label-md text-on-surface-variant">Special instructions</dt>
+                  <dd class="font-body text-body-sm text-on-surface-variant mt-0.5">&#34;Prefer quiet morning temple visits, vegetarian-friendly lunch stops, and unhurried afternoon walks.&#34;</dd>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/25 font-label text-label-md shrink-0">User-provided</span>
+              </div>
+
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <dt class="font-label text-label-md text-on-surface-variant">Images per attraction</dt>
+                  <dd class="font-title text-title-md text-on-surface tabular-nums mt-0.5">4 photographs</dd>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md shrink-0">Applied default</span>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Primary CTA -->
+      <div class="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-outline-variant">
+        <a href="../travel-preferences/TravelPreferences.html" class="px-5 py-2.5 rounded-full border border-outline-variant text-on-surface font-label text-label-lg hover:bg-surface-container-low">Back to Preferences</a>
+        <a href="../generating-itinerary/GeneratingItinerary.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-2.5 px-8 py-4 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">explore</span>
+          <span data-design-text-token="label-lg">Create My Itinerary</span>
+        </a>
+      </div>
+
+    </main>
+  </div>
+
+  <dialog id="mobile-nav-drawer" aria-labelledby="drawer-title" class="bg-surface text-on-surface p-6 w-80 max-w-full min-h-[1024px] m-0 border-r border-outline-variant" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between mb-8">
+      <h2 id="drawer-title" class="font-headline text-headline-sm text-on-surface">Smart Itinerary</h2>
+      <button id="close-drawer-btn" type="button" aria-label="Close navigation menu" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <nav class="flex flex-col gap-4">
+      <a href="../landing/LandingPage.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">Home</a>
+      <a href="../trip-planner/TripPlanner.html" class="font-title text-title-md text-primary py-2 border-b border-outline-variant">Plan a Trip</a>
+      <a href="../my-trips/MyTrips.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">My Trips</a>
+    </nav>
+  </dialog>
+
+  <script>
+    (function () {
+      var banner = document.getElementById('validation-banner');
+      document.getElementById('toggle-validation-btn').addEventListener('click', function () {
+        banner.hidden = !banner.hidden;
+      });
+      var drawer = document.getElementById('mobile-nav-drawer');
+      document.getElementById('mobile-menu-btn').addEventListener('click', function () { drawer.showModal(); });
+      document.getElementById('close-drawer-btn').addEventListener('click', function () { drawer.close(); });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,91 @@
+<!-- VARIANT: Standard -->
+<div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: modal-standard -->
+      <dialog
+        data-component-id="modal-standard"
+        data-component-type="modal"
+        data-component-variant="standard"
+        aria-labelledby="modal-standard-01-title"
+        aria-describedby="modal-standard-01-desc modal-standard-01-body"
+        class="rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant p-6 max-w-lg w-full shadow-xl"
+      >
+        <header class="flex items-start justify-between gap-4 mb-4">
+          <div>
+            <h2 id="modal-standard-01-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Add your own photo</h2>
+            <p id="modal-standard-01-desc" data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant mt-1">JPEG, PNG, or WebP up to 5 MiB (max 8 per gallery).</p>
+          </div>
+          <button type="button" aria-label="Close dialog" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center hover:bg-surface-container-low">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <div id="modal-standard-01-body" class="py-2">
+          <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant">Drop a photograph here or browse your device.</p>
+        </div>
+
+        <footer class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-outline-variant">
+          <button type="button" class="px-4 py-2 rounded-full border border-outline-variant text-on-surface font-label text-label-lg">
+            <span data-design-text-token="label-lg">Cancel</span>
+          </button>
+          <button type="button" class="px-5 py-2 rounded-full bg-primary text-on-primary font-label text-label-lg">
+            <span data-design-text-token="label-lg">Upload Photo</span>
+          </button>
+        </footer>
+      </dialog>
+    </div>
+
+<!-- VARIANT: Alert -->
+<div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: modal-alert -->
+      <dialog
+        role="alertdialog"
+        data-component-id="modal-alert"
+        data-component-type="modal"
+        data-component-variant="alert"
+        aria-labelledby="modal-alert-01-title"
+        aria-describedby="modal-alert-01-body"
+        class="rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant p-6 max-w-md w-full shadow-xl"
+      >
+        <header class="mb-3">
+          <h2 id="modal-alert-01-title" data-design-text-token="headline-sm" class="font-headline text-headline-sm text-on-surface">Delete saved itinerary?</h2>
+        </header>
+
+        <div id="modal-alert-01-body" class="mb-6">
+          <p data-design-text-token="body-md" class="text-body-md text-on-surface-variant">This journey will be permanently removed from My Trips.</p>
+        </div>
+
+        <footer class="flex items-center justify-end gap-3">
+          <button type="button" class="px-4 py-2 rounded-full border border-outline-variant text-on-surface font-label text-label-lg">
+            <span data-design-text-token="label-lg">Keep Itinerary</span>
+          </button>
+          <button type="button" class="px-5 py-2 rounded-full bg-error text-on-error font-label text-label-lg">
+            <span data-design-text-token="label-lg">Delete Itinerary</span>
+          </button>
+        </footer>
+      </dialog>
+    </div>
+
+<!-- VARIANT: Drawer -->
+<div class="flex flex-wrap items-center gap-4">
+      <!-- COMPONENT: modal-drawer -->
+      <dialog
+        data-component-id="modal-drawer"
+        data-component-type="modal"
+        data-component-variant="drawer"
+        aria-labelledby="modal-drawer-01-title"
+        class="bg-surface text-on-surface p-6 w-80 max-w-full min-h-screen m-0 border-r border-outline-variant"
+      >
+        <header class="flex items-center justify-between mb-6">
+          <h2 id="modal-drawer-01-title" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Smart Itinerary</h2>
+          <button type="button" aria-label="Close dialog" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <nav class="flex flex-col gap-3">
+          <a href="#" class="text-body-lg text-on-surface py-2">Home</a>
+          <a href="#" class="text-body-lg text-on-surface py-2">Plan a Trip</a>
+          <a href="#" class="text-body-lg text-on-surface py-2">My Trips</a>
+        </nav>
+      </dialog>
+    </div>

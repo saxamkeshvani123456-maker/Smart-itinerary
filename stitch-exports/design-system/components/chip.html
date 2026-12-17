@@ -1,0 +1,61 @@
+<!-- VARIANT: Action -->
+<div class="flex flex-wrap items-center gap-3">
+      <!-- COMPONENT: chip-action -->
+      <button
+        data-component-id="chip-action"
+        data-component-type="chip"
+        data-component-variant="action"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <span data-design-text-token="label-md">Avoid night travel</span>
+      </button>
+
+      <!-- COMPONENT: chip-filter-selected -->
+      <button
+        data-component-id="chip-filter-selected"
+        data-component-type="chip"
+        data-component-variant="filter"
+        aria-pressed="true"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <span class="material-symbols-outlined text-body-md" aria-hidden="true">check</span>
+        <span data-design-text-token="label-md">Avoid crowded places</span>
+      </button>
+    </div>
+
+<!-- VARIANT: Input -->
+<div class="flex flex-wrap items-center gap-3">
+      <!-- COMPONENT: chip-input -->
+      <span
+        data-component-id="chip-input"
+        data-component-type="chip"
+        data-component-variant="input"
+        class="inline-flex items-center gap-2 pl-3.5 pr-2 py-1.5 rounded-full bg-tertiary-container text-on-tertiary-container border border-tertiary font-label text-label-md"
+      >
+        <span data-design-text-token="label-md">1. Kyoto, Japan</span>
+        <button
+          type="button"
+          aria-label="Remove Kyoto, Japan"
+          class="inline-flex items-center justify-center w-5 h-5 rounded-full hover:bg-surface-container-lowest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+        </button>
+      </span>
+    </div>
+
+<!-- VARIANT: With Icon -->
+<div class="flex flex-wrap items-center gap-3">
+      <!-- COMPONENT: chip-with-icon -->
+      <button
+        data-component-id="chip-with-icon"
+        data-component-type="chip"
+        data-component-variant="with-icon"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      >
+        <span class="material-symbols-outlined text-body-md" aria-hidden="true">auto_awesome</span>
+        <span data-design-text-token="label-md">Let AI decide</span>
+      </button>
+    </div>

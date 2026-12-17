@@ -1,0 +1,344 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Trips — Smart Itinerary</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-ivory': '#F7F5EF',
+        'deep-forest': '#183E35',
+        'muted-sage': '#B9C7AC',
+        'warm-clay': '#CF9874',
+        'charcoal': '#202522',
+        'primary': '#183E35',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#D9E7CB',
+        'on-primary-container': '#141E0D',
+        'secondary': '#CF9874',
+        'on-secondary': '#202522',
+        'secondary-container': '#FFEDE4',
+        'on-secondary-container': '#311300',
+        'tertiary': '#B9C7AC',
+        'on-tertiary': '#141E0D',
+        'tertiary-container': '#E7F5D9',
+        'on-tertiary-container': '#141E0D',
+        'surface': '#F7F5EF',
+        'surface-container-lowest': '#FEFCF6',
+        'surface-container-low': '#F3F1EB',
+        'surface-container': '#EAE7DF',
+        'surface-container-high': '#E4E2DD',
+        'on-surface': '#202522',
+        'on-surface-variant': '#474743',
+        'outline': '#787772',
+        'outline-variant': '#C8C6C1',
+        'error': '#93000A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#410002',
+        'warning': '#904D09',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FFDCC4',
+        'on-warning-container': '#2F1400',
+        'success': '#183E35',
+        'on-success': '#FFFFFF',
+        'success-container': '#D9E7CB',
+        'on-success-container': '#141E0D',
+        'info': '#1D4D5A',
+        'on-info': '#FFFFFF',
+        'info-container': '#DBF5FF',
+        'on-info-container': '#001F27',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '64px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['64px', { lineHeight: '70px', letterSpacing: '-1px', fontWeight: '600' }],
+        'display-xl-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg': ['48px', { lineHeight: '54px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '500' }],
+        'headline-sm': ['22px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '500' }],
+        'title-lg': ['18px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '320ms',
+        'cinematic-reveal': '700ms',
+        'ken-burns': '18000ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'cinematic-reveal': '0ms',
+        'ken-burns': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'cinematic-reveal': 'cubic-bezier(0.16, 1, 0.3, 1)',
+        'ken-burns': 'ease-in-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Ivory Application Header -->
+    <header class="bg-surface border-b border-outline-variant sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-6 md:px-10 h-16 flex items-center justify-between gap-6">
+        <a href="../landing/LandingPage.html" class="inline-flex items-center gap-2.5 text-on-surface">
+          <svg class="w-7 h-7 text-primary" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <path d="M4 27L13.5 11L20 21.5L24.5 15L32 27H4Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+            <circle cx="26" cy="9" r="2" fill="#CF9874"></circle>
+          </svg>
+          <span class="font-headline text-title-lg text-on-surface">Smart Itinerary</span>
+        </a>
+
+        <nav aria-label="Primary" class="hidden md:flex items-center gap-8">
+          <a href="../landing/LandingPage.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">Home</a>
+          <a href="../trip-planner/TripPlanner.html" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">Plan a Trip</a>
+          <a href="MyTrips.html" class="font-label text-label-lg text-primary border-b-2 border-primary py-5">My Trips</a>
+        </nav>
+
+        <div class="flex items-center gap-3">
+          <a href="../trip-planner/TripPlanner.html" class="hidden sm:inline-flex items-center px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md">Plan New Trip</a>
+          <button id="mobile-menu-btn" type="button" aria-label="Open navigation menu" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border border-outline-variant text-on-surface">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-6 md:px-10 py-10 md:py-14">
+
+      <!-- Page Header + State Previewer -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div>
+          <p class="font-label text-label-md uppercase tracking-widest text-primary mb-2">Personal Travel Journal</p>
+          <h1 data-design-text-token="display-lg" class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface">
+            My Trips
+          </h1>
+          <p class="font-body text-body-lg text-on-surface-variant mt-2">
+            Itineraries generated by Smart Itinerary are saved here automatically.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-view="list" class="trips-view-btn px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md">Saved Trips</button>
+          <button type="button" data-view="loading" class="trips-view-btn px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md">Loading Skeleton</button>
+          <button type="button" data-view="empty" class="trips-view-btn px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md">Empty State</button>
+          <button type="button" data-view="unavailable" class="trips-view-btn px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md">History Unavailable</button>
+        </div>
+      </div>
+
+      <!-- STATE 1: SAVED TRIPS EDITORIAL GRID -->
+      <section id="view-list" class="flex flex-col gap-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+          <!-- Saved Trip 1 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col justify-between shadow-sm">
+            <div>
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCRklI0wz-KzQgvM8ZuGamUNn-8loQei6P_wvo9nkkS0PsdEitSYMRJJsWYfTKn5L_3N2H_GZnmta8Pg1HFSE6NnZAicVs1jVfVIwnlGVqpodCCUV7J9X8mce3f-UcNcLXIkp7nsiAzw9bpYNjZXX6l08IWM4MCO_tIALAGQXsgXry3w2IvBiwubr7LunFHgriLTU1-9IB0WKFfHyx_gqJiJTR0Dl3gsr-3FvRJYl0flqdnl9jG5pxmwpeUxCo" alt="Kyoto and Nara cover" class="w-full h-48 object-cover">
+              <div class="p-6">
+                <span class="px-2.5 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container font-label text-label-md">Saved to My Trips</span>
+                <h2 class="font-headline text-headline-sm text-on-surface mt-3">Autumn Quietude: Kyoto &amp; Nara</h2>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1 tabular-nums">4 Days · 2 Travellers · Kyoto, Nara Park</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-3 tabular-nums">Created Dec 16, 2026 · Modified Dec 16, 2026</p>
+              </div>
+            </div>
+            <footer class="px-6 py-4 border-t border-outline-variant flex items-center justify-between gap-3">
+              <a href="../itinerary-results/ItineraryResults.html" class="px-5 py-2 rounded-full bg-primary text-on-primary font-label text-label-md">Open Itinerary</a>
+              <button type="button" class="delete-trip-btn px-3 py-2 rounded-full text-error font-label text-label-md hover:bg-error-container">Delete</button>
+            </footer>
+          </article>
+
+          <!-- Saved Trip 2 -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col justify-between shadow-sm">
+            <div>
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDxJM-nppKtsVXSVNUkCl2cuJaTl8lBru6oWP0XcNYZeu2bgE5HDipiVl0OdvpOELxELiLWwUKermWCFZshWfdDcfy9fax62oNCMfOAbAM9YKF-8GFsTUoJkpF3Z6snl82TsYL3_NkQ-rjDYt2VzV7Oywovix7_nnPxrdSVf9KXbxvPik9H8UNE1OCxiAuD11BxNBZ-XeIVTOL4MAbVMM7Mhzac99gEyTEhxNhFoaVZ7ooPBM2cCA" alt="Jaipur and Udaipur cover" class="w-full h-48 object-cover">
+              <div class="p-6">
+                <h2 class="font-headline text-headline-sm text-on-surface">Royal Lakes: Jaipur &amp; Udaipur</h2>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1 tabular-nums">5 Days · 4 Travellers · Jaipur, Udaipur</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-3 tabular-nums">Created Dec 11, 2026 · Modified Dec 12, 2026</p>
+              </div>
+            </div>
+            <footer class="px-6 py-4 border-t border-outline-variant flex items-center justify-between gap-3">
+              <a href="../itinerary-results/ItineraryResults.html" class="px-5 py-2 rounded-full bg-primary text-on-primary font-label text-label-md">Open Itinerary</a>
+              <button type="button" class="delete-trip-btn px-3 py-2 rounded-full text-error font-label text-label-md hover:bg-error-container">Delete</button>
+            </footer>
+          </article>
+
+          <!-- Saved Trip 3 (Neutral Illustrated Placeholder when photo unavailable) -->
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden flex flex-col justify-between shadow-sm">
+            <div>
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrClGwcmiE_zRZJpNa12HAphI5xU0X7EiMYOf1IzaFLhL5Txda-rvNjOElFGle3o0SK2KsooQnyQfcnHVzqnN4oq5L-90GoPlHKcPTPlbDCIeu1tCO-TkNqbpEDpBOoXEi8O9wAMJ_P6LOzMm21zSggaLreAYVno1xaKlFED8zJCmD9tMwXeKlMdHQGgeppdeEx4-kZwO9FHJDOwIq41ufVgBDowxFiqzXyMmZ7TPlQ1vq6HvRG9-SePNkhpIxnIcMQ1AJrPnwBdWPg" alt="Topographic travel journal placeholder" class="w-full h-48 object-cover">
+              <div class="p-6">
+                <h2 class="font-headline text-headline-sm text-on-surface">Amalfi Cliffside Trails</h2>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1 tabular-nums">Created Dec 04, 2026 · Modified Dec 04, 2026</p>
+              </div>
+            </div>
+            <footer class="px-6 py-4 border-t border-outline-variant flex items-center justify-between gap-3">
+              <a href="../itinerary-results/ItineraryResults.html" class="px-5 py-2 rounded-full bg-primary text-on-primary font-label text-label-md">Open Itinerary</a>
+              <button type="button" class="delete-trip-btn px-3 py-2 rounded-full text-error font-label text-label-md hover:bg-error-container">Delete</button>
+            </footer>
+          </article>
+
+        </div>
+
+        <div class="flex justify-center pt-4">
+          <button type="button" class="px-6 py-2.5 rounded-full border border-outline-variant bg-surface-container-lowest text-on-surface font-label text-label-lg hover:bg-surface-container-low">
+            Load More Saved Trips
+          </button>
+        </div>
+      </section>
+
+      <!-- STATE 2: LOADING SKELETON -->
+      <section id="view-loading" hidden class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden p-6 animate-pulse">
+          <div class="h-44 rounded-lg bg-surface-container mb-4"></div>
+          <div class="h-6 w-3/4 rounded bg-surface-container mb-2"></div>
+          <div class="h-4 w-1/2 rounded bg-surface-container"></div>
+        </div>
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden p-6 animate-pulse">
+          <div class="h-44 rounded-lg bg-surface-container mb-4"></div>
+          <div class="h-6 w-3/4 rounded bg-surface-container mb-2"></div>
+          <div class="h-4 w-1/2 rounded bg-surface-container"></div>
+        </div>
+        <div class="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden p-6 animate-pulse">
+          <div class="h-44 rounded-lg bg-surface-container mb-4"></div>
+          <div class="h-6 w-3/4 rounded bg-surface-container mb-2"></div>
+          <div class="h-4 w-1/2 rounded bg-surface-container"></div>
+        </div>
+      </section>
+
+      <!-- STATE 3: EMPTY SAVED-TRIP STATE -->
+      <section id="view-empty" hidden class="max-w-xl mx-auto text-center py-16">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrClGwcmiE_zRZJpNa12HAphI5xU0X7EiMYOf1IzaFLhL5Txda-rvNjOElFGle3o0SK2KsooQnyQfcnHVzqnN4oq5L-90GoPlHKcPTPlbDCIeu1tCO-TkNqbpEDpBOoXEi8O9wAMJ_P6LOzMm21zSggaLreAYVno1xaKlFED8zJCmD9tMwXeKlMdHQGgeppdeEx4-kZwO9FHJDOwIq41ufVgBDowxFiqzXyMmZ7TPlQ1vq6HvRG9-SePNkhpIxnIcMQ1AJrPnwBdWPg" alt="Travel journal illustration" class="w-64 h-40 object-cover rounded-xl mx-auto mb-6 border border-outline-variant">
+        <h2 class="font-headline text-headline-lg text-on-surface">Every great adventure begins with an idea.</h2>
+        <p class="font-body text-body-md text-on-surface-variant mt-3">
+          When you generate an itinerary, it is saved here automatically so you can revisit timelines and galleries anytime.
+        </p>
+        <a href="../trip-planner/TripPlanner.html" class="mt-6 inline-flex items-center gap-2 px-7 py-3 rounded-full bg-primary text-on-primary font-label text-label-lg">
+          <span>Plan Your First Journey</span>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+        </a>
+      </section>
+
+      <!-- STATE 4: HISTORY UNAVAILABLE -->
+      <section id="view-unavailable" hidden class="max-w-xl mx-auto text-center py-16 bg-surface-container-lowest border border-outline-variant rounded-xl p-8">
+        <span class="material-symbols-outlined text-headline-lg text-warning mb-3" aria-hidden="true">cloud_off</span>
+        <h2 class="font-headline text-headline-md text-on-surface">Saved trip history is currently unavailable</h2>
+        <p class="font-body text-body-md text-on-surface-variant mt-2">
+          We couldn&#39;t reach the saved itineraries service right now. You can retry or start planning a new trip.
+        </p>
+        <div class="mt-6 flex justify-center gap-3">
+          <button type="button" onclick="location.reload()" class="px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-md">Retry</button>
+          <a href="../trip-planner/TripPlanner.html" class="px-5 py-2.5 rounded-full border border-outline-variant text-on-surface font-label text-label-md">Plan New Trip</a>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <dialog id="delete-modal" role="alertdialog" data-component-id="modal-alert" data-component-type="modal" data-component-variant="alert" aria-labelledby="del-title" class="rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant p-6 max-w-md w-full shadow-xl">
+    <header class="mb-3">
+      <h2 id="del-title" class="font-headline text-headline-sm text-on-surface">Delete saved itinerary?</h2>
+    </header>
+    <p class="font-body text-body-md text-on-surface-variant mb-6">This journey and its saved metadata will be permanently removed from My Trips.</p>
+    <footer class="flex items-center justify-end gap-3">
+      <button id="del-cancel" type="button" class="px-4 py-2 rounded-full border border-outline-variant text-on-surface font-label text-label-lg">Keep Itinerary</button>
+      <button id="del-confirm" type="button" class="px-5 py-2 rounded-full bg-error text-on-error font-label text-label-lg">Delete Itinerary</button>
+    </footer>
+  </dialog>
+
+  <dialog id="mobile-nav-drawer" aria-labelledby="drawer-title" class="bg-surface text-on-surface p-6 w-80 max-w-full min-h-[1024px] m-0 border-r border-outline-variant" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <header class="flex items-center justify-between mb-8">
+      <h2 id="drawer-title" class="font-headline text-headline-sm text-on-surface">Smart Itinerary</h2>
+      <button id="close-drawer-btn" type="button" aria-label="Close navigation menu" class="w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <nav class="flex flex-col gap-4">
+      <a href="../landing/LandingPage.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">Home</a>
+      <a href="../trip-planner/TripPlanner.html" class="font-title text-title-md text-on-surface py-2 border-b border-outline-variant">Plan a Trip</a>
+      <a href="MyTrips.html" class="font-title text-title-md text-primary py-2 border-b border-outline-variant">My Trips</a>
+    </nav>
+  </dialog>
+
+  <script>
+    (function () {
+      var views = ['list', 'loading', 'empty', 'unavailable'];
+      document.querySelectorAll('.trips-view-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var v = btn.getAttribute('data-view');
+          document.querySelectorAll('.trips-view-btn').forEach(function (b) {
+            b.className = 'trips-view-btn px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md';
+          });
+          btn.className = 'trips-view-btn px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md';
+          views.forEach(function (name) {
+            document.getElementById('view-' + name).hidden = name !== v;
+          });
+        });
+      });
+
+      var delModal = document.getElementById('delete-modal');
+      document.querySelectorAll('.delete-trip-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { delModal.showModal(); });
+      });
+      document.getElementById('del-cancel').addEventListener('click', function () { delModal.close(); });
+      document.getElementById('del-confirm').addEventListener('click', function () { delModal.close(); });
+
+      var drawer = document.getElementById('mobile-nav-drawer');
+      document.getElementById('mobile-menu-btn').addEventListener('click', function () { drawer.showModal(); });
+      document.getElementById('close-drawer-btn').addEventListener('click', function () { drawer.close(); });
+    })();
+  </script>
+
+
+</body></html>

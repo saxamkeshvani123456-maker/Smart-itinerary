@@ -1,0 +1,505 @@
+{
+  "isGeneratingComponents": false,
+  "components": [
+    {
+      "name": "Button",
+      "variants": [
+        {
+          "name": "Primary",
+          "html": "<div class=\"flex flex-wrap items-center gap-4\">\n      <div class=\"flex flex-col items-start gap-2\">\n        <span class=\"text-label-md text-on-surface-variant\">Default</span>\n        <!-- COMPONENT: button-primary -->\n        <button\n          data-component-id=\"button-primary\"\n          data-component-type=\"button\"\n          data-component-variant=\"primary\"\n          type=\"button\"\n          class=\"inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary text-on-primary font-label text-label-lg transition-transform duration-state-change ease-state-change hover:opacity-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface\"\n        >\n          <span data-design-text-token=\"label-lg\">Plan Your Journey</span>\n        </button>\n      </div>\n\n      <div class=\"flex flex-col items-start gap-2\">\n        <span class=\"text-label-md text-on-surface-variant\">Disabled</span>\n        <!-- COMPONENT: button-primary-disabled -->\n        <button\n          data-component-id=\"button-primary-disabled\"\n          data-component-type=\"button\"\n          data-component-variant=\"primary\"\n          type=\"button\"\n          disabled\n          class=\"inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-lg opacity-60 cursor-not-allowed\"\n        >\n          <span data-design-text-token=\"label-lg\">Plan Your Journey</span>\n        </button>\n      </div>\n\n      <div class=\"flex flex-col items-start gap-2\">\n        <span class=\"text-label-md text-on-surface-variant\">Secondary</span>\n        <!-- COMPONENT: button-secondary -->\n        <button\n          data-component-id=\"button-secondary\"\n          data-component-type=\"button\"\n          data-component-variant=\"secondary\"\n          type=\"button\"\n          class=\"inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-surface-container-low active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\"\n        >\n          <span data-design-text-token=\"label-lg\">Discover How It Works</span>\n        </button>\n      </div>\n\n      <div class=\"flex flex-col items-start gap-2\">\n        <span class=\"text-label-md text-on-surface-variant\">Destructive</span>\n        <!-- COMPONENT: button-destructive -->\n        <button\n          data-component-id=\"button-destructive\"\n          data-component-type=\"button\"\n          data-component-variant=\"destructive\"\n          type=\"button\"\n          class=\"inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-error text-on-error font-label text-label-lg transition-opacity duration-state-change ease-state-change hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-error\"\n        >\n          <span data-design-text-token=\"label-lg\">Delete Itinerary</span>\n        </button>\n      </div>\n    </div>"
+        },
+        {
+          "name": "Icon",
+          "html": "<div class=\"flex flex-wrap items-center gap-4\">\n      <!-- COMPONENT: button-icon -->\n      <button\n        data-component-id=\"button-icon\"\n        data-component-type=\"button\"\n        data-component-variant=\"icon\"\n        type=\"button\"\n        aria-label=\"Close dialog\"\n        class=\"inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-lowest text-on-surface border border-outline-variant transition-colors duration-state-change ease-state-change hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\"\n      >\n        <span class=\"material-symbols-outlined text-title-lg\" aria-hidden=\"true\">close</span>\n      </button>\n    </div>"
+        },
+        {
+          "name": "With Icon",
+          "html": "<div class=\"flex flex-wrap items-center gap-4\">\n      <!-- COMPONENT: button-with-icon -->\n      <button\n        data-component-id=\"button-with-icon\"\n        data-component-type=\"button\"\n        data-component-variant=\"with-icon\"\n        type=\"button\"\n        class=\"inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg transition-transform duration-state-change ease-state-change hover:opacity-95 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\"\n      >\n        <span class=\"material-symbols-outlined text-title-md\" aria-hidden=\"true\">explore</span>\n        <span data-design-text-token=\"label-lg\">Create My Itinerary</span>\n      </button>\n    </div>"
+        }
+      ],
+      "id": "button",
+      "filePath": "components/button.html",
+      "category": "Actions"
+    },
+    {
+      "name": "Card",
+      "category": "Containment",
+      "variants": [
+        {
+          "name": "Elevated",
+          "html": "<div class=\"flex flex-wrap items-stretch gap-6\">\n      <!-- COMPONENT: card-elevated -->\n      <article\n        data-component-id=\"card-elevated\"\n        data-component-type=\"card\"\n        data-component-variant=\"elevated\"\n        class=\"w-80 bg-surface-container-lowest border border-outline-variant rounded-lg overflow-hidden shadow-sm flex flex-col\"\n      >\n        <header class=\"p-5 pb-3\">\n          <h3 data-design-text-token=\"headline-sm\" class=\"font-headline text-headline-sm text-on-surface\">Kyoto &amp; Nara Autumn</h3>\n          <p data-design-text-token=\"body-sm\" class=\"text-body-sm text-on-surface-variant mt-1\">6 Days &middot; 2 Travellers</p>\n        </header>\n        <div class=\"px-5\">\n          <div class=\"w-full h-40 rounded-md bg-surface-container flex items-center justify-center border border-outline-variant\">\n            <span class=\"material-symbols-outlined text-on-surface-variant text-headline-md\" aria-hidden=\"true\">landscape</span>\n          </div>\n        </div>\n        <div class=\"p-5 pt-3\">\n          <p data-design-text-token=\"body-md\" class=\"text-body-md text-on-surface-variant\">\n            A calm rail-first itinerary weaving temple gardens, cedar trails, and quiet tea houses.\n          </p>\n        </div>\n      </article>\n    </div>"
+        },
+        {
+          "name": "Action",
+          "html": "<div class=\"flex flex-wrap items-stretch gap-6\">\n      <!-- COMPONENT: card-action -->\n      <article\n        data-component-id=\"card-action\"\n        data-component-type=\"card\"\n        data-component-variant=\"action\"\n        class=\"w-80 bg-surface-container-lowest border border-outline-variant rounded-lg p-5 flex flex-col justify-between gap-4 shadow-sm\"\n      >\n        <header>\n          <h3 data-design-text-token=\"headline-sm\" class=\"font-headline text-headline-sm text-on-surface\">Jaipur &amp; Udaipur Heritage</h3>\n          <p data-design-text-token=\"body-sm\" class=\"text-body-sm text-on-surface-variant mt-1\">Created Dec 14, 2026</p>\n        </header>\n        <div>\n          <p data-design-text-token=\"body-md\" class=\"text-body-md text-on-surface-variant\">\n            5 days &middot; Round trip from New Delhi &middot; 2 travellers\n          </p>\n        </div>\n        <footer class=\"flex items-center justify-between gap-3 pt-3 border-t border-outline-variant\">\n          <button type=\"button\" class=\"px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md\">\n            <span data-design-text-token=\"label-md\">Open Itinerary</span>\n          </button>\n          <button type=\"button\" class=\"px-3 py-2 rounded-full text-error font-label text-label-md hover:bg-error-container\">\n            <span data-design-text-token=\"label-md\">Delete</span>\n          </button>\n        </footer>\n      </article>\n    </div>"
+        },
+        {
+          "html": "<div class=\"flex flex-wrap items-stretch gap-6\">\n      <!-- COMPONENT: card-interactive -->\n      <a\n        href=\"#gallery\"\n        data-component-id=\"card-interactive\"\n        data-component-type=\"card\"\n        data-component-variant=\"interactive\"\n        class=\"w-72 bg-surface-container-lowest border border-outline-variant rounded-lg p-5 flex flex-col gap-3 transition-transform duration-state-change ease-state-change hover:-translate-y-0.5 hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\"\n      >\n        <header>\n          <h3 data-design-text-token=\"title-lg\" class=\"font-title text-title-lg text-on-surface\">Fushimi Inari Taisha</h3>\n          <p data-design-text-token=\"body-sm\" class=\"text-body-sm text-on-surface-variant\">Kyoto, Japan</p>\n        </header>\n        <div class=\"w-full h-32 rounded-md bg-surface-container flex items-center justify-center\">\n          <span class=\"material-symbols-outlined text-on-surface-variant text-headline-md\" aria-hidden=\"true\">photo_library</span>\n        </div>\n        <div>\n          <p data-design-text-token=\"body-md\" class=\"text-body-md text-on-surface-variant\">4 photographs available</p>\n        </div>\n      </a>\n\n      <!-- COMPONENT: card-interactive-2 -->\n      <div\n        role=\"button\"\n        tabindex=\"0\"\n        data-component-id=\"card-interactive-2\"\n        data-component-type=\"card\"\n        data-component-variant=\"interactive\"\n        class=\"w-72 bg-surface-container-lowest border border-outline-variant rounded-lg p-5 flex flex-col gap-2 cursor-pointer transition-colors duration-state-change ease-state-change hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\"\n      >\n        <header>\n          <h3 data-design-text-token=\"title-lg\" class=\"font-title text-title-lg text-on-surface\">Luxury</h3>\n          <p data-design-text-token=\"body-sm\" class=\"text-body-sm text-on-surface-variant\">Accommodation preference</p>\n        </header>\n        <div>\n          <p data-design-text-token=\"body-md\" class=\"text-body-md text-on-surface-variant\">Heritage palaces, boutique retreats, and refined comfort.</p>\n        </div>\n      </div>\n    </div>",
+          "name": "Interactive"
+        }
+      ],
+      "id": "card",
+      "filePath": "components/card.html"
+    },
+    {
+      "name": "Chip",
+      "variants": [
+        {
+          "name": "Action",
+          "html": "<div class=\"flex flex-wrap items-center gap-3\">\n      <!-- COMPONENT: chip-action -->\n      <button\n        data-component-id=\"chip-action\"\n        data-component-type=\"chip\"\n        data-component-variant=\"action\"\n        type=\"button\"\n        class=\"inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\"\n      >\n        <span data-design-text-token=\"label-md\">Avoid night travel</span>\n      </button>\n\n      <!-- COMPONENT: chip-filter-selected -->\n      <button\n        data-component-id=\"chip-filter-selected\"\n        data-component-type=\"chip\"\n        data-component-variant=\"filter\"\n        aria-pressed=\"true\"\n        type=\"button\"\n        class=\"inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\"\n      >\n        <span class=\"material-symbols-outlined text-body-md\" aria-hidden=\"true\">check</span>\n        <span data-design-text-token=\"label-md\">Avoid crowded places</span>\n      </button>\n    </div>"
+        },
+        {
+          "html": "<div class=\"flex flex-wrap items-center gap-3\">\n      <!-- COMPONENT: chip-input -->\n      <span\n        data-component-id=\"chip-input\"\n        data-component-type=\"chip\"\n        data-component-variant=\"input\"\n        class=\"inline-flex items-center gap-2 pl-3.5 pr-2 py-1.5 rounded-full bg-tertiary-container text-on-tertiary-container border border-tertiary font-label text-label-md\"\n      >\n        <span data-design-text-token=\"label-md\">1. Kyoto, Japan</span>\n        <button\n          type=\"button\"\n          aria-label=\"Remove Kyoto, Japan\"\n          class=\"inline-flex items-center justify-center w-5 h-5 rounded-full hover:bg-surface-container-lowest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\"\n        >\n          <span class=\"material-symbols-outlined text-body-md\" aria-hidden=\"true\">close</span>\n        </button>\n      </span>\n    </div>",
+          "name": "Input"
+        },
+        {
+          "html": "<div class=\"flex flex-wrap items-center gap-3\">\n      <!-- COMPONENT: chip-with-icon -->\n      <button\n        data-component-id=\"chip-with-icon\"\n        data-component-type=\"chip\"\n        data-component-variant=\"with-icon\"\n        type=\"button\"\n        class=\"inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-md transition-colors duration-state-change ease-state-change hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary\"\n      >\n        <span class=\"material-symbols-outlined text-body-md\" aria-hidden=\"true\">auto_awesome</span>\n        <span data-design-text-token=\"label-md\">Let AI decide</span>\n      </button>\n    </div>",
+          "name": "With Icon"
+        }
+      ],
+      "category": "Feedback",
+      "filePath": "components/chip.html",
+      "id": "chip"
+    },
+    {
+      "category": "Forms",
+      "id": "input-field",
+      "variants": [
+        {
+          "html": "<div class=\"flex flex-wrap items-start gap-6\">\n      <!-- COMPONENT: input-field-text -->\n      <label data-component-id=\"input-field-text\" data-component-type=\"input-field\" data-component-variant=\"text\" class=\"flex flex-col gap-1.5 w-80\">\n        <span data-design-text-token=\"label-lg\" class=\"font-label text-label-lg text-on-surface\">Starting location</span>\n        <input\n          type=\"text\"\n          placeholder=\"e.g., Tokyo, London, or New Delhi\"\n          aria-describedby=\"input-field-text-1-hint\"\n          class=\"w-full px-4 py-3 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none\"\n        >\n        <span id=\"input-field-text-1-hint\" data-design-text-token=\"body-sm\" class=\"text-body-sm text-on-surface-variant\">Where your journey begins.</span>\n      </label>\n    </div>",
+          "name": "Text"
+        },
+        {
+          "html": "<div class=\"flex flex-wrap items-start gap-6\">\n      <!-- COMPONENT: input-field-icon -->\n      <label data-component-id=\"input-field-icon\" data-component-type=\"input-field\" data-component-variant=\"with-icon\" class=\"flex flex-col gap-1.5 w-80\">\n        <span data-design-text-token=\"label-lg\" class=\"font-label text-label-lg text-on-surface\">Add destination</span>\n        <div class=\"relative flex items-center\">\n          <span class=\"material-symbols-outlined text-on-surface-variant text-title-lg absolute left-3.5 pointer-events-none\" aria-hidden=\"true\">location_on</span>\n          <input\n            type=\"text\"\n            placeholder=\"City, region, or attraction — press Enter\"\n            class=\"w-full pl-11 pr-4 py-3 rounded bg-surface-container-lowest border border-outline-variant text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none\"\n          >\n        </div>\n        <span data-design-text-token=\"body-sm\" class=\"text-body-sm text-on-surface-variant\">Supports 1–50 entries in your entered order.</span>\n      </label>\n    </div>",
+          "name": "With Icon"
+        }
+      ],
+      "name": "Input Field",
+      "filePath": "components/input-field.html"
+    },
+    {
+      "category": "Containment",
+      "id": "modal",
+      "filePath": "components/modal.html",
+      "name": "Modal",
+      "variants": [
+        {
+          "html": "<div class=\"flex flex-wrap items-center gap-4\">\n      <!-- COMPONENT: modal-standard -->\n      <dialog\n        data-component-id=\"modal-standard\"\n        data-component-type=\"modal\"\n        data-component-variant=\"standard\"\n        aria-labelledby=\"modal-standard-01-title\"\n        aria-describedby=\"modal-standard-01-desc modal-standard-01-body\"\n        class=\"rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant p-6 max-w-lg w-full shadow-xl\"\n      >\n        <header class=\"flex items-start justify-between gap-4 mb-4\">\n          <div>\n            <h2 id=\"modal-standard-01-title\" data-design-text-token=\"headline-sm\" class=\"font-headline text-headline-sm text-on-surface\">Add your own photo</h2>\n            <p id=\"modal-standard-01-desc\" data-design-text-token=\"body-sm\" class=\"text-body-sm text-on-surface-variant mt-1\">JPEG, PNG, or WebP up to 5 MiB (max 8 per gallery).</p>\n          </div>\n          <button type=\"button\" aria-label=\"Close dialog\" class=\"w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center hover:bg-surface-container-low\">\n            <span class=\"material-symbols-outlined text-title-md\" aria-hidden=\"true\">close</span>\n          </button>\n        </header>\n\n        <div id=\"modal-standard-01-body\" class=\"py-2\">\n          <p data-design-text-token=\"body-md\" class=\"text-body-md text-on-surface-variant\">Drop a photograph here or browse your device.</p>\n        </div>\n\n        <footer class=\"flex items-center justify-end gap-3 mt-6 pt-4 border-t border-outline-variant\">\n          <button type=\"button\" class=\"px-4 py-2 rounded-full border border-outline-variant text-on-surface font-label text-label-lg\">\n            <span data-design-text-token=\"label-lg\">Cancel</span>\n          </button>\n          <button type=\"button\" class=\"px-5 py-2 rounded-full bg-primary text-on-primary font-label text-label-lg\">\n            <span data-design-text-token=\"label-lg\">Upload Photo</span>\n          </button>\n        </footer>\n      </dialog>\n    </div>",
+          "name": "Standard"
+        },
+        {
+          "html": "<div class=\"flex flex-wrap items-center gap-4\">\n      <!-- COMPONENT: modal-alert -->\n      <dialog\n        role=\"alertdialog\"\n        data-component-id=\"modal-alert\"\n        data-component-type=\"modal\"\n        data-component-variant=\"alert\"\n        aria-labelledby=\"modal-alert-01-title\"\n        aria-describedby=\"modal-alert-01-body\"\n        class=\"rounded-xl bg-surface-container-lowest text-on-surface border border-outline-variant p-6 max-w-md w-full shadow-xl\"\n      >\n        <header class=\"mb-3\">\n          <h2 id=\"modal-alert-01-title\" data-design-text-token=\"headline-sm\" class=\"font-headline text-headline-sm text-on-surface\">Delete saved itinerary?</h2>\n        </header>\n\n        <div id=\"modal-alert-01-body\" class=\"mb-6\">\n          <p data-design-text-token=\"body-md\" class=\"text-body-md text-on-surface-variant\">This journey will be permanently removed from My Trips.</p>\n        </div>\n\n        <footer class=\"flex items-center justify-end gap-3\">\n          <button type=\"button\" class=\"px-4 py-2 rounded-full border border-outline-variant text-on-surface font-label text-label-lg\">\n            <span data-design-text-token=\"label-lg\">Keep Itinerary</span>\n          </button>\n          <button type=\"button\" class=\"px-5 py-2 rounded-full bg-error text-on-error font-label text-label-lg\">\n            <span data-design-text-token=\"label-lg\">Delete Itinerary</span>\n          </button>\n        </footer>\n      </dialog>\n    </div>",
+          "name": "Alert"
+        },
+        {
+          "name": "Drawer",
+          "html": "<div class=\"flex flex-wrap items-center gap-4\">\n      <!-- COMPONENT: modal-drawer -->\n      <dialog\n        data-component-id=\"modal-drawer\"\n        data-component-type=\"modal\"\n        data-component-variant=\"drawer\"\n        aria-labelledby=\"modal-drawer-01-title\"\n        class=\"bg-surface text-on-surface p-6 w-80 max-w-full min-h-screen m-0 border-r border-outline-variant\"\n      >\n        <header class=\"flex items-center justify-between mb-6\">\n          <h2 id=\"modal-drawer-01-title\" data-design-text-token=\"title-lg\" class=\"font-title text-title-lg text-on-surface\">Smart Itinerary</h2>\n          <button type=\"button\" aria-label=\"Close dialog\" class=\"w-9 h-9 rounded-full border border-outline-variant flex items-center justify-center\">\n            <span class=\"material-symbols-outlined text-title-md\" aria-hidden=\"true\">close</span>\n          </button>\n        </header>\n\n        <nav class=\"flex flex-col gap-3\">\n          <a href=\"#\" class=\"text-body-lg text-on-surface py-2\">Home</a>\n          <a href=\"#\" class=\"text-body-lg text-on-surface py-2\">Plan a Trip</a>\n          <a href=\"#\" class=\"text-body-lg text-on-surface py-2\">My Trips</a>\n        </nav>\n      </dialog>\n    </div>"
+        }
+      ]
+    },
+    {
+      "filePath": "components/tabs.html",
+      "name": "Tabs",
+      "category": "Navigation",
+      "id": "tabs",
+      "variants": [
+        {
+          "html": "<div class=\"w-full\">\n      <!-- COMPONENT: tabs-horizontal -->\n      <div\n        data-component-id=\"tabs-horizontal\"\n        data-component-type=\"tabs\"\n        data-component-variant=\"horizontal\"\n        class=\"w-full\"\n      >\n        <div role=\"tablist\" aria-label=\"Itinerary sections\" class=\"flex items-center gap-6 border-b border-outline-variant overflow-x-auto\">\n          <button\n            role=\"tab\"\n            id=\"tab-overview\"\n            aria-selected=\"true\"\n            aria-controls=\"panel-overview\"\n            tabindex=\"0\"\n            class=\"pb-3 border-b-2 border-primary text-primary font-label text-label-lg whitespace-nowrap focus-visible:outline-none\"\n          >\n            <span data-design-text-token=\"label-lg\">Overview</span>\n          </button>\n          <button\n            role=\"tab\"\n            id=\"tab-day-by-day\"\n            aria-selected=\"false\"\n            aria-controls=\"panel-day-by-day\"\n            tabindex=\"-1\"\n            class=\"pb-3 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap focus-visible:outline-none\"\n          >\n            <span data-design-text-token=\"label-lg\">Day by Day</span>\n          </button>\n        </div>\n\n        <div\n          role=\"tabpanel\"\n          id=\"panel-overview\"\n          aria-labelledby=\"tab-overview\"\n          tabindex=\"0\"\n          class=\"pt-6\"\n        >\n          <p data-design-text-token=\"body-md\" class=\"text-body-md text-on-surface-variant\">Overview content panel.</p>\n        </div>\n      </div>\n    </div>",
+          "name": "Horizontal"
+        },
+        {
+          "name": "With Icon",
+          "html": "<div class=\"w-full\">\n      <!-- COMPONENT: tabs-with-icon -->\n      <div\n        data-component-id=\"tabs-with-icon\"\n        data-component-type=\"tabs\"\n        data-component-variant=\"with-icon\"\n        class=\"w-full\"\n      >\n        <div role=\"tablist\" aria-label=\"Itinerary views\" class=\"flex items-center gap-6 border-b border-outline-variant overflow-x-auto\">\n          <button\n            role=\"tab\"\n            id=\"tab-photos\"\n            aria-selected=\"true\"\n            aria-controls=\"panel-photos\"\n            tabindex=\"0\"\n            class=\"inline-flex items-center gap-2 pb-3 border-b-2 border-primary text-primary font-label text-label-lg whitespace-nowrap\"\n          >\n            <span class=\"material-symbols-outlined text-title-md\" aria-hidden=\"true\">photo_library</span>\n            <span data-design-text-token=\"label-lg\">Attractions &amp; Photos</span>\n          </button>\n          <button\n            role=\"tab\"\n            id=\"tab-stay\"\n            aria-selected=\"false\"\n            aria-controls=\"panel-stay\"\n            tabindex=\"-1\"\n            class=\"inline-flex items-center gap-2 pb-3 border-b-2 border-transparent text-on-surface-variant hover:text-on-surface font-label text-label-lg whitespace-nowrap\"\n          >\n            <span class=\"material-symbols-outlined text-title-md\" aria-hidden=\"true\">luggage</span>\n            <span data-design-text-token=\"label-lg\">Travel &amp; Stay</span>\n          </button>\n        </div>\n\n        <div\n          role=\"tabpanel\"\n          id=\"panel-photos\"\n          aria-labelledby=\"tab-photos\"\n          tabindex=\"0\"\n          class=\"pt-6\"\n        >\n          <p data-design-text-token=\"body-md\" class=\"text-body-md text-on-surface-variant\">Attractions &amp; Photos panel.</p>\n        </div>\n      </div>\n    </div>"
+        }
+      ]
+    }
+  ],
+  "source": "harness",
+  "identity": {
+    "statement": "An editorial, warm-ivory and deep-forest-green design system pairing Playfair Display with Inter for a cinematic AI travel planning journal.",
+    "name": "Smart Itinerary — The Cinematic Travel Journal",
+    "voice": "- **Tone of Voice:** Warm, literary, observant, and reassuring. Sounds like a seasoned travel editor, never like a chatbot or booking engine.\n- **Capitalisation:** Sentence case for editorial headlines, form labels, and descriptions. Concise action-verb phrases for buttons (`Plan Your Journey`, `Create My Itinerary`, `Retry Photo Search`, `Open Itinerary`).\n- **Terminology:** Always use **Journey**, **Itinerary**, **Destinations**, **Travellers**, and **Attractions**. Never use \"Booking\", \"Deals\", \"Checkout\", \"Budget\", or \"Profile\".\n- **Empty, Loading & Error States:** Honest and calm. Never display fabricated AI percentages, countdowns, or fake progress bars. Always distinguish user-provided values, defaults, derived dates, and AI decisions.\n- **Numbers & Dates:** Use `tabular-nums` for traveller counts, day numbers, image counts, and estimated activity times (`09:00 – 11:30`).",
+    "description": "Smart Itinerary is a cinematic, editorial travel planning platform that feels like a luxury travel magazine, a travel documentary, and a personal travel journal combined. Designed around calm, unhurried warmth, the interface pairs generous warm-ivory paper surfaces with deep forest green anchors, warm clay accents, and muted sage highlights.\n\n- **Brand Personality:** Literary, grounded, observant, and quietly intelligent.\n- **Target Audience:** Thoughtful travellers planning multi-destination journeys worldwide who value atmosphere, clarity, and authentic discovery over noisy booking aggregators.\n- **Design Style:** Editorial Minimalism with tactile paper warmth, thin hairline borders, subtle topographic contour motifs, and authentic destination photography.\n- **Do's and Don'ts:**\n  - **Do** use generous whitespace, oversized editorial Playfair Display headings, thin `1px` borders, and natural warm-tinted shadows.\n  - **Do** preserve user-entered destination order, clear provenance badges (User-provided, Default, Derived, AI-decided), and real Wikimedia/Wikipedia photo attributions.\n  - **Don't** use glassmorphism (`backdrop-blur`), neon colors, purple AI gradients, generic SaaS cards, cartoon robots, budget/cost estimates, booking buttons, live weather, interactive route maps, or fabricated AI progress percentages."
+  },
+  "designMd": "---\nname: \"Smart Itinerary — The Cinematic Travel Journal\"\ndescription: \"An editorial, warm-ivory and deep-forest-green design system pairing Playfair Display with Inter for a cinematic AI travel planning journal.\"\n---\n\n## Overview\n\nSmart Itinerary is a cinematic, editorial travel planning platform that feels like a luxury travel magazine, a travel documentary, and a personal travel journal combined. Designed around calm, unhurried warmth, the interface pairs generous warm-ivory paper surfaces with deep forest green anchors, warm clay accents, and muted sage highlights.\n\n- **Brand Personality:** Literary, grounded, observant, and quietly intelligent.\n- **Target Audience:** Thoughtful travellers planning multi-destination journeys worldwide who value atmosphere, clarity, and authentic discovery over noisy booking aggregators.\n- **Design Style:** Editorial Minimalism with tactile paper warmth, thin hairline borders, subtle topographic contour motifs, and authentic destination photography.\n- **Do's and Don'ts:**\n  - **Do** use generous whitespace, oversized editorial Playfair Display headings, thin `1px` borders, and natural warm-tinted shadows.\n  - **Do** preserve user-entered destination order, clear provenance badges (User-provided, Default, Derived, AI-decided), and real Wikimedia/Wikipedia photo attributions.\n  - **Don't** use glassmorphism (`backdrop-blur`), neon colors, purple AI gradients, generic SaaS cards, cartoon robots, budget/cost estimates, booking buttons, live weather, interactive route maps, or fabricated AI progress percentages.\n\n## Colors\n\nThe palette is anchored on five core brand hues—**Warm Ivory** (`#F7F5EF`), **Deep Forest Green** (`#183E35`), **Muted Sage** (`#B9C7AC`), **Warm Clay** (`#CF9874`), and **Charcoal** (`#202522`)—expanded with tonal surface and semantic roles that meet WCAG AA contrast.\n\n- **Warm Ivory (`#F7F5EF`):** Primary editorial paper canvas.\n- **Deep Forest Green (`#183E35`):** Primary brand anchor, primary CTAs, active day indicators, and deep editorial contrast panels.\n- **Muted Sage (`#B9C7AC`):** Calm secondary tint for subtle status pills, route accents, and botanical/topographic highlights.\n- **Warm Clay (`#CF9874`):** Warm terracotta accent for compass needles, route lines, mandatory-visit markers, and editorial highlights.\n- **Charcoal (`#202522`):** Primary ink color for crisp legibility on ivory surfaces.\n\n```yaml\ncolors:\n  warm-ivory: \"#F7F5EF\"\n  deep-forest: \"#183E35\"\n  muted-sage: \"#B9C7AC\"\n  warm-clay: \"#CF9874\"\n  charcoal: \"#202522\"\n  primary: \"#183E35\"\n  on-primary: \"#FFFFFF\"\n  primary-container: \"#D9E7CB\"\n  on-primary-container: \"#141E0D\"\n  secondary: \"#CF9874\"\n  on-secondary: \"#202522\"\n  secondary-container: \"#FFEDE4\"\n  on-secondary-container: \"#311300\"\n  tertiary: \"#B9C7AC\"\n  on-tertiary: \"#141E0D\"\n  tertiary-container: \"#E7F5D9\"\n  on-tertiary-container: \"#141E0D\"\n  surface: \"#F7F5EF\"\n  surface-container-lowest: \"#FEFCF6\"\n  surface-container-low: \"#F3F1EB\"\n  surface-container: \"#EAE7DF\"\n  surface-container-high: \"#E4E2DD\"\n  on-surface: \"#202522\"\n  on-surface-variant: \"#474743\"\n  outline: \"#787772\"\n  outline-variant: \"#C8C6C1\"\n  error: \"#93000A\"\n  on-error: \"#FFFFFF\"\n  error-container: \"#FFDAD6\"\n  on-error-container: \"#410002\"\n  warning: \"#904D09\"\n  on-warning: \"#FFFFFF\"\n  warning-container: \"#FFDCC4\"\n  on-warning-container: \"#2F1400\"\n  success: \"#183E35\"\n  on-success: \"#FFFFFF\"\n  success-container: \"#D9E7CB\"\n  on-success-container: \"#141E0D\"\n  info: \"#1D4D5A\"\n  on-info: \"#FFFFFF\"\n  info-container: \"#DBF5FF\"\n  on-info-container: \"#001F27\"\n```\n\n## Typography\n\nA classic editorial pairing: **Playfair Display** brings literary authority and expressive scale to hero titles, destination names, and section headers, while **Inter** provides crisp, neutral legibility for navigation, forms, timelines, and metadata.\n\n```yaml\ntypography:\n  display-xl:\n    fontFamily: \"Playfair Display\"\n    fontSize: 64px\n    fontWeight: 600\n    lineHeight: 70px\n    letterSpacing: -1px\n  display-xl-mobile:\n    fontFamily: \"Playfair Display\"\n    fontSize: 32px\n    fontWeight: 600\n    lineHeight: 38px\n    letterSpacing: -0.5px\n  display-lg:\n    fontFamily: \"Playfair Display\"\n    fontSize: 48px\n    fontWeight: 600\n    lineHeight: 54px\n    letterSpacing: -0.75px\n  display-lg-mobile:\n    fontFamily: \"Playfair Display\"\n    fontSize: 28px\n    fontWeight: 600\n    lineHeight: 34px\n    letterSpacing: -0.5px\n  headline-lg:\n    fontFamily: \"Playfair Display\"\n    fontSize: 36px\n    fontWeight: 600\n    lineHeight: 44px\n    letterSpacing: -0.5px\n  headline-lg-mobile:\n    fontFamily: \"Playfair Display\"\n    fontSize: 24px\n    fontWeight: 600\n    lineHeight: 30px\n    letterSpacing: -0.25px\n  headline-md:\n    fontFamily: \"Playfair Display\"\n    fontSize: 28px\n    fontWeight: 500\n    lineHeight: 36px\n    letterSpacing: -0.25px\n  headline-sm:\n    fontFamily: \"Playfair Display\"\n    fontSize: 22px\n    fontWeight: 500\n    lineHeight: 28px\n    letterSpacing: 0px\n  title-lg:\n    fontFamily: \"Inter\"\n    fontSize: 18px\n    fontWeight: 600\n    lineHeight: 26px\n    letterSpacing: -0.1px\n  title-md:\n    fontFamily: \"Inter\"\n    fontSize: 16px\n    fontWeight: 600\n    lineHeight: 24px\n    letterSpacing: 0px\n  body-lg:\n    fontFamily: \"Inter\"\n    fontSize: 16px\n    fontWeight: 400\n    lineHeight: 26px\n    letterSpacing: 0px\n  body-md:\n    fontFamily: \"Inter\"\n    fontSize: 14px\n    fontWeight: 400\n    lineHeight: 22px\n    letterSpacing: 0px\n  body-sm:\n    fontFamily: \"Inter\"\n    fontSize: 12px\n    fontWeight: 400\n    lineHeight: 18px\n    letterSpacing: 0.1px\n  label-lg:\n    fontFamily: \"Inter\"\n    fontSize: 14px\n    fontWeight: 500\n    lineHeight: 20px\n    letterSpacing: 0.1px\n  label-md:\n    fontFamily: \"Inter\"\n    fontSize: 12px\n    fontWeight: 500\n    lineHeight: 16px\n    letterSpacing: 0.3px\n  label-sm:\n    fontFamily: \"Inter\"\n    fontSize: 11px\n    fontWeight: 600\n    lineHeight: 14px\n    letterSpacing: 0.5px\n```\n\n## Layout & Spacing\n\nDesktop (`1440px`) and laptop (`1280px`) layouts use a **Fixed-Max-Width Grid** (`max-w-7xl` / `1280px`) with generous outer margins and asymmetric editorial splits (50/50 split-screen planner, 280px sticky day navigator + fluid timeline). Tablet (`768px`) collapses sidebars into horizontal scrollers, and Mobile (`390px`) uses a single-column **Fluid Grid** with `16px`–`24px` page margins.\n\n```yaml\nspacing:\n  gutter-xs: 4px\n  gutter-sm: 8px\n  gutter-md: 16px\n  gutter-lg: 24px\n  gutter-xl: 32px\n  section: 64px\n  page-margin: 32px\n```\n\n## Elevation & Depth\n\nHierarchy is established primarily through **tonal paper layering** (`surface` `#F7F5EF` -> `surface-container-lowest` `#FEFCF6` -> `surface-container-low` `#F3F1EB`) and crisp `1px` `outline-variant` borders. Elevated cards, modals, and floating controls use soft, warm-tinted ambient shadows (`0 12px 32px -8px rgba(32, 37, 34, 0.08)`). Backdrop blurs and glassmorphism are intentionally avoided.\n\n## Shapes\n\nTasteful, editorial corner radii soften interactive surfaces without feeling bubbly: `8px` for inputs and chips, `12px`–`16px` for editorial cards and photography frames, `24px` for large split-screen panels and modals, and `9999px` for pill buttons and destination tags.\n\n```yaml\nrounded:\n  sm: 4px\n  DEFAULT: 8px\n  md: 12px\n  lg: 16px\n  xl: 24px\n  full: 9999px\n```\n\n## Motion & Micro-interaction\n\nMotion is unhurried, organic, and atmospheric—evoking the turn of a journal page or the slow pan of a documentary camera. Functional inputs stay crisp and immediate (`150ms`), while editorial reveals and destination crossfades decelerate smoothly. All animations respect `prefers-reduced-motion` and animate only `transform` and `opacity`.\n\n```yaml\nmotion:\n  state-change:\n    duration: 150ms\n    delay: 0ms\n    timingFunction: ease-out\n  surface-enter:\n    duration: 320ms\n    delay: 0ms\n    timingFunction: cubic-bezier(0.22, 1, 0.36, 1)\n  cinematic-reveal:\n    duration: 700ms\n    delay: 0ms\n    timingFunction: cubic-bezier(0.16, 1, 0.3, 1)\n  ken-burns:\n    duration: 18000ms\n    delay: 0ms\n    timingFunction: ease-in-out\n```\n\n## Voice & Content Strategy\n\n- **Tone of Voice:** Warm, literary, observant, and reassuring. Sounds like a seasoned travel editor, never like a chatbot or booking engine.\n- **Capitalisation:** Sentence case for editorial headlines, form labels, and descriptions. Concise action-verb phrases for buttons (`Plan Your Journey`, `Create My Itinerary`, `Retry Photo Search`, `Open Itinerary`).\n- **Terminology:** Always use **Journey**, **Itinerary**, **Destinations**, **Travellers**, and **Attractions**. Never use \"Booking\", \"Deals\", \"Checkout\", \"Budget\", or \"Profile\".\n- **Empty, Loading & Error States:** Honest and calm. Never display fabricated AI percentages, countdowns, or fake progress bars. Always distinguish user-provided values, defaults, derived dates, and AI decisions.\n- **Numbers & Dates:** Use `tabular-nums` for traveller counts, day numbers, image counts, and estimated activity times (`09:00 – 11:30`).\n\n## Components\n\nComponent implementations live as individual HTML sticker sheet files in\n`components/`. Each file contains the canonical, styled HTML components with\n`<!-- COMPONENT: name -->` comment markers. Read each file before use.\n\n- **Button** → `@components/button.html` — `button-primary`, `button-icon`, `button-with-icon`\n- **Card** → `@components/card.html` — `card-elevated`, `card-action`, `card-interactive`, `card-interactive-2`\n- **Chip** → `@components/chip.html` — `chip-action`, `chip-input`, `chip-with-icon`\n- **Input Field** → `@components/input-field.html` — `input-field-text`, `input-field-icon`\n- **Modal** → `@components/modal.html` — `modal-standard`, `modal-alert`, `modal-drawer`\n- **Tabs** → `@components/tabs.html` — `tabs-horizontal`, `tabs-with-icon`\n",
+  "tokens": {
+    "colors": [
+      {
+        "value": "#202522",
+        "name": "Charcoal",
+        "id": "charcoal",
+        "role": "charcoal"
+      },
+      {
+        "name": "Deep Forest",
+        "role": "deep-forest",
+        "value": "#183E35",
+        "id": "deep-forest"
+      },
+      {
+        "value": "#93000A",
+        "id": "error",
+        "role": "error",
+        "foreground": "#FFFFFF",
+        "name": "Error"
+      },
+      {
+        "foreground": "#410002",
+        "name": "Error Container",
+        "id": "error-container",
+        "role": "error-container",
+        "value": "#FFDAD6"
+      },
+      {
+        "role": "info",
+        "name": "Info",
+        "foreground": "#FFFFFF",
+        "value": "#1D4D5A",
+        "id": "info"
+      },
+      {
+        "name": "Info Container",
+        "role": "info-container",
+        "foreground": "#001F27",
+        "value": "#DBF5FF",
+        "id": "info-container"
+      },
+      {
+        "role": "muted-sage",
+        "id": "muted-sage",
+        "value": "#B9C7AC",
+        "name": "Muted Sage"
+      },
+      {
+        "id": "outline",
+        "name": "Outline",
+        "role": "outline",
+        "value": "#787772"
+      },
+      {
+        "role": "outline-variant",
+        "value": "#C8C6C1",
+        "name": "Outline Variant",
+        "id": "outline-variant"
+      },
+      {
+        "role": "primary",
+        "foreground": "#FFFFFF",
+        "name": "Primary",
+        "id": "primary",
+        "value": "#183E35"
+      },
+      {
+        "role": "primary-container",
+        "value": "#D9E7CB",
+        "id": "primary-container",
+        "name": "Primary Container",
+        "foreground": "#141E0D"
+      },
+      {
+        "name": "Secondary",
+        "foreground": "#202522",
+        "value": "#CF9874",
+        "role": "secondary",
+        "id": "secondary"
+      },
+      {
+        "role": "secondary-container",
+        "id": "secondary-container",
+        "foreground": "#311300",
+        "value": "#FFEDE4",
+        "name": "Secondary Container"
+      },
+      {
+        "role": "success",
+        "id": "success",
+        "foreground": "#FFFFFF",
+        "value": "#183E35",
+        "name": "Success"
+      },
+      {
+        "name": "Success Container",
+        "value": "#D9E7CB",
+        "id": "success-container",
+        "foreground": "#141E0D",
+        "role": "success-container"
+      },
+      {
+        "value": "#F7F5EF",
+        "foreground": "#202522",
+        "name": "Surface",
+        "role": "surface",
+        "id": "surface"
+      },
+      {
+        "name": "Surface Container",
+        "value": "#EAE7DF",
+        "role": "surface-container",
+        "id": "surface-container"
+      },
+      {
+        "value": "#E4E2DD",
+        "id": "surface-container-high",
+        "role": "surface-container-high",
+        "name": "Surface Container High"
+      },
+      {
+        "role": "surface-container-low",
+        "value": "#F3F1EB",
+        "id": "surface-container-low",
+        "name": "Surface Container Low"
+      },
+      {
+        "role": "surface-container-lowest",
+        "id": "surface-container-lowest",
+        "name": "Surface Container Lowest",
+        "value": "#FEFCF6"
+      },
+      {
+        "value": "#B9C7AC",
+        "name": "Tertiary",
+        "id": "tertiary",
+        "role": "tertiary",
+        "foreground": "#141E0D"
+      },
+      {
+        "id": "tertiary-container",
+        "role": "tertiary-container",
+        "value": "#E7F5D9",
+        "name": "Tertiary Container",
+        "foreground": "#141E0D"
+      },
+      {
+        "id": "warm-clay",
+        "name": "Warm Clay",
+        "value": "#CF9874",
+        "role": "warm-clay"
+      },
+      {
+        "value": "#F7F5EF",
+        "id": "warm-ivory",
+        "name": "Warm Ivory",
+        "role": "warm-ivory"
+      },
+      {
+        "role": "warning",
+        "id": "warning",
+        "name": "Warning",
+        "foreground": "#FFFFFF",
+        "value": "#904D09"
+      },
+      {
+        "foreground": "#2F1400",
+        "name": "Warning Container",
+        "value": "#FFDCC4",
+        "role": "warning-container",
+        "id": "warning-container"
+      }
+    ],
+    "surface": {
+      "dark": {
+        "background": "#F7F5EF",
+        "surface": "#EAE7DF",
+        "onSurface": "#474743",
+        "foreground": "#202522",
+        "outline": "#C8C6C1"
+      },
+      "light": {
+        "background": "#F7F5EF",
+        "surface": "#EAE7DF",
+        "outline": "#C8C6C1",
+        "onSurface": "#474743",
+        "foreground": "#202522"
+      }
+    },
+    "type": [
+      {
+        "lineHeight": "26px",
+        "weight": 400,
+        "id": "body-lg",
+        "letterSpacing": "0px",
+        "family": "Inter",
+        "size": "16px",
+        "name": "Body LG"
+      },
+      {
+        "letterSpacing": "0px",
+        "id": "body-md",
+        "name": "Body MD",
+        "family": "Inter",
+        "lineHeight": "22px",
+        "weight": 400,
+        "size": "14px"
+      },
+      {
+        "size": "12px",
+        "letterSpacing": "0.1px",
+        "lineHeight": "18px",
+        "weight": 400,
+        "id": "body-sm",
+        "family": "Inter",
+        "name": "Body SM"
+      },
+      {
+        "letterSpacing": "-0.75px",
+        "size": "48px",
+        "lineHeight": "54px",
+        "name": "Display LG",
+        "id": "display-lg",
+        "weight": 600,
+        "family": "Playfair Display"
+      },
+      {
+        "weight": 600,
+        "lineHeight": "70px",
+        "size": "64px",
+        "id": "display-xl",
+        "letterSpacing": "-1px",
+        "family": "Playfair Display",
+        "name": "Display XL"
+      },
+      {
+        "family": "Playfair Display",
+        "lineHeight": "44px",
+        "letterSpacing": "-0.5px",
+        "weight": 600,
+        "name": "Headline LG",
+        "id": "headline-lg",
+        "size": "36px"
+      },
+      {
+        "id": "headline-md",
+        "weight": 500,
+        "lineHeight": "36px",
+        "family": "Playfair Display",
+        "size": "28px",
+        "letterSpacing": "-0.25px",
+        "name": "Headline MD"
+      },
+      {
+        "lineHeight": "28px",
+        "letterSpacing": "0px",
+        "weight": 500,
+        "size": "22px",
+        "family": "Playfair Display",
+        "id": "headline-sm",
+        "name": "Headline SM"
+      },
+      {
+        "id": "label-lg",
+        "weight": 500,
+        "size": "14px",
+        "letterSpacing": "0.1px",
+        "lineHeight": "20px",
+        "name": "Label LG",
+        "family": "Inter"
+      },
+      {
+        "letterSpacing": "0.3px",
+        "id": "label-md",
+        "name": "Label MD",
+        "size": "12px",
+        "lineHeight": "16px",
+        "family": "Inter",
+        "weight": 500
+      },
+      {
+        "weight": 600,
+        "size": "11px",
+        "family": "Inter",
+        "lineHeight": "14px",
+        "letterSpacing": "0.5px",
+        "name": "Label SM",
+        "id": "label-sm"
+      },
+      {
+        "lineHeight": "26px",
+        "weight": 600,
+        "family": "Inter",
+        "letterSpacing": "-0.1px",
+        "id": "title-lg",
+        "name": "Title LG",
+        "size": "18px"
+      },
+      {
+        "weight": 600,
+        "size": "16px",
+        "letterSpacing": "0px",
+        "id": "title-md",
+        "family": "Inter",
+        "name": "Title MD",
+        "lineHeight": "24px"
+      }
+    ],
+    "radius": [
+      {
+        "id": "DEFAULT",
+        "value": "8px",
+        "name": "DEFAULT"
+      },
+      {
+        "name": "full",
+        "value": "9999px",
+        "id": "full"
+      },
+      {
+        "value": "16px",
+        "name": "lg",
+        "id": "lg"
+      },
+      {
+        "value": "12px",
+        "name": "md",
+        "id": "md"
+      },
+      {
+        "value": "4px",
+        "id": "sm",
+        "name": "sm"
+      },
+      {
+        "value": "24px",
+        "id": "xl",
+        "name": "xl"
+      }
+    ],
+    "spacing": [
+      {
+        "name": "gutter-lg",
+        "value": "24px",
+        "id": "gutter-lg"
+      },
+      {
+        "value": "16px",
+        "name": "gutter-md",
+        "id": "gutter-md"
+      },
+      {
+        "value": "8px",
+        "id": "gutter-sm",
+        "name": "gutter-sm"
+      },
+      {
+        "name": "gutter-xl",
+        "value": "32px",
+        "id": "gutter-xl"
+      },
+      {
+        "id": "gutter-xs",
+        "name": "gutter-xs",
+        "value": "4px"
+      },
+      {
+        "id": "page-margin",
+        "name": "page-margin",
+        "value": "32px"
+      },
+      {
+        "id": "section",
+        "value": "64px",
+        "name": "section"
+      }
+    ]
+  },
+  "version": 1
+}
