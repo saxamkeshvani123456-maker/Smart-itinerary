@@ -50,6 +50,7 @@ class ScriptedProvider:
     def __init__(self, *replies: tuple[ItineraryResult, int] | AIProviderError) -> None:
         self.replies = deque(replies)
         self.calls: list[tuple[str | BaseModel, GenerationOptions | None]] = []
+        self.instructions: list[str] = []
 
     async def generate_structured[T: BaseModel](
         self,
@@ -60,6 +61,7 @@ class ScriptedProvider:
         options: GenerationOptions | None = None,
     ) -> GenerationResult[T]:
         self.calls.append((user_input, options))
+        self.instructions.append(system_instruction)
         reply = self.replies.popleft()
         if isinstance(reply, AIProviderError):
             raise reply
@@ -126,6 +128,62 @@ async def test_api_correction_revalidates_and_uses_remaining_attempt_budget() ->
     correction = json.loads(second[0])
     assert correction["requirements"]["traveller_count"] == 2
     assert correction["issues"][0]["code"] == "traveller_count"
+
+
+async def test_city_only_prompt_requires_separate_sightseeing_attraction() -> None:
+    base = CASE_BY_NAME["single-city"]
+    case = replace(base, inputs=base.inputs.model_copy(update={"trip_duration_days": 4}))
+    wrong = fixture_itinerary(case)
+    city = wrong.destinations[0]
+    visit = (
+        wrong.days[3]
+        .activities[0]
+        .model_copy(
+            update={
+                "activity_type": "sightseeing",
+                "name": "Visit Amber Fort",
+                "location": "Jaipur",
+                "destination_id": city.destination_id,
+                "mandatory": False,
+            }
+        )
+    )
+    wrong.days[3].activities[0] = visit
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    assert any(
+        issue.code == "sightseeing_reference"
+        and issue.path == ["days", 3, "activities", 0, "destination_id"]
+        for issue in validate_itinerary(repair_draft(wrong, requirements), requirements).errors
+    )
+
+    right = wrong.model_copy(deep=True)
+    fort = (
+        fixture_itinerary(CASE_BY_NAME["mandatory-attraction"])
+        .destinations[0]
+        .model_copy(
+            update={
+                "destination_id": "dest-2",
+                "source": "discovered",
+                "original_destination": None,
+                "request_ref": None,
+                "mandatory": False,
+            }
+        )
+    )
+    right.destinations.append(fort)
+    right.days[3].activities[0] = visit.model_copy(update={"destination_id": fort.destination_id})
+    provider = ScriptedProvider((right, 1))
+    response = await _post(case, provider)
+    assert response.status_code == 200, response.text
+    assert len(provider.calls) == 1
+    assert (
+        "For every sightseeing activity, list the place visited separately"
+        in provider.instructions[0]
+    )
+    assert "never to the parent city or region ID" in provider.instructions[0]
+    body = response.json()
+    assert body["generation"]["correction_count"] == 0
+    assert body["itinerary"]["days"][3]["activities"][0]["destination_id"] == fort.destination_id
 
 
 async def test_failed_correction_returns_safe_error_without_the_rejected_draft() -> None:

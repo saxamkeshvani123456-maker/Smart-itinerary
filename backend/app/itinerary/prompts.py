@@ -159,6 +159,9 @@ inferred parent cities, set source=discovered, mandatory=false, original_destina
 and request_ref=null. For example, Lake Pichola can be requested while Udaipur is an inferred
 parent. Hawa Mahal is optional unless requested. Sightseeing at discovered attractions is
 optional; supporting travel, lodging and meals are separate from requested sightseeing.
+For every sightseeing activity, list the place visited separately in destinations with
+destination_type=attraction. Set the activity's destination_id to that attraction's ID,
+never to the parent city or region ID, even when only a city or region was requested.
 Choose distinctive, well-known, relevant nearby visits in requested or attraction-host cities
 when time permits. Favor varied experiences, fit to user interests and realistic visit lengths.
 Avoid quotas, duplicate visits, invented places and detours. Link qualifying attractions to
