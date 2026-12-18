@@ -402,3 +402,85 @@ async def test_slow_supplemental_lookup_preserves_commons_photo() -> None:
     await service.aclose()
     assert result.status == "found"
     assert len(result.gallery) == 1
+
+
+async def test_diacritics_and_region_relaxed_commons_expand_without_city_mismatch() -> None:
+    base_dest = _destination()
+    assert base_dest.image_search is not None
+    destination = base_dest.model_copy(
+        update={
+            "destination_id": "sensoji",
+            "recognized_name": "Sensō-ji",
+            "city": "Tokyo",
+            "region": "Tokyo Metropolis",
+            "country": "Japan",
+            "image_search": base_dest.image_search.model_copy(
+                update={
+                    "attraction_name": "Sensō-ji",
+                    "city": "Tokyo",
+                    "region": "Tokyo Metropolis",
+                    "country": "Japan",
+                    "query": "Sensō-ji Tokyo Tokyo Metropolis Japan",
+                }
+            ),
+        }
+    )
+    seen_queries: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "commons.wikimedia.org" and "generator" in request.url.params:
+            query = str(request.url.params.get("gsrsearch", ""))
+            seen_queries.append(query)
+            if "Tokyo Metropolis" in query:
+                return httpx.Response(200, json={"query": {"pages": {}}})
+            asakusa = _commons_page(
+                "File:Senso-ji Temple Asakusa Tokyo.jpg",
+                description="Sensoji Temple in Tokyo, Japan",
+            )
+            asakusa["imageinfo"][0]["url"] = "https://upload.wikimedia.org/asakusa.jpg"
+            asakusa["imageinfo"][0]["sha1"] = "a"
+            return httpx.Response(
+                200,
+                json=_commons_response(
+                    asakusa,
+                    _commons_page(
+                        "File:Senso-ji Wrong City Osaka.jpg",
+                        description="Listed as Osaka only",
+                    ),
+                ),
+            )
+        if request.url.host == "en.wikipedia.org":
+            return httpx.Response(
+                200,
+                json={
+                    "query": {
+                        "pages": {
+                            "1": {
+                                "title": "Senso-ji",
+                                "fullurl": "https://en.wikipedia.org/wiki/Sens%C5%8D-ji",
+                                "extract": "Senso-ji is a historic temple in Tokyo, Japan.",
+                                "pageimage": "Sensoji_Main_Hall.jpg",
+                                "images": [{"title": "File:Sensoji Kaminarimon Lantern.jpg"}],
+                            }
+                        }
+                    }
+                },
+            )
+        primary = _commons_page("File:Sensoji Main Hall.jpg", description="Main hall Tokyo")
+        primary["imageinfo"][0]["url"] = "https://upload.wikimedia.org/main-hall.jpg"
+        primary["imageinfo"][0]["sha1"] = "p"
+        extra = _commons_page(
+            "File:Sensoji Kaminarimon Lantern.jpg",
+            description="Kaminarimon gate",
+        )
+        extra["imageinfo"][0]["sha1"] = "e"
+        extra["imageinfo"][0]["url"] = "https://upload.wikimedia.org/lantern.jpg"
+        return httpx.Response(200, json=_commons_response(primary, extra))
+
+    service = _service(handler)
+    result = await service.retrieve(destination, images_per_site=8)
+    await service.aclose()
+    assert result.status == "found"
+    assert len(result.gallery) == 3
+    assert any("Kaminarimon" in (img.image_title or "") for img in result.gallery)
+    assert any("Tokyo Metropolis" not in q for q in seen_queries)

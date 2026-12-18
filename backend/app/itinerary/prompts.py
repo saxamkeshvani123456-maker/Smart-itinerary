@@ -150,10 +150,13 @@ destination of the correct type.
 
 Destinations and activities
 For each requested record, copy the destination_requests reference to request_ref and its
-label verbatim to original_destination, including geographic qualifiers. Put recognition in
-recognized_name and geography fields; use the requested attraction name when it names the
-same place, rather than substituting an alternate spelling. Requested cities and regions are
-required stops. Requested
+label verbatim to original_destination, including geographic qualifiers. Keep recognized_name
+matched cleanly to original_destination (for example, if a country like 'New Zealand', 'Fiji'
+or 'Japan' is requested, set recognized_name to that country name with destination_type=region
+and never substitute a sub-island, district, gateway or single city into recognized_name; list
+visited cities as separate source=discovered records). Use the requested attraction
+name when it names the same place, rather than substituting an alternate spelling. Requested
+cities and regions are required stops. Requested
 attractions require a linked mandatory sightseeing visit. For discovered attractions and
 inferred parent cities, set source=discovered, mandatory=false, original_destination=null
 and request_ref=null. For example, Lake Pichola can be requested while Udaipur is an inferred
@@ -173,10 +176,13 @@ when time permits. Favor varied experiences, fit to user interests and realistic
 For a country or broad region request, select a practical cluster of distinct destination cities
 and their signature attractions, based on the available days and interests. Do not reduce an
 entire country to one city when there is time for additional worthwhile stops. Identify the
-country in each city and attraction record. For every usable full sightseeing day aim for a
-morning visit, distinct afternoon visits, and a meaningful destination-specific evening
-experience. Spread attractions throughout the available day instead of ending after lunch or
-at the last daytime museum. Favor activities that realistically operate in the evening.
+country in each city and attraction record. For every usable full local sightseeing day include
+at least 2-3 distinct named sightseeing attractions (with destination_type=attraction records),
+covering morning, afternoon, and
+a meaningful destination-specific evening experience. Never repeat only hotel check-in and
+meals on a day with available sightseeing time, and never stop an ordinary sightseeing day
+around 14:00 without a documented restriction, departure or transit reason in day.warnings.
+Favor activities that realistically operate in the evening.
 Use named places, local experiences and specific descriptions of what travellers can do there.
 Avoid duplicate visits, invented places and detours. Link qualifying attractions to
 their parent by ID. Set image_search to null. The backend builds search hints from known
@@ -191,19 +197,20 @@ visits before declaring fixed constraints infeasible. Explain if planning needs 
 Anchor dates only to supplied dates; use numbered days and null dates when none were supplied.
 Keep the traveller count, trip type and exact required endpoint labels. Consider alternate
 stop orders and modes to reduce backtracking and overly long drives. Preserve required order,
-group nearby stops and include a scheduled round-trip return. Keep ordered_regions in actual
-visiting order, with no consecutive duplicates and no redundant origin or final endpoint.
+group nearby stops and include a scheduled round-trip return. Set ordered_regions strictly
+to visited cities or regions in visiting order, with no consecutive duplicates and never
+repeating the origin or return city at the start or end unless requested as a stop.
 Choose transport for the group and route, including realistic transfers and buffers. Show
 requested cities in the schedule, and include country qualifiers for broad country requests.
 Before scheduling a flight, reason about whether the departure city and arrival city have
-suitable airports and likely international connections. For smaller regional airports, plan
-separate ground or domestic feeder travel to a plausible international gateway, an onward
-international flight, and ground or rail travel to the actual destination when needed.
-Do the same for the return. Show each leg explicitly, with its own departure and arrival
-places, transfer time and estimated duration. Never imply a nonstop flight is available
-without verification. If a gateway or connection is uncertain, give a conditional route
-and explain that it needs schedule confirmation. Do not name a flight to a city when the
-flight actually lands at an airport serving a different city.
+suitable airports and real international connections. For regional airports (such as Jamnagar
+or other non-hub cities) on international or long-haul routes, always plan separate explicit
+legs: ground or domestic feeder travel to a plausible gateway hub, an indicative international
+flight leg, layover buffers, and onward ground or rail travel to the actual destination.
+Do the same for the return journey. Never label any leg as a direct flight, nonstop flight,
+or confirmed carrier flight number or timetable; present every transport leg and connection
+as an indicative estimate needing timetable confirmation. Do not name a flight to a city when
+the flight actually lands at an airport serving a different city.
 
 Daily schedule
 Schedule relevant meal opportunities as meal activities and allow seated breaks. Include
@@ -228,17 +235,25 @@ Describe conditional options without claiming confirmed hours or safe access. Fo
 departure, long travel, recovery or explicitly restricted days, use the available time
 and give the concrete reason for an early finish in day warnings.
 Respect explicit quiet afternoons, accessibility needs, arrival and departure times, and
-realistic attraction opening periods. Use local HH:MM and elapsed minutes. For overnight
-or cross-zone transportation, use one leg with timing.end_day_offset and both UTC offsets in
-minutes. Record the entire leg on its departure day. For end_day_offset=1, the arrival is
-on the next local calendar day; every activity on that arrival day must start at or after
-that leg's local arrival time, with realistic immigration, baggage and transfer buffers.
-For end_day_offset=2, the same rule applies two days later; do not schedule activities
-while still in transit. Never add the arrival as a duplicate transportation leg. On every
-night spent travelling set overnight_location=null and accommodation=null. Count only
-actual lodging nights in trip_overview.overnight_stays. Example: a flight departing Day 1
-at 22:00 and arriving Day 2 at 09:00 has end_day_offset=1, no lodging on Day 1, and
-Day 2 activities begin after 09:00 plus arrival and connection buffers.
+realistic attraction opening periods. Use local HH:MM and elapsed minutes.
+For overnight or cross-zone transportation, use one leg with timing.end_day_offset and both
+UTC offsets in minutes. Record the entire leg once on its departure day, never add an overlapping
+00:00-23:59 transit continuation activity on intermediate or arrival days, and NEVER set
+estimated_end_time to 23:59 on a multi-day transit leg. Compute the exact local arrival clock
+from departure time + elapsed minutes + (end_utc_offset_minutes - start_utc_offset_minutes).
+When a long-haul route crosses multiple time zones or >24 hours (e.g. UTC+5:30 to UTC+12/UTC+13),
+split Day 1 feeder + overnight hub flight (end_day_offset=1, landing Day 2 morning at the hub)
+and Day 2 onward international flight (end_day_offset=1, landing early Day 3 e.g. 07:30 UTC+13)
+so Day 3 activities begin cleanly after arrival; do the same for the return leg so final-day
+arrival happens before following Day 9/final-day activities rather than 23:59. Never add the
+arrival as a duplicate transportation leg. On every night spent travelling set
+overnight_location=null and accommodation=null. For every non-final day, account for its
+night exactly once: either an explicitly timed continuing transportation leg covers that
+night, or overnight_location names the intended lodging location consistent with this day's
+endpoint and the next day's start. A same-day transport leg does not cover a later night.
+Do not leave both lodging and overnight transportation absent. Count only explicit lodging
+locations in trip_overview.overnight_stays after checking each night; the final day has no
+lodging night inside the trip. Do not fabricate a transport leg or lodging booking.
 Recommend areas convenient for visits and onward transfers, avoid unnecessary lodging changes,
 and respect the accommodation preference. Do not invent hotels or reservations.
 Before returning the draft, review every full local day for a substantive morning, afternoon

@@ -7,6 +7,7 @@ from unicodedata import normalize
 from app.itinerary.generation_profile import MAX_ITINERARY_DAYS
 from app.itinerary.provenance import (
     candidate_ref,
+    fold_text,
     identity_matches,
     jaipur_fort_identity,
     jaipur_fort_matches,
@@ -44,10 +45,10 @@ DRIVING_LIMIT = re.compile(
 
 def _contains(text: str, label: str) -> bool:
     terms = _key(label)
-    text = normalize("NFC", text).casefold()
+    folded = fold_text(text)
     for term in terms:
         phrase = r"\s+".join(re.escape(word) for word in term.split())
-        if not re.search(rf"(?<!\w){phrase}(?!\w)", text):
+        if not re.search(rf"(?<!\w){phrase}(?!\w)", folded):
             return False
     return bool(terms)
 
@@ -241,10 +242,24 @@ def _check_route(
             isinstance(entry, Activity)
             and entry.activity_type == "transportation"
             and (
-                any(_contains(text, f"to {origin_terms}") for text in (entry.name, entry.location))
+                any(
+                    _contains(text, f"to {origin_terms}")
+                    or _contains(text, f"for {origin_terms}")
+                    or bool(
+                        re.search(
+                            rf"(?:->|→)\s*[^,;|]*\b{re.escape(origin_terms)}\b",
+                            normalize("NFC", text).casefold(),
+                        )
+                    )
+                    for text in (entry.name, entry.location)
+                )
                 or (
                     _contains(entry.location, origin_terms)
-                    and re.search(r"\b(?:return|back|arrive)\b", entry.name, re.IGNORECASE)
+                    and re.search(
+                        r"\b(?:return|back|arrive|arrival)\b",
+                        f"{entry.name} {entry.description}",
+                        re.IGNORECASE,
+                    )
                 )
             )
             for entry in route[last_away + 1 :]
@@ -550,6 +565,30 @@ def _check_destinations(
                         "uncertainty",
                         activity_id=activity.activity_id,
                         warning=True,
+                    )
+                if (
+                    re.search(r"\b(?:flight|fly|flying)\b", flight_text, re.IGNORECASE)
+                    and re.search(
+                        r"\b(?:direct|non[- ]?stop)\s+"
+                        r"(?:international\s+|overnight\s+|regional\s+|domestic\s+)?flights?\b",
+                        flight_text,
+                        re.IGNORECASE,
+                    )
+                    and not re.search(
+                        r"\b(?:no|not|without|unlikely|unavailable|if available|"
+                        r"subject to availability)\b",
+                        flight_text,
+                        re.IGNORECASE,
+                    )
+                ):
+                    _flag(
+                        issues,
+                        "unverified_flight_claim",
+                        activity_path,
+                        "Do not assert direct or nonstop flights without verified airline "
+                        "schedules; present indicative hub connections requiring confirmation.",
+                        "internal",
+                        activity_id=activity.activity_id,
                     )
             target = by_id.get(activity.destination_id or "")
             if activity.destination_id is not None and target is None:

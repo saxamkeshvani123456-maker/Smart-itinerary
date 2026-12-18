@@ -21,7 +21,7 @@ from app.itinerary.provenance import reconcile_provenance
 from app.itinerary.quality import normalize_optional_sightseeing, review_quality
 from app.itinerary.repairs import RepairRecord, repair_draft_with_telemetry
 from app.itinerary.report import DATA_LIMITATIONS, ItineraryValidationReport
-from app.itinerary.schemas import ItineraryResult
+from app.itinerary.schemas import ItineraryDay, ItineraryResult
 from app.itinerary.validation import validate_itinerary
 from app.travel.schemas import NormalizedTravelRequirements, TravelRequirementsInput
 from app.travel.service import normalize_requirements
@@ -75,21 +75,234 @@ class ItineraryGenerationError(Exception):
         self.correction_state = correction_state
 
 
+def _correction_guidance(
+    raw_draft: ItineraryResult,
+    repaired_draft: ItineraryResult,
+    requirements: NormalizedTravelRequirements,
+    validation: ItineraryValidationReport,
+) -> tuple[ItineraryResult, list[dict[str, object]]]:
+    """Build exact per-issue repair actions and restore pre-repair duration on 23:59 conflicts."""
+    guidance: list[dict[str, object]] = []
+    draft_for_prompt = repaired_draft
+    seen_conflicts: set[tuple[int, int]] = set()
+    days_copy: list[ItineraryDay] | None = None
+
+    for issue in validation.errors:
+        if (
+            issue.code == "activity_overlap"
+            and issue.schedule is not None
+            and issue.schedule.conflicting_activity is not None
+            and issue.schedule.conflicting_activity.end_day_number
+            > issue.schedule.conflicting_activity.day_number
+        ):
+            conflict = issue.schedule.conflicting_activity
+            key = (conflict.day_number - 1, conflict.activity_number - 1)
+            if key not in seen_conflicts:
+                seen_conflicts.add(key)
+                c_day, c_act = key
+                raw_duration: int | None = None
+                if (
+                    0 <= c_day < len(raw_draft.days)
+                    and 0 <= c_act < len(raw_draft.days[c_day].activities)
+                    and 0 <= c_day < len(repaired_draft.days)
+                    and 0 <= c_act < len(repaired_draft.days[c_day].activities)
+                ):
+                    orig_act = raw_draft.days[c_day].activities[c_act]
+                    rep_act = repaired_draft.days[c_day].activities[c_act]
+                    if (
+                        conflict.end_time == "23:59"
+                        and orig_act.estimated_duration_minutes
+                        != rep_act.estimated_duration_minutes
+                    ):
+                        raw_duration = orig_act.estimated_duration_minutes
+                        if days_copy is None:
+                            days_copy = list(repaired_draft.days)
+                        updated_acts = list(days_copy[c_day].activities)
+                        updated_acts[c_act] = rep_act.model_copy(
+                            update={"estimated_duration_minutes": raw_duration}
+                        )
+                        days_copy[c_day] = days_copy[c_day].model_copy(
+                            update={"activities": updated_acts}
+                        )
+                entry: dict[str, object] = {
+                    "issue_type": "overnight_arrival_conflict",
+                    "conflicting_path": f"days[{c_day}].activities[{c_act}]",
+                    "conflicting_window": (
+                        f"Day {conflict.day_number} {conflict.start_time} -> "
+                        f"Day {conflict.end_day_number} {conflict.end_time}"
+                    ),
+                    "required_action": (
+                        "Never leave estimated_end_time as 23:59 when activities follow on "
+                        f"Day {conflict.end_day_number}. Split multi-day journeys across Day 1 and "
+                        "Day 2 (or set the true morning arrival clock + matching duration/offsets "
+                        "strictly before Day "
+                        f"{conflict.end_day_number} local activities start)."
+                    ),
+                }
+                if raw_duration is not None:
+                    entry["model_pre_repair_duration_minutes"] = raw_duration
+                guidance.append(entry)
+
+        elif (
+            issue.code == "destination_label_unresolved"
+            and len(issue.path) == 3
+            and issue.path[0] == "normalized_requirements"
+            and issue.path[1] == "destinations"
+            and isinstance(issue.path[2], int)
+        ):
+            idx = issue.path[2]
+            if 0 <= idx < len(requirements.destinations):
+                expected_label = requirements.destinations[idx]
+                matched_dest = next(
+                    (d for d in repaired_draft.destinations if d.request_ref == f"req-{idx + 1}"),
+                    None,
+                )
+                guidance.append(
+                    {
+                        "issue_type": "destination_label_unresolved",
+                        "request_ref": f"req-{idx + 1}",
+                        "expected_label": expected_label,
+                        "current_recognized_name": (
+                            matched_dest.recognized_name if matched_dest else None
+                        ),
+                        "required_action": (
+                            "Preserve the original request reference and label. Establish the "
+                            "recognized place from consistent geographic evidence. Do not copy "
+                            "the requested label "
+                            "into recognized_name to conceal a different place or an unsupported "
+                            "geographic qualifier. If the requested identity cannot be resolved, "
+                            "return clarification_required."
+                        ),
+                    }
+                )
+
+        elif (
+            issue.code == "overnight_missing"
+            and len(issue.path) >= 2
+            and isinstance(issue.path[1], int)
+        ):
+            day_index = issue.path[1]
+            if 0 <= day_index < len(repaired_draft.days) - 1:
+                transportation = []
+                for departure_index in range(max(0, day_index - 2), day_index + 1):
+                    for activity_index, activity in enumerate(
+                        raw_draft.days[departure_index].activities
+                    ):
+                        if activity.activity_type != "transportation":
+                            continue
+                        transportation.append(
+                            {
+                                "path": ["days", departure_index, "activities", activity_index],
+                                "start_time": activity.estimated_start_time,
+                                "end_time": activity.estimated_end_time,
+                                "original_duration_minutes": activity.estimated_duration_minutes,
+                                "timing": activity.timing.model_dump() if activity.timing else None,
+                            }
+                        )
+                guidance.append(
+                    {
+                        "issue_type": "overnight_missing",
+                        "day_number": day_index + 1,
+                        "next_day_number": day_index + 2,
+                        "original_transportation": transportation,
+                        "required_action": (
+                            "Account for this night using consistent local departure and arrival "
+                            "dates, UTC offsets and elapsed durations. If transportation actually "
+                            "continues overnight, record that timing and keep lodging null. "
+                            "Otherwise establish "
+                            "the intended overnight lodging location from the itinerary and travel "
+                            "requirements. Do not invent a booking, transit leg or stay merely to "
+                            "satisfy the count. If the itinerary is infeasible, report it."
+                        ),
+                    }
+                )
+        elif issue.code == "overnight_count":
+            guidance.append(
+                {
+                    "issue_type": "overnight_count",
+                    "current_explicit_lodging_count": sum(
+                        bool(day.overnight_location) for day in repaired_draft.days
+                    ),
+                    "required_action": (
+                        "After resolving all missing or conflicting nights, recompute "
+                        "overnight_stays from actual lodging entries within the trip. "
+                        "Exclude nights in transit."
+                    ),
+                }
+            )
+
+    if days_copy is not None:
+        draft_for_prompt = repaired_draft.model_copy(update={"days": days_copy})
+    return draft_for_prompt, guidance
+
+
 def _correction_prompt(
     base: ItineraryPrompt,
     draft: ItineraryResult,
     validation: ItineraryValidationReport,
+    *,
+    raw_draft: ItineraryResult | None = None,
+    normalized_requirements: NormalizedTravelRequirements | None = None,
 ) -> ItineraryPrompt:
     requirements = json.loads(base.user_input)
-    data = {
+    effective_reqs = normalized_requirements or NormalizedTravelRequirements.model_validate(
+        {k: v for k, v in requirements.items() if k != "destination_requests"}
+    )
+    prompt_draft, guidance = _correction_guidance(
+        raw_draft or draft,
+        draft,
+        effective_reqs,
+        validation,
+    )
+    data: dict[str, object] = {
         "destination_requests": requirements.pop("destination_requests"),
         "requirements": requirements,
-        "previous_draft": draft.model_dump(
+        "previous_draft": prompt_draft.model_dump(
             mode="json",
             exclude={"trip_summary", "planning_assumptions"},
         ),
         "issues": [issue.model_dump(exclude_none=True) for issue in validation.errors[:24]],
     }
+    if guidance:
+        data["correction_guidance"] = guidance
+    codes = {issue.code for issue in validation.errors}
+    hints: list[str] = []
+    if any(
+        issue.code == "activity_overlap"
+        and issue.schedule is not None
+        and issue.schedule.conflicting_activity is not None
+        and issue.schedule.conflicting_activity.end_day_number
+        > issue.schedule.conflicting_activity.day_number
+        for issue in validation.errors
+    ):
+        hints.append(
+            "When an overnight or cross-zone leg conflicts with next-day activities, never keep a "
+            "23:59 arrival placeholder and never add a separate 00:00-23:59 transit continuation "
+            "block on intermediate days; split long multi-zone journeys into realistic local "
+            "legs or move conflicting arrival-day activities after arrival or to the next day."
+        )
+    if codes & {"activity_order", "return_leg_missing"}:
+        hints.append(
+            "Order every day's activities strictly chronologically and ensure round-trip drafts "
+            "end with an explicit return transportation leg to ending_location after the last "
+            "away visit."
+        )
+    if "image_hint_mismatch" in codes:
+        hints.append("Set image_search to null on all destinations so hints derive from metadata.")
+    if "unverified_flight_claim" in codes:
+        hints.append(
+            "Remove direct or nonstop flight claims and replace them with indicative feeder and "
+            "hub connection legs needing timetable confirmation."
+        )
+    if codes & {"destination_label_unresolved", "unexpected_requested_destination"}:
+        hints.append(
+            "Keep each destination_requests entry bound once with its exact request_ref, verbatim "
+            "original_destination and independently supported recognized_name; mark all origin, "
+            "transfer and "
+            "extra cities source='discovered', mandatory=false, request_ref=null, "
+            "original_destination=null."
+        )
+    extra_guidance = (" " + " ".join(hints)) if hints else ""
     return ItineraryPrompt(
         version=base.version,
         system_instruction=base.system_instruction
@@ -100,6 +313,7 @@ def _correction_prompt(
             "For overnight travel, use the arrival's local clock and day offset to check all "
             "following activities, including transfer buffers. Clear accommodation and overnight "
             "location for transit nights and recompute the lodging count from the revised days."
+            + extra_guidance
         ),
         user_input=json.dumps(data, ensure_ascii=False, separators=(",", ":")),
     )
@@ -297,6 +511,7 @@ class ItineraryGenerationService:
                         pass
 
                 stage = "validation"
+                raw_draft = draft
                 draft, repairs = reconcile_provenance(draft, requirements.destinations)
                 repair_summary = repair_draft_with_telemetry(draft, requirements)
                 draft = repair_summary.plan
@@ -313,7 +528,15 @@ class ItineraryGenerationService:
                     and attempt_count < max_attempts
                 ):
                     stage = "itinerary correction"
-                    draft = await correct(_correction_prompt(prompt, draft, last_report))
+                    draft = await correct(
+                        _correction_prompt(
+                            prompt,
+                            draft,
+                            last_report,
+                            raw_draft=raw_draft,
+                            normalized_requirements=requirements,
+                        )
+                    )
                     stage = "corrected itinerary validation"
                     draft, additional_repairs = reconcile_provenance(
                         draft, requirements.destinations

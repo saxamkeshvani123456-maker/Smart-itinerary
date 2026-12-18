@@ -30,7 +30,13 @@ function imageUrl(value: string | undefined, source: PhotoRecord["source"], samp
   if (source === "manual")
     return /^\/api\/bff\/manual\/[\da-f-]{36}\/[\da-f-]{36}\/(file|thumbnail)$/i.test(value) ? value : undefined;
   if (sample && /^\/images\/landing\/[a-z0-9-]+\.webp$/.test(value)) return value;
-  return webUrl(value, (host) => host === "upload.wikimedia.org" || host === "thumb.wikimedia.org");
+  return webUrl(
+    value,
+    (host) =>
+      host === "upload.wikimedia.org" ||
+      host === "thumb.wikimedia.org" ||
+      host.endsWith(".wikimedia.org"),
+  );
 }
 
 function safePhotos(photos: PhotoRecord[], sample: boolean) {
@@ -91,11 +97,47 @@ export function toJournal(source: JournalSource) {
 export type Journal = ReturnType<typeof toJournal>;
 export type AttractionPhotos = Journal["attractions"][number];
 
+function placeParts(value: string) {
+  return value
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .normalize("NFC")
+    .split(",")
+    .map((part) => part.trim().replace(/\s+/g, " ").toLowerCase())
+    .filter(Boolean);
+}
+
+function placesConnect(first: string, second: string) {
+  const a = placeParts(first);
+  const b = placeParts(second);
+  if (!a.length || !b.length) return false;
+  if (a.join(" ") === b.join(" ")) return true;
+  if (a[0] !== b[0]) return false;
+  const [shorter, longer] = a.length <= b.length ? [a, b] : [b, a];
+  let pos = 0;
+  for (const part of longer) {
+    if (part === shorter[pos]) pos += 1;
+    if (pos === shorter.length) return true;
+  }
+  return false;
+}
+
 export function journeySequence(start: string | null | undefined, regions: string[], end: string | null | undefined, roundTrip: boolean) {
-  const key = (value: string) => value.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
-  const stops = regions.filter((value, index) => index === 0 || key(value) !== key(regions[index - 1]!));
-  if (start && stops.length && key(stops[0]!) === key(start)) stops.shift();
-  if (end && stops.length && key(stops[stops.length - 1]!) === key(end)) stops.pop();
+  const stops: string[] = [];
+  for (const value of regions) {
+    const cleaned = value.trim().replace(/\s+/g, " ");
+    if (!cleaned) continue;
+    const prev = stops.at(-1);
+    if (prev && placesConnect(prev, cleaned)) {
+      if (placeParts(cleaned).length > placeParts(prev).length) {
+        stops[stops.length - 1] = cleaned;
+      }
+      continue;
+    }
+    stops.push(cleaned);
+  }
+  if (start && stops.length && placesConnect(stops[0]!, start)) stops.shift();
+  if (end && stops.length && placesConnect(stops[stops.length - 1]!, end)) stops.pop();
   return [
     ...(start ? [{ label: "Origin", value: start, stop: false }] : []),
     ...stops.map((value, index) => ({ label: `Stop ${index + 1}`, value, stop: true })),

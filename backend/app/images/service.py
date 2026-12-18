@@ -4,6 +4,7 @@ import re
 import time
 from collections import OrderedDict
 from collections.abc import Mapping
+from unicodedata import category, normalize
 from urllib.parse import urlparse
 
 import httpx
@@ -25,8 +26,22 @@ class _MediaWikiAPIError(ValueError):
     pass
 
 
+def _fold(value: str) -> str:
+    decomposed = normalize("NFKD", value)
+    return normalize("NFC", "".join(ch for ch in decomposed if category(ch) != "Mn"))
+
+
 def _words(value: str) -> set[str]:
-    return {word.casefold() for word in re.findall(r"[^\W_]+", value) if len(word) > 1}
+    folded = _fold(value)
+    return {word.casefold() for word in re.findall(r"[^\W_]+", folded) if len(word) > 1}
+
+
+def _name_matches_words(attraction: str, words: set[str]) -> bool:
+    target = _words(attraction)
+    if target and (target <= words or len(target & words) / len(target) >= 0.75):
+        return True
+    compact = re.sub(r"[^\w]+", "", _fold(attraction)).casefold()
+    return len(compact) >= 4 and compact in words
 
 
 def _safe_text(value: object, limit: int = 500) -> str | None:
@@ -176,6 +191,7 @@ class ImageRetrievalService:
             commons = []
             failed = True
         gallery = _merge_images(commons, [], count)
+        fallback: list[Candidate] = []
         if len(gallery) < count:
             try:
                 # Keep a usable Commons gallery if supplemental discovery is slow.
@@ -189,6 +205,19 @@ class ImageRetrievalService:
             except (httpx.HTTPError, TimeoutError, ValueError) as exc:
                 logger.warning("Wikipedia discovery failed (%s)", type(exc).__name__)
                 failed = True
+        if len(gallery) < count and destination.image_search.region:
+            relaxed_parts = [
+                destination.image_search.attraction_name,
+                destination.image_search.city,
+                destination.image_search.country,
+            ]
+            relaxed_query = " ".join(dict.fromkeys(part for part in relaxed_parts if part))
+            if relaxed_query and relaxed_query != destination.image_search.query:
+                try:
+                    extra_commons = await self._commons(relaxed_query, destination, count)
+                    gallery = _merge_images([*commons, *extra_commons], fallback, count)
+                except (httpx.HTTPError, TimeoutError, ValueError) as exc:
+                    logger.warning("Relaxed Commons search failed (%s)", type(exc).__name__)
         if gallery:
             return _gallery_result(destination.destination_id, gallery), failed
         return _result(destination.destination_id, "unavailable" if failed else "missing"), failed
@@ -297,12 +326,21 @@ class ImageRetrievalService:
                     is_primary = primary_title is not None and (
                         _file_key(requested) == _file_key(primary_title)
                     )
+                    # A verified Wikipedia article establishes location; allow embedded gallery
+                    # photos whose title overlaps the attraction name without repeating the city.
+                    target_words = _words(attraction)
+                    file_words = _words(requested.replace("_", " "))
+                    name_overlap = _name_matches_words(attraction, file_words) or bool(
+                        target_words and (target_words & file_words)
+                    )
                     candidate = _candidate(
                         info,
                         destination,
                         provider="wikipedia",
                         article=source if is_primary else None,
-                        article_score=score if is_primary else 0,
+                        article_score=score
+                        if is_primary
+                        else (score * 0.85 if name_overlap else 0),
                     )
                     if candidate:
                         output.append(candidate)
@@ -389,8 +427,7 @@ def _relevance(words: set[str], destination: Destination) -> float:
     name = destination.recognized_name or (
         destination.image_search.attraction_name if destination.image_search else ""
     )
-    target = _words(name)
-    if not target or not (target <= words or len(target & words) / len(target) >= 0.75):
+    if not _name_matches_words(name, words):
         return 0.0
     geo = _words(
         " ".join(

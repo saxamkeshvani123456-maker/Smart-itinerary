@@ -144,6 +144,7 @@ class GeminiProvider:
             secret and secret.get_secret_value() in model
         )
         attempts = 0
+        attempt_outcomes: list[dict[str, object]] = []
         provider_status = None
         usage = None
         status = "failed"
@@ -192,6 +193,15 @@ class GeminiProvider:
                         last_attempt_ms = round((loop.time() - attempt_started) * 1000, 2)
                         attempt_started = None
                         provider_status = exc.upstream_status
+                        attempt_outcomes.append(
+                            {
+                                "attempt": attempt,
+                                "provider_status": provider_status,
+                                "status": exc.code,
+                                "retryable": exc.retryable,
+                                "duration_ms": last_attempt_ms,
+                            }
+                        )
                         if not exc.retryable or attempt > limits.max_retries:
                             raise
                         delay = max(
@@ -211,6 +221,14 @@ class GeminiProvider:
                         last_attempt_ms = round((loop.time() - attempt_started) * 1000, 2)
                         attempt_started = None
                         provider_status = 200
+                        attempt_outcomes.append(
+                            {
+                                "attempt": attempt,
+                                "provider_status": 200,
+                                "status": "response_received",
+                                "duration_ms": last_attempt_ms,
+                            }
+                        )
                         phase = "provider response validation"
                         usage = extract_usage(response)
                         output = parse_output(response, response_schema, limits.prepare_output)
@@ -243,6 +261,14 @@ class GeminiProvider:
             duration_ms = round((loop.time() - started) * 1000, 2)
             if attempt_started is not None:
                 last_attempt_ms = round((loop.time() - attempt_started) * 1000, 2)
+                attempt_outcomes.append(
+                    {
+                        "attempt": attempts,
+                        "provider_status": provider_status,
+                        "status": status,
+                        "duration_ms": last_attempt_ms,
+                    }
+                )
             if error is not None:
                 error.duration_ms = duration_ms
                 error.last_attempt_ms = last_attempt_ms
@@ -255,6 +281,7 @@ class GeminiProvider:
                 usage,
                 phase if status in {"ai_timeout", "cancelled"} else None,
                 error,
+                attempt_outcomes,
             )
 
     @staticmethod
@@ -267,6 +294,7 @@ class GeminiProvider:
         usage: TokenUsage | None,
         timeout_stage: str | None,
         error: AIProviderError | None,
+        attempt_outcomes: list[dict[str, object]],
     ) -> None:
         event: dict[str, object] = {
             "event": "ai_generation",
@@ -276,6 +304,7 @@ class GeminiProvider:
             "status": status,
             "provider_status": provider_status,
             "attempts": attempts,
+            "attempt_outcomes": attempt_outcomes,
             "duration_ms": duration_ms,
         }
         if timeout_stage is not None:

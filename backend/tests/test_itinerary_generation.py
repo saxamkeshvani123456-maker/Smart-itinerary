@@ -28,6 +28,7 @@ from app.itinerary.schemas import (
     Activity,
     ActivityTiming,
     Destination,
+    ImageSearchHint,
     ItineraryResult,
 )
 from app.itinerary.service import ItineraryGenerationError, ItineraryGenerationService
@@ -2255,3 +2256,1149 @@ def test_full_local_day_targets_evening_activities_and_dinner() -> None:
     assert not any(
         w.code == "short_sightseeing_day" for w in review_quality(plan, requirements, 0).warnings
     )
+
+
+def test_global_location_identity_handles_diacritics_parentheticals_wrappers_and_subregions() -> (
+    None
+):
+    from app.itinerary.provenance import identity_matches, labels_connected
+
+    zurich = Destination(
+        destination_id="zrh",
+        original_destination="Zürich, Switzerland",
+        recognized_name="Zurich",
+        destination_type="city",
+        city="Zurich",
+        region=None,
+        country="Switzerland",
+        source="requested",
+        mandatory=True,
+        associated_attraction_ids=[],
+        uncertainty=None,
+        image_search=None,
+    )
+    assert identity_matches(zurich, "Zürich, Switzerland")
+    assert identity_matches(zurich, "Zurich (Switzerland)")
+    assert not identity_matches(zurich, "Zurich, Germany")
+
+    fiji = zurich.model_copy(
+        update={
+            "destination_id": "fj",
+            "original_destination": "Fiji",
+            "recognized_name": "Fiji Islands",
+            "destination_type": "region",
+            "city": None,
+            "region": "Fiji",
+            "country": "Fiji",
+        }
+    )
+    assert identity_matches(fiji, "Fiji")
+    assert identity_matches(fiji, "Republic of Fiji")
+
+    nadi = zurich.model_copy(
+        update={
+            "destination_id": "nan",
+            "original_destination": "Nadi, Viti Levu, Fiji",
+            "recognized_name": "Nadi",
+            "destination_type": "city",
+            "city": "Nadi",
+            "region": None,
+            "country": "Fiji",
+        }
+    )
+    assert identity_matches(nadi, "Nadi, Viti Levu, Fiji")
+    assert identity_matches(nadi, "Fiji, Nadi")
+    assert identity_matches(nadi, "Nadi (Fiji)")
+
+    queenstown = zurich.model_copy(
+        update={
+            "destination_id": "zqn",
+            "recognized_name": "Queenstown",
+            "city": "Queenstown",
+            "region": "Otago, South Island",
+            "country": "New Zealand",
+        }
+    )
+    assert identity_matches(queenstown, "Queenstown, Otago, New Zealand")
+
+    st_lucia = zurich.model_copy(
+        update={
+            "destination_id": "slu",
+            "recognized_name": "Saint Lucia",
+            "destination_type": "region",
+            "city": None,
+            "region": None,
+            "country": "Saint Lucia",
+        }
+    )
+    assert identity_matches(st_lucia, "St. Lucia")
+    assert labels_connected("Jaipur, Rajasthan, India", "Jaipur, India")
+    assert labels_connected("Nadi International Airport, Nadi, Fiji", "Nadi, Fiji")
+    assert labels_connected("Cox’s Bazar, Bangladesh", "Cox's Bazar, Bangladesh")
+    assert not labels_connected("Tokyo, Japan", "Tokyo, Kazakhstan")
+
+    jaipur = zurich.model_copy(
+        update={
+            "recognized_name": "Jaipur",
+            "city": "Jaipur",
+            "region": "Rajasthan",
+            "country": "India",
+        }
+    )
+    assert not identity_matches(jaipur, "Jaipur, Gujarat, India")
+
+
+async def test_reconcile_schedule_repairs_arrival_day_with_preferences_and_opening_hours() -> None:
+    case = CASE_BY_NAME["overnight"]
+    plan = fixture_itinerary(case)
+    departure, arrival = plan.days
+    leg = departure.activities[0]
+    leg.estimated_end_time = "09:00"
+    leg.timing = ActivityTiming(
+        end_day_offset=1, start_utc_offset_minutes=360, end_utc_offset_minutes=720
+    )
+    leg.estimated_duration_minutes = 450
+    departure.overnight_location = departure.ending_location
+    departure.accommodation = AccommodationPlan(
+        preference="auto", area=departure.ending_location, requirements=[]
+    )
+    bus = Activity(
+        activity_id="bus",
+        activity_type="transportation",
+        name="Airport bus to resort",
+        description="Local shuttle runs every 30 minutes from 07:00-22:00.",
+        location=arrival.starting_location,
+        estimated_start_time="08:00",
+        estimated_end_time="08:45",
+        estimated_duration_minutes=45,
+        mandatory=False,
+        destination_id=None,
+        assumptions=[],
+    )
+    museum = arrival.activities[0].model_copy(
+        update={
+            "description": "Explore gallery; typical opening hours 09:00-17:00.",
+            "estimated_start_time": "08:50",
+            "estimated_end_time": "10:20",
+            "estimated_duration_minutes": 90,
+        }
+    )
+    arrival.activities = [bus, museum, *arrival.activities[1:]]
+    plan = ItineraryResult.model_validate_json(plan.model_dump_json())
+    requirements = normalize_requirements(
+        case.inputs.model_copy(
+            update={
+                "avoid_preferences": ["Crowded places"],
+                "special_instructions": "Prefer vegetarian food.",
+            }
+        )
+    ).normalized_requirements
+    repaired = repair_draft(plan, requirements)
+    assert not validate_itinerary(repaired, requirements).errors
+    assert repaired.days[0].overnight_location is None
+    assert repaired.trip_overview is not None and repaired.trip_overview.overnight_stays == 0
+    assert [a.estimated_start_time for a in repaired.days[1].activities[:2]] == ["09:30", "10:15"]
+
+    # Explicit night driving limit prevents shifting local driving into >= 22:00.
+    late_leg = leg.model_copy(
+        update={"estimated_end_time": "21:30", "estimated_duration_minutes": 1200}
+    )
+    plan.days[0].activities[0] = late_leg
+    plan.days[1].activities[0] = bus.model_copy(
+        update={
+            "name": "Private car transfer",
+            "estimated_start_time": "21:15",
+            "estimated_end_time": "22:00",
+            "estimated_duration_minutes": 45,
+        }
+    )
+    night_req = requirements.model_copy(update={"avoid_preferences": ["Night driving"]})
+    assert "activity_overlap" in {
+        issue.code for issue in validate_itinerary(repair_draft(plan, night_req), night_req).errors
+    }
+
+
+def test_unrequested_origin_gateway_and_sublocality_attractions_repair_globally() -> None:
+    case = CASE_BY_NAME["single-city"]
+    plan = fixture_itinerary(case)
+    japan = plan.destinations[0].model_copy(
+        update={
+            "destination_id": "dest-jp",
+            "request_ref": "req-1",
+            "original_destination": "Japan",
+            "recognized_name": "Japan",
+            "destination_type": "region",
+            "city": None,
+            "region": None,
+            "country": "Japan",
+            "source": "requested",
+            "mandatory": True,
+        }
+    )
+    origin_gateway = Destination(
+        destination_id="origin-gw",
+        original_destination="Dhaka, Bangladesh",
+        recognized_name="Dhaka International Airport",
+        destination_type="city",
+        city="Dhaka",
+        region=None,
+        country="Bangladesh",
+        source="requested",
+        mandatory=True,
+        associated_attraction_ids=[],
+        uncertainty=None,
+        image_search=None,
+    )
+    tokyo = Destination(
+        destination_id="city-tokyo",
+        original_destination=None,
+        recognized_name="Tokyo",
+        destination_type="city",
+        city="Tokyo",
+        region=None,
+        country="Japan",
+        source="discovered",
+        mandatory=False,
+        associated_attraction_ids=[],
+        uncertainty=None,
+        image_search=None,
+    )
+    plan.destinations = [origin_gateway, japan, tokyo]
+    visit_tokyo = (
+        plan.days[0]
+        .activities[1]
+        .model_copy(
+            update={
+                "activity_type": "sightseeing",
+                "name": "Senso-ji Temple",
+                "location": "Asakusa, Tokyo, Japan",
+                "destination_id": "city-tokyo",
+                "mandatory": False,
+            }
+        )
+    )
+    visit_kyoto = (
+        plan.days[0]
+        .activities[1]
+        .model_copy(
+            update={
+                "activity_type": "sightseeing",
+                "name": "Kiyomizu-dera",
+                "location": "Kiyomizu-dera, Kyoto, Japan",
+                "destination_id": "dest-jp",
+                "mandatory": False,
+                "estimated_start_time": "14:00",
+                "estimated_end_time": "15:30",
+                "estimated_duration_minutes": 90,
+            }
+        )
+    )
+    plan.days[0].activities = [plan.days[0].activities[0], visit_tokyo, visit_kyoto]
+    requirements = normalize_requirements(
+        case.inputs.model_copy(
+            update={"starting_location": "Dhaka, Bangladesh", "destinations": ["Japan"]}
+        )
+    ).normalized_requirements
+    plan, _ = reconcile_provenance(plan, requirements.destinations)
+    repaired = repair_draft(plan, requirements)
+    assert repaired.destinations[0].source == "discovered"
+    assert repaired.destinations[0].original_destination is None
+    assert repaired.days[0].activities[1].destination_id == "visit-d1-a2"
+    assert repaired.days[0].activities[2].destination_id == "visit-d1-a3"
+    attractions = [d for d in repaired.destinations if d.destination_type == "attraction"]
+    assert len(attractions) == 2 and all(a.image_search is not None for a in attractions)
+
+
+async def test_utc6_to_utc12_cross_timezone_overnight_correction_succeeds() -> None:
+    case = EvaluationCase(
+        "dhaka-fiji",
+        TravelRequirementsInput(
+            starting_location="Dhaka, Bangladesh",
+            destinations=["Fiji"],
+            traveller_count=1,
+            trip_duration_days=3,
+        ),
+        (Place("Nadi, Fiji", "Nadi", "city"),),
+        "draft",
+        False,
+    )
+    initial = fixture_itinerary(case)
+    initial.destinations[0].request_ref = "req-1"
+    initial.destinations[0].original_destination = "Fiji"
+    initial.destinations[0].recognized_name = "Fiji Islands"
+    initial.destinations[0].destination_type = "region"
+    initial.destinations[0].city = None
+    initial.destinations[0].region = "Fiji"
+    initial.destinations[0].country = "Fiji"
+    attraction = Destination(
+        destination_id="attr-sri",
+        original_destination=None,
+        recognized_name="Sri Siva Subramaniya Temple",
+        destination_type="attraction",
+        city="Nadi",
+        region="Viti Levu",
+        country="Fiji",
+        source="discovered",
+        mandatory=False,
+        associated_attraction_ids=[],
+        uncertainty=None,
+        image_search=None,
+    )
+    initial.destinations.append(attraction)
+    assert initial.trip_overview is not None
+    initial.trip_overview.ordered_regions = ["Nadi, Fiji"]
+    initial.days[0].activities = [
+        Activity(
+            activity_id="d1-a1",
+            activity_type="transportation",
+            name="Flight from Dhaka to Nadi via Singapore",
+            description="Long-haul international flights.",
+            location="Dhaka, Bangladesh to Nadi, Fiji",
+            estimated_start_time="10:00",
+            estimated_end_time="23:59",
+            estimated_duration_minutes=1919,
+            mandatory=False,
+            destination_id=None,
+            assumptions=["Unverified schedule."],
+            timing=ActivityTiming(
+                end_day_offset=1, start_utc_offset_minutes=360, end_utc_offset_minutes=720
+            ),
+        )
+    ]
+    initial.days[0].ending_location = "Nadi, Fiji"
+    initial.days[1].starting_location = "Nadi, Fiji"
+    initial.days[1].ending_location = "Nadi, Fiji"
+    initial.days[1].overnight_location = "Nadi, Fiji"
+    initial.days[1].activities = [
+        Activity(
+            activity_id="d2-a1",
+            activity_type="meal",
+            name="Arrival lunch",
+            description="Lunch break.",
+            location="Nadi, Fiji",
+            estimated_start_time="12:00",
+            estimated_end_time="13:30",
+            estimated_duration_minutes=90,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+        ),
+        Activity(
+            activity_id="d2-a2",
+            activity_type="sightseeing",
+            name="Visit Sri Siva Subramaniya Temple",
+            description="Temple visit.",
+            location="Sri Siva Subramaniya Temple, Nadi, Fiji",
+            estimated_start_time="14:00",
+            estimated_end_time="15:00",
+            estimated_duration_minutes=60,
+            mandatory=False,
+            destination_id="attr-sri",
+            assumptions=[],
+        ),
+    ]
+    initial.days[2].starting_location = "Nadi, Fiji"
+    initial.days[2].ending_location = "Dhaka, Bangladesh"
+    initial.days[2].activities = [
+        Activity(
+            activity_id="d3-a1",
+            activity_type="transportation",
+            name="Return flight to Dhaka",
+            description="Return flight.",
+            location="Nadi, Fiji to Dhaka, Bangladesh",
+            estimated_start_time="08:00",
+            estimated_end_time="16:00",
+            estimated_duration_minutes=840,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+            timing=ActivityTiming(
+                end_day_offset=0, start_utc_offset_minutes=720, end_utc_offset_minutes=360
+            ),
+        )
+    ]
+
+    # After semantic correction sets a realistic 10:30 arrival instead of the 23:59 placeholder,
+    # both Fiji identity and schedule pass cleanly.
+    corrected = initial.model_copy(deep=True)
+    corrected.days[0].activities[0] = (
+        initial.days[0]
+        .activities[0]
+        .model_copy(update={"estimated_end_time": "10:30", "estimated_duration_minutes": 1110})
+    )
+    provider = ScriptedProvider((initial, 1), (corrected, 1))
+    response = await _post(case, provider)
+    assert response.status_code == 200, response.text
+    assert len(provider.calls) == 2
+    assert "never keep a 23:59 arrival placeholder" in provider.instructions[1]
+
+
+async def test_jamnagar_to_japan_rejects_direct_flight_and_deduplicates_ordered_regions() -> None:
+    case = EvaluationCase(
+        "jamnagar-japan",
+        TravelRequirementsInput(
+            starting_location="Jamnagar, Gujarat, India",
+            destinations=["Japan"],
+            traveller_count=2,
+            trip_duration_days=4,
+        ),
+        (Place("Kyoto, Japan", "Kyoto", "city"),),
+        "draft",
+        False,
+    )
+    bad_draft = fixture_itinerary(case)
+    bad_draft.destinations[0].request_ref = "req-1"
+    bad_draft.destinations[0].original_destination = "Japan"
+    bad_draft.destinations[0].recognized_name = "Japan"
+    bad_draft.destinations[0].destination_type = "region"
+    bad_draft.destinations[0].city = None
+    bad_draft.destinations[0].region = None
+    bad_draft.destinations[0].country = "Japan"
+    fushimi = Destination(
+        destination_id="attr-fushimi",
+        original_destination=None,
+        recognized_name="Fushimi Inari Taisha",
+        destination_type="attraction",
+        city="Kyoto",
+        region="Kyoto Prefecture",
+        country="Japan",
+        source="discovered",
+        mandatory=False,
+        associated_attraction_ids=[],
+        uncertainty=None,
+        image_search=None,
+    )
+    bad_draft.destinations.append(fushimi)
+    assert bad_draft.trip_overview is not None
+    bad_draft.trip_overview.ordered_regions = [
+        "Jamnagar",
+        "Jamnagar, Gujarat",
+        "Kyoto, Japan",
+        "Kyoto",
+        "Tokyo, Japan",
+        "Jamnagar, Gujarat",
+        "Jamnagar",
+    ]
+    bad_draft.days[0].activities = [
+        Activity(
+            activity_id="d1-a1",
+            activity_type="transportation",
+            name="Direct flight from Jamnagar to Tokyo",
+            description="Nonstop international flight from Jamnagar Airport to Tokyo.",
+            location="Jamnagar, Gujarat, India to Tokyo, Japan",
+            estimated_start_time="10:00",
+            estimated_end_time="20:00",
+            estimated_duration_minutes=600,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+            timing=ActivityTiming(
+                end_day_offset=0, start_utc_offset_minutes=330, end_utc_offset_minutes=540
+            ),
+        )
+    ]
+    bad_draft.days[0].ending_location = "Tokyo, Japan"
+    bad_draft.days[0].overnight_location = "Tokyo, Japan"
+    bad_draft.days[1].starting_location = "Tokyo, Japan"
+    bad_draft.days[1].ending_location = "Kyoto, Japan"
+    bad_draft.days[1].overnight_location = "Kyoto, Japan"
+    bad_draft.days[1].activities = [
+        Activity(
+            activity_id="d2-a1",
+            activity_type="sightseeing",
+            name="Visit Fushimi Inari Taisha",
+            description="Morning shrine walk.",
+            location="Fushimi Inari Taisha, Kyoto, Japan",
+            estimated_start_time="09:00",
+            estimated_end_time="11:30",
+            estimated_duration_minutes=150,
+            mandatory=False,
+            destination_id="attr-fushimi",
+            assumptions=[],
+        )
+    ]
+    bad_draft.days[2].starting_location = "Kyoto, Japan"
+    bad_draft.days[2].ending_location = "Kyoto, Japan"
+    bad_draft.days[2].overnight_location = "Kyoto, Japan"
+    bad_draft.days[2].activities = [
+        Activity(
+            activity_id="d3-a1",
+            activity_type="sightseeing",
+            name="Explore Fushimi Inari Taisha lower path",
+            description="Return walk.",
+            location="Fushimi Inari Taisha, Kyoto, Japan",
+            estimated_start_time="09:00",
+            estimated_end_time="11:00",
+            estimated_duration_minutes=120,
+            mandatory=False,
+            destination_id="attr-fushimi",
+            assumptions=[],
+        )
+    ]
+    bad_draft.days[3].starting_location = "Kyoto, Japan"
+    bad_draft.days[3].ending_location = "Jamnagar, Gujarat, India"
+    bad_draft.days[3].activities = [
+        Activity(
+            activity_id="d4-a1",
+            activity_type="transportation",
+            name="Return flight and rail transfer to Jamnagar",
+            description="Indicative return via Mumbai hub; verify timetables.",
+            location="Kyoto, Japan → Jamnagar, Gujarat, India",
+            estimated_start_time="09:00",
+            estimated_end_time="21:00",
+            estimated_duration_minutes=930,
+            mandatory=False,
+            destination_id=None,
+            assumptions=["Timetables unverified."],
+            timing=ActivityTiming(
+                end_day_offset=0, start_utc_offset_minutes=540, end_utc_offset_minutes=330
+            ),
+        )
+    ]
+
+    corrected = bad_draft.model_copy(deep=True)
+    corrected.days[0].activities = [
+        Activity(
+            activity_id="d1-a1",
+            activity_type="transportation",
+            name="Road or domestic feeder from Jamnagar to Mumbai hub",
+            description="Indicative feeder leg; verify schedule separately.",
+            location="Jamnagar, Gujarat, India to Mumbai, India",
+            estimated_start_time="07:00",
+            estimated_end_time="08:30",
+            estimated_duration_minutes=90,
+            mandatory=False,
+            destination_id=None,
+            assumptions=["Unverified schedule."],
+        ),
+        Activity(
+            activity_id="d1-a2",
+            activity_type="transportation",
+            name="Indicative connecting flight from Mumbai to Tokyo",
+            description="Suggested gateway connection via Singapore or hub; unverified schedule.",
+            location="Mumbai, India to Tokyo, Japan",
+            estimated_start_time="11:00",
+            estimated_end_time="23:30",
+            estimated_duration_minutes=540,
+            mandatory=False,
+            destination_id=None,
+            assumptions=["Verify airline schedules."],
+            timing=ActivityTiming(
+                end_day_offset=0, start_utc_offset_minutes=330, end_utc_offset_minutes=540
+            ),
+        ),
+    ]
+    provider = ScriptedProvider((bad_draft, 1), (corrected, 1))
+    response = await _post(case, provider)
+    assert response.status_code == 200, response.text
+    assert len(provider.calls) == 2
+    assert "Remove direct or nonstop flight claims" in provider.instructions[1]
+    overview = response.json()["itinerary"]["trip_overview"]
+    assert overview["ordered_regions"] == ["Kyoto, Japan", "Tokyo, Japan"]
+
+
+async def test_multi_day_transit_filler_order_and_image_hint_mismatch_recover() -> None:
+    case = EvaluationCase(
+        "d5ced10e-repro",
+        TravelRequirementsInput(
+            starting_location="Jamnagar, Gujarat, India",
+            destinations=["Auckland, New Zealand", "Rotorua, New Zealand"],
+            traveller_count=2,
+            trip_duration_days=4,
+        ),
+        (
+            Place("Auckland, New Zealand", "Auckland", "city"),
+            Place("Rotorua, New Zealand", "Rotorua", "city"),
+        ),
+        "draft",
+        False,
+    )
+    broken = fixture_itinerary(case)
+    assert broken.trip_overview is not None
+    broken.destinations = [
+        Destination(
+            destination_id="dest-akl",
+            request_ref="req-1",
+            original_destination="Auckland, New Zealand",
+            recognized_name="Auckland",
+            destination_type="city",
+            city="Auckland",
+            region=None,
+            country="New Zealand",
+            source="requested",
+            mandatory=True,
+            associated_attraction_ids=[],
+            uncertainty=None,
+            image_search=None,
+        ),
+        Destination(
+            destination_id="dest-rot",
+            request_ref="req-2",
+            original_destination="Rotorua, New Zealand",
+            recognized_name="Rotorua",
+            destination_type="city",
+            city="Rotorua",
+            region="Bay of Plenty",
+            country="New Zealand",
+            source="requested",
+            mandatory=True,
+            associated_attraction_ids=[],
+            uncertainty=None,
+            image_search=None,
+        ),
+        Destination(
+            destination_id="attr-sky",
+            original_destination=None,
+            recognized_name="Sky Tower",
+            destination_type="attraction",
+            city="Auckland",
+            region=None,
+            country="New Zealand",
+            source="discovered",
+            mandatory=False,
+            associated_attraction_ids=[],
+            uncertainty=None,
+            image_search=ImageSearchHint(
+                attraction_name="Old Wrong Name",
+                city="Auckland",
+                region=None,
+                country="New Zealand",
+                query="Old Wrong Name",
+            ),
+        ),
+    ]
+    broken.days[0].activities = [
+        Activity(
+            activity_id="d1-a1",
+            activity_type="transportation",
+            name="Indicative multi-leg travel from Jamnagar to Auckland",
+            description="Long-haul flights; schedules unverified.",
+            location="Jamnagar, Gujarat, India to Auckland, New Zealand",
+            estimated_start_time="18:00",
+            estimated_end_time="23:59",
+            estimated_duration_minutes=2759,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+            timing=ActivityTiming(
+                end_day_offset=2, start_utc_offset_minutes=300, end_utc_offset_minutes=780
+            ),
+        )
+    ]
+    broken.days[0].ending_location = "Auckland, New Zealand"
+    broken.days[1].starting_location = "Auckland, New Zealand"
+    broken.days[1].ending_location = "Auckland, New Zealand"
+    broken.days[1].activities = [
+        Activity(
+            activity_id="d2-a1",
+            activity_type="transportation",
+            name="In transit continuation",
+            description="Continuing overnight transit.",
+            location="En route to Auckland",
+            estimated_start_time="00:00",
+            estimated_end_time="23:59",
+            estimated_duration_minutes=1439,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+        )
+    ]
+    broken.days[2].starting_location = "Auckland, New Zealand"
+    broken.days[2].ending_location = "Rotorua, New Zealand"
+    broken.days[2].overnight_location = "Rotorua, New Zealand"
+    broken.days[2].activities = [
+        Activity(
+            activity_id="d3-a1",
+            activity_type="sightseeing",
+            name="Visit Sky Tower",
+            description="City panorama.",
+            location="Sky Tower, Auckland, New Zealand",
+            estimated_start_time="09:00",
+            estimated_end_time="11:00",
+            estimated_duration_minutes=120,
+            mandatory=False,
+            destination_id="attr-sky",
+            assumptions=[],
+        ),
+        Activity(
+            activity_id="d3-a2",
+            activity_type="transportation",
+            name="Drive to Rotorua",
+            description="Intercity transfer.",
+            location="Auckland, New Zealand to Rotorua, New Zealand",
+            estimated_start_time="14:00",
+            estimated_end_time="17:00",
+            estimated_duration_minutes=180,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+        ),
+    ]
+    broken.days[3].starting_location = "Rotorua, New Zealand"
+    broken.days[3].ending_location = "Jamnagar, Gujarat, India"
+    broken.days[3].activities = [
+        Activity(
+            activity_id="d4-a1",
+            activity_type="transportation",
+            name="Depart Rotorua",
+            description="Indicative return flight back to Jamnagar via gateway hub.",
+            location="Rotorua, New Zealand → Jamnagar, Gujarat, India",
+            estimated_start_time="09:00",
+            estimated_end_time="22:00",
+            estimated_duration_minutes=1260,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+            timing=ActivityTiming(
+                end_day_offset=0, start_utc_offset_minutes=780, end_utc_offset_minutes=300
+            ),
+        )
+    ]
+
+    corrected = broken.model_copy(deep=True)
+    corrected.days[0].activities[0] = (
+        broken.days[0]
+        .activities[0]
+        .model_copy(
+            update={
+                "estimated_end_time": "22:00",
+                "estimated_duration_minutes": 1200,
+                "timing": ActivityTiming(
+                    end_day_offset=1, start_utc_offset_minutes=300, end_utc_offset_minutes=780
+                ),
+            }
+        )
+    )
+    corrected.days[1].activities = [
+        Activity(
+            activity_id="d2-a1",
+            activity_type="rest",
+            name="Rest and settle on late arrival",
+            description="Light arrival evening after long flight.",
+            location="Auckland, New Zealand",
+            estimated_start_time="22:30",
+            estimated_end_time="23:30",
+            estimated_duration_minutes=60,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+        )
+    ]
+    corrected.days[1].overnight_location = "Auckland, New Zealand"
+    provider = ScriptedProvider((broken, 1), (corrected, 1))
+    response = await _post(case, provider)
+    assert response.status_code == 200, response.text
+    assert len(provider.calls) == 2
+    assert "never add a separate 00:00-23:59 transit continuation" in provider.instructions[1]
+    dest_sky = next(
+        d for d in response.json()["itinerary"]["destinations"] if d["destination_id"] == "attr-sky"
+    )
+    assert dest_sky["image_search"]["attraction_name"] == "Sky Tower"
+
+
+def test_multiple_requested_attractions_and_genuine_travel_day_are_preserved() -> None:
+    case = CASE_BY_NAME["same-city-attractions"]
+    plan = fixture_itinerary(case)
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    repaired = repair_draft(plan, requirements)
+    report = validate_itinerary(repaired, requirements)
+    assert report.errors == []
+    assert report.metrics.recognized_mandatory_attractions == 2
+    assert report.metrics.scheduled_mandatory_attractions == 2
+
+    # A genuine long travel day (>180 min transit) or documented quiet evening must not warn.
+    travel_case = CASE_BY_NAME["mixed-quality-baseline"]
+    travel_plan = fixture_itinerary(travel_case)
+    quality = review_quality(
+        travel_plan, normalize_requirements(travel_case.inputs).normalized_requirements, 0
+    )
+    assert not any(
+        w.code == "short_sightseeing_day" and w.day_number == 1 for w in quality.warnings
+    )
+
+
+async def test_long_haul_2359_correction_preserves_original_duration_and_global_labels() -> None:
+    from app.itinerary.provenance import identity_matches
+
+    nz = Destination(
+        destination_id="nz",
+        original_destination="New Zealand",
+        recognized_name="New Zealand (North & South Islands)",
+        destination_type="region",
+        city=None,
+        region=None,
+        country="New Zealand",
+        source="requested",
+        mandatory=True,
+        associated_attraction_ids=[],
+        uncertainty=None,
+        image_search=None,
+    )
+    assert identity_matches(nz, "New Zealand")
+    assert identity_matches(nz, "New Zealand — North Island")
+    nz_only_okina = nz.model_copy(
+        update={
+            "recognized_name": "Nukuʻalofa",
+            "destination_type": "city",
+            "city": "Nuku'alofa",
+            "country": "Tonga",
+        }
+    )
+    assert identity_matches(nz_only_okina, "Nuku'alofa, Tonga")
+    auckland_city = nz.model_copy(
+        update={
+            "recognized_name": "Auckland City",
+            "destination_type": "city",
+            "city": "Auckland",
+            "country": "New Zealand",
+        }
+    )
+    assert identity_matches(auckland_city, "Auckland, New Zealand")
+    queenstown_island = nz.model_copy(
+        update={
+            "recognized_name": "Queenstown",
+            "destination_type": "city",
+            "city": "Queenstown",
+            "region": "Otago",
+            "country": "New Zealand",
+        }
+    )
+    assert identity_matches(queenstown_island, "Queenstown, South Island, New Zealand")
+
+    case = EvaluationCase(
+        "india-nz-7df97c09",
+        TravelRequirementsInput(
+            starting_location="Jamnagar, Gujarat, India",
+            destinations=["New Zealand"],
+            traveller_count=2,
+            trip_duration_days=4,
+        ),
+        (Place("Auckland, New Zealand", "Auckland", "city"),),
+        "draft",
+        False,
+    )
+    initial = fixture_itinerary(case)
+    initial.destinations[0] = nz.model_copy(
+        update={
+            "destination_id": "dest-nz",
+            "request_ref": "req-1",
+            "recognized_name": "North Island",
+            "region": "North Island",
+            "country": "New Zealand",
+        }
+    )
+    initial.days[0].activities = [
+        Activity(
+            activity_id="d1-a1",
+            activity_type="transportation",
+            name="Indicative feeder and international flight toward Auckland",
+            description="Long-haul multi-leg route; schedules unverified.",
+            location="Jamnagar, Gujarat, India to Auckland, New Zealand",
+            estimated_start_time="22:00",
+            estimated_end_time="23:59",
+            estimated_duration_minutes=1320,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+            timing=ActivityTiming(
+                end_day_offset=2, start_utc_offset_minutes=330, end_utc_offset_minutes=780
+            ),
+        )
+    ]
+    initial.days[0].ending_location = "Auckland, New Zealand"
+    initial.days[1].starting_location = "Auckland, New Zealand"
+    initial.days[1].ending_location = "Auckland, New Zealand"
+    initial.days[1].activities = []
+    initial.days[2].starting_location = "Auckland, New Zealand"
+    initial.days[2].ending_location = "Auckland, New Zealand"
+    initial.days[2].overnight_location = "Auckland, New Zealand"
+    initial.days[2].activities = [
+        Activity(
+            activity_id="d3-a1",
+            activity_type="leisure",
+            name="Explore Auckland waterfront",
+            description="Light arrival afternoon.",
+            location="Auckland, New Zealand",
+            estimated_start_time="10:00",
+            estimated_end_time="11:30",
+            estimated_duration_minutes=90,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+        )
+    ]
+    initial.days[3].starting_location = "Auckland, New Zealand"
+    initial.days[3].ending_location = "Jamnagar, Gujarat, India"
+    initial.days[3].activities = [
+        Activity(
+            activity_id="d4-a1",
+            activity_type="transportation",
+            name="Return flights to Jamnagar via hub",
+            description="Unverified return connections.",
+            location="Auckland, New Zealand → Jamnagar, Gujarat, India",
+            estimated_start_time="08:00",
+            estimated_end_time="18:00",
+            estimated_duration_minutes=1050,
+            mandatory=False,
+            destination_id=None,
+            assumptions=[],
+            timing=ActivityTiming(
+                end_day_offset=0, start_utc_offset_minutes=780, end_utc_offset_minutes=330
+            ),
+        )
+    ]
+
+    corrected = initial.model_copy(deep=True)
+    corrected.destinations[0] = nz.model_copy(
+        update={"destination_id": "dest-nz", "request_ref": "req-1"}
+    )
+    corrected.days[0].activities[0] = (
+        initial.days[0]
+        .activities[0]
+        .model_copy(
+            update={
+                "estimated_end_time": "08:30",
+                "estimated_duration_minutes": 1620,
+            }
+        )
+    )
+    provider = ScriptedProvider((initial, 1), (corrected, 1))
+    response = await _post(case, provider)
+    assert response.status_code == 200, response.text
+    assert len(provider.calls) == 2
+    correction_payload = json.loads(str(provider.calls[1][0]))
+    assert (
+        correction_payload["previous_draft"]["days"][0]["activities"][0][
+            "estimated_duration_minutes"
+        ]
+        == 1320
+    )
+    guidance_types = {item["issue_type"] for item in correction_payload["correction_guidance"]}
+    assert guidance_types == {"overnight_arrival_conflict", "destination_label_unresolved"}
+
+
+@pytest.mark.parametrize(
+    ("city", "country"),
+    [("Almaty", "Kazakhstan"), ("Kyoto", "Japan"), ("Wellington", "New Zealand")],
+)
+async def test_qualified_recognized_city_is_normalized_with_independent_geography(
+    city: str, country: str
+) -> None:
+    case = EvaluationCase(
+        "qualified-city",
+        TravelRequirementsInput(
+            starting_location="Origin", destinations=[f"{city}, {country}"], traveller_count=1
+        ),
+        (Place(f"{city}, {country}", city, "city"),),
+        "draft",
+        False,
+    )
+    plan = fixture_itinerary(case)
+    destination = plan.destinations[0]
+    destination.recognized_name = f"{city} {country}"
+    destination.city, destination.region, destination.country = city, None, country
+    provider = ScriptedProvider((plan, 1))
+    response = await _post(case, provider)
+    assert response.status_code == 200, response.text
+    assert len(provider.calls) == 1
+    assert response.json()["validation"]["metrics"]["covered_destinations"] == 1
+
+
+def test_lodging_metadata_recovers_only_explicit_evidence() -> None:
+    case = replace(
+        CASE_BY_NAME["single-city"],
+        inputs=CASE_BY_NAME["single-city"].inputs.model_copy(update={"trip_duration_days": 4}),
+    )
+    plan = fixture_itinerary(case)
+    assert plan.trip_overview is not None
+    day = plan.days[1]
+    original_stay = day.overnight_location
+    assert original_stay and day.accommodation and day.accommodation.area == original_stay
+    day.overnight_location = None
+    plan.trip_overview.overnight_stays = 1
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    assert {"overnight_missing", "overnight_count"} <= _validate(case, plan)
+    repaired = repair_draft(plan, requirements)
+    assert repaired.days[1].overnight_location == original_stay
+    assert repaired.days[1].accommodation == day.accommodation
+    assert repaired.trip_overview is not None and repaired.trip_overview.overnight_stays == 3
+    assert not validate_itinerary(repaired, requirements).errors
+    for area in (None, "Different city"):
+        uncertain = plan.model_copy(deep=True)
+        assert uncertain.days[1].accommodation is not None
+        uncertain.days[1].accommodation.area = area
+        outcome = repair_draft(uncertain, requirements)
+        assert outcome.days[1].overnight_location is None
+        assert "overnight_missing" in _validate(case, outcome)
+    day.accommodation = None
+    assert "overnight_missing" in _validate(case, repair_draft(plan, requirements))
+
+
+async def test_reported_failure_pattern_retains_all_issues_and_attempt_statuses(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    case = EvaluationCase(
+        "request-e3eda-synthetic",
+        TravelRequirementsInput(
+            starting_location="Origin",
+            destinations=["Almaty, Kazakhstan"],
+            traveller_count=1,
+            trip_duration_days=9,
+        ),
+        (Place("Almaty, Kazakhstan", "Almaty", "city"),),
+        "draft",
+        False,
+    )
+    plan = fixture_itinerary(case)
+    destination = plan.destinations[0]
+    destination.request_ref = "req-1"
+    destination.recognized_name = destination.city = "Astana"
+    destination.region, destination.country = None, "Kazakhstan"
+    for day_index in (1, 7):
+        plan.days[day_index].overnight_location = None
+        plan.days[day_index].accommodation = None
+    for day_index in (0, 1, 7, 8):
+        plan.days[day_index].activities[0].estimated_duration_minutes += 10
+    # Conflicting duration and clocks are synthetic evidence, not recovered live values.
+    for day_index in (1, 7):
+        leg = plan.days[day_index].activities[0]
+        leg.activity_type = "transportation"
+        leg.name = "Indicative transfer"
+        leg.estimated_duration_minutes = 1500
+        leg.timing = ActivityTiming(
+            end_day_offset=0, start_utc_offset_minutes=300, end_utc_offset_minutes=300
+        )
+    caplog.set_level(logging.INFO, logger="smart_itinerary")
+    provider, calls = _sdk_script(
+        monkeypatch,
+        (200, _candidate(plan.model_dump_json())),
+        (502, {"error": {"code": 502, "message": "private-upstream-first"}}),
+        (503, {"error": {"code": 503, "message": "private-upstream-last"}}),
+    )
+    try:
+        response = await _post(case, provider)
+    finally:
+        await provider.aclose()
+    assert response.status_code == 503, response.text
+    assert len(calls) == 3
+    body = response.json()
+    assert body["error"]["code"] == "ai_unavailable"
+    assert body["generation"]["provider_attempt_count"] == 3
+    assert body["generation"]["correction_count"] == 1
+    assert [
+        (i["code"], i["path"]) for i in body["validation"]["issues"] if i["severity"] == "error"
+    ] == [
+        ("destination_label_unresolved", ["normalized_requirements", "destinations", 0]),
+        ("overnight_missing", ["days", 1, "overnight_location"]),
+        ("overnight_missing", ["days", 7, "overnight_location"]),
+        ("overnight_count", ["trip_overview", "overnight_stays"]),
+    ]
+    corrected = json.loads(calls[1]["contents"][0]["parts"][0]["text"])
+    guidance = corrected["correction_guidance"]
+    assert [g["day_number"] for g in guidance if g["issue_type"] == "overnight_missing"] == [2, 8]
+    assert any(g["issue_type"] == "overnight_count" for g in guidance)
+    for g in guidance:
+        if g["issue_type"] == "overnight_missing":
+            assert any(
+                leg["original_duration_minutes"] == 1500 for leg in g["original_transportation"]
+            )
+    assert "copy the requested label" in next(
+        g["required_action"] for g in guidance if g["issue_type"] == "destination_label_unresolved"
+    )
+    events = [
+        json.loads(record.message)
+        for record in caplog.records
+        if record.message.startswith('{"event": "ai_generation"')
+    ]
+    assert [
+        [attempt["provider_status"] for attempt in event["attempt_outcomes"]] for event in events
+    ] == [[200], [502, 503]]
+    assert "private-upstream" not in caplog.text + response.text
+
+
+@pytest.mark.parametrize(
+    ("city", "country", "wrong_country"),
+    [
+        ("Almaty", "Kazakhstan", "Japan"),
+        ("Kyoto", "Japan", "Kazakhstan"),
+        ("Wellington", "New Zealand", "Australia"),
+    ],
+)
+def test_qualified_recognized_city_still_rejects_conflicting_geography(
+    city: str, country: str, wrong_country: str
+) -> None:
+    from app.itinerary.provenance import identity_matches
+
+    destination = fixture_itinerary(CASE_BY_NAME["single-city"]).destinations[0]
+    destination.city, destination.region, destination.country = city, None, country
+    for recognized in (
+        f"{city} {wrong_country}",
+        f"{city}, {wrong_country}",
+        f"{city} ({wrong_country})",
+        f"{city} - {wrong_country}",
+    ):
+        destination.recognized_name = recognized
+        assert not identity_matches(destination, f"{city}, {country}")
+    destination.recognized_name = f"{city} {country}"
+    assert not identity_matches(destination, f"{city}, {wrong_country}")
+    assert not identity_matches(destination, wrong_country)
+
+
+def test_explicit_lodging_metadata_does_not_replace_transit_or_discontinuous_route() -> None:
+    case = CASE_BY_NAME["overnight"]
+    plan = fixture_itinerary(case)
+    day = plan.days[0]
+    day.accommodation = AccommodationPlan(
+        preference="auto", area=day.ending_location, requirements=[]
+    )
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    repaired = repair_draft(plan, requirements)
+    assert repaired.days[0].overnight_location is None
+    assert repaired.days[0].accommodation is None
+    case = CASE_BY_NAME["single-city"]
+    plan = fixture_itinerary(case)
+    day = plan.days[0]
+    day.overnight_location = None
+    plan.days[1].starting_location = "Different city"
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    assert repair_draft(plan, requirements).days[0].overnight_location is None
+
+
+async def test_supported_metadata_reconciles_reported_issue_classes_in_one_provider_attempt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    case = EvaluationCase(
+        "supported-metadata",
+        TravelRequirementsInput(
+            starting_location="Origin",
+            destinations=["Almaty, Kazakhstan"],
+            traveller_count=1,
+            trip_duration_days=9,
+        ),
+        (Place("Almaty, Kazakhstan", "Almaty", "city"),),
+        "draft",
+        False,
+    )
+    plan = fixture_itinerary(case)
+    place = plan.destinations[0]
+    place.recognized_name = "Almaty Kazakhstan"
+    place.region, place.country = None, "Kazakhstan"
+    for idx in (1, 7):
+        assert plan.days[idx].accommodation is not None
+        plan.days[idx].overnight_location = None
+    provider, calls = _sdk_script(monkeypatch, (200, _candidate(plan.model_dump_json())))
+    try:
+        response = await _post(case, provider)
+    finally:
+        await provider.aclose()
+    assert response.status_code == 200, response.text
+    assert len(calls) == 1
+    body = response.json()
+    assert body["generation"]["correction_count"] == 0
+    assert (
+        body["validation"]["internal_consistency"]
+        == body["validation"]["request_constraints"]
+        == "passed"
+    )
+    assert body["itinerary"]["trip_overview"]["overnight_stays"] == 8
+    assert all(body["itinerary"]["days"][idx]["overnight_location"] == "Almaty" for idx in (1, 7))

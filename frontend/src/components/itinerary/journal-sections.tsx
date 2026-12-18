@@ -123,8 +123,17 @@ function ActivityRow({ activity, journal, openPhotos }: { activity: Activity; jo
       <p className="type-body-md wrap-anywhere">{activity.description}</p>
       {activity.assumptions.length > 0 && <WordList values={activity.assumptions} />}
       {needsConnection && <p className="rounded-lg bg-secondary-container p-3 type-body-sm">Connection needs confirmation. The gateway and individual flight schedules are still undetermined.</p>}
-      {visual?.gallery && photos.length > 0 && <div className="mt-3 max-w-64">
+      {visual?.gallery && photos.length > 0 && <div className="mt-3 max-w-64 space-y-2">
         <AttractionThumbnail photo={photos[0]!} onClick={() => openPhotos(visual.gallery!, 0)} />
+        {photos.length > 1 && <div className="grid grid-cols-3 gap-1.5" aria-label={`More photographs of ${destinationName(visual.place)}`}>
+          {photos.slice(1, 4).map((photo, extraIndex) => <button key={photo.id} type="button"
+            onClick={() => openPhotos(visual.gallery!, extraIndex + 1)}
+            aria-label={`View ${photo.alt} (${extraIndex + 2} of ${photos.length})`}
+            className="overflow-hidden rounded border border-outline-variant bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            {/* eslint-disable-next-line @next/next/no-img-element -- external Wikimedia thumbnail */}
+            <img src={photo.thumbnailSrc ?? photo.src} alt={photo.alt} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+          </button>)}
+        </div>}
         <p className="mt-1 type-body-sm text-on-surface-variant">{formatPhotoCountLabel(photos.length)}</p>
       </div>}
       {visual && !photos.length && <p className="type-body-sm text-on-surface-variant">No photographs available</p>}

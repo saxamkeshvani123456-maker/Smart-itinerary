@@ -9,6 +9,14 @@ import { activityVisual, displayDate, journeySequence, timingNotes, toJournal } 
 describe("shared itinerary presentation model", () => {
   it("shows origin and return once while preserving genuine revisits", () => {
     expect(journeySequence("Jamnagar", ["Jamnagar", "Kyoto", "Tokyo", "Kyoto", "Jamnagar"], "Jamnagar", true).map(({ value }) => value)).toEqual(["Jamnagar", "Kyoto", "Tokyo", "Kyoto", "Jamnagar"]);
+    expect(
+      journeySequence(
+        "Jamnagar, Gujarat, India",
+        ["Jamnagar", "Jamnagar, Gujarat", "Kyoto, Japan", "Kyoto", "Jamnagar, Gujarat", "Jamnagar"],
+        "Jamnagar, Gujarat, India",
+        true,
+      ).map(({ value }) => value),
+    ).toEqual(["Jamnagar, Gujarat, India", "Kyoto, Japan", "Jamnagar, Gujarat, India"]);
   });
   it("uses saved data after retrieval and keeps only available result metadata", () => {
     const journal = toJournal({ kind: "saved", trip: mockSavedTrip });

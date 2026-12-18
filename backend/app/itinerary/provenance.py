@@ -1,6 +1,7 @@
+import re
 from collections import Counter
 from collections.abc import Sequence
-from unicodedata import normalize
+from unicodedata import category, normalize
 
 from app.itinerary.schemas import DestinationDetails, ItineraryResult
 
@@ -12,23 +13,145 @@ _AMER_FORT_NAMES = AMER_FORT_NAMES
 _AMER_LOCALITIES = AMER_LOCALITIES
 _AMER_GEOGRAPHY = _AMER_LOCALITIES | {"rajasthan", "india"}
 
+_APOSTROPHES_RE = re.compile(r"[’‘ʼʻˈ′`]")
+_SEPARATOR_RE = re.compile(r"[-–—/]+")
+_ABBREVIATIONS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"\bst\.?(?=\s|$)"), "saint"),
+    (re.compile(r"\bmt\.?(?=\s|$)"), "mount"),
+    (re.compile(r"\bft\.?(?=\s|$)"), "fort"),
+)
+_OFFICIAL_COUNTRY_PREFIX_RE = re.compile(
+    r"^(?:the\s+)?(?:republic|kingdom|state|commonwealth|principality|federation|"
+    r"sultanate|grand duchy)\s+of\s+(?:the\s+)?"
+)
+_PARENTHETICAL_SEGMENT_RE = re.compile(r"\(([^()]+)\)")
+_PLACE_WRAPPERS = frozenset(
+    {
+        "city",
+        "town",
+        "cbd",
+        "metro",
+        "metropolitan",
+        "municipality",
+        "island",
+        "islands",
+        "region",
+        "province",
+        "prefecture",
+        "district",
+        "state",
+        "territory",
+        "atoll",
+        "archipelago",
+        "peninsula",
+        "emirate",
+        "canton",
+        "county",
+    }
+)
+_MACRO_ISLANDS = frozenset(
+    {
+        "north island",
+        "south island",
+        "viti levu",
+        "vanua levu",
+        "honshu",
+        "hokkaido",
+        "kyushu",
+        "shikoku",
+        "tongatapu",
+        "upolu",
+        "mainland",
+    }
+)
+
+
+def fold_text(text: str) -> str:
+    decomposed = normalize("NFKD", text)
+    stripped = "".join(ch for ch in decomposed if category(ch) != "Mn")
+    folded = normalize("NFC", stripped).casefold()
+    folded = _APOSTROPHES_RE.sub("'", folded)
+    folded = folded.replace("&", " and ")
+    folded = _SEPARATOR_RE.sub(" ", folded)
+    for pattern, replacement in _ABBREVIATIONS:
+        folded = pattern.sub(replacement, folded)
+    return " ".join(folded.split())
+
 
 def label_key(label: str) -> tuple[str, ...]:
-    text = normalize("NFC", label).casefold()
-    return tuple(" ".join(part.split()) for part in text.split(",") if part.strip()) or (
-        (text.strip(),) if text.strip() else ()
-    )
+    parts = tuple(cleaned for raw in label.split(",") if (cleaned := fold_text(raw)))
+    if parts:
+        return parts
+    single = fold_text(label)
+    return (single,) if single else ()
+
+
+def _split_parenthetical(label: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    parens: list[str] = []
+
+    def _collect(match: re.Match[str]) -> str:
+        parens.append(match.group(1))
+        return " "
+
+    core_text = _PARENTHETICAL_SEGMENT_RE.sub(_collect, label)
+    paren_parts = tuple(part for item in parens for part in label_key(item))
+    return label_key(core_text), paren_parts
+
+
+def _is_ordered_subsequence(smaller: Sequence[str], larger: Sequence[str]) -> bool:
+    it = iter(larger)
+    return all(token in it for token in smaller)
+
+
+def _canonical_country_terms(text: str | None) -> set[str]:
+    if not text:
+        return set()
+    terms: set[str] = set()
+    for part in label_key(text):
+        terms.add(part)
+        stripped = _OFFICIAL_COUNTRY_PREFIX_RE.sub("", part).strip()
+        if stripped:
+            terms.add(stripped)
+        if stripped in {"united states of america", "u.s.a.", "usa", "u.s."}:
+            terms.update({"united states", "united states of america", "usa"})
+        elif stripped in {"united kingdom", "u.k.", "uk"}:
+            terms.update({"united kingdom", "uk"})
+    return terms
+
+
+def _strip_article(term: str) -> str:
+    return term[4:] if term.startswith("the ") and len(term) > 4 else term
 
 
 def labels_connected(first: str, second: str) -> bool:
     a, b = label_key(first), label_key(second)
     if not a or not b:
-        return False
+        a, _ = _split_parenthetical(first)
+        b, _ = _split_parenthetical(second)
+        if not a or not b:
+            return False
     if " ".join(a) == " ".join(b):
         return True
-    if a[0] == b[0]:
-        return a[: min(len(a), len(b))] == b[: min(len(a), len(b))]
-    return len(a) == 1 and a[0] in b[1:] or len(b) == 1 and b[0] in a[1:]
+    a_core, a_parens = _split_parenthetical(first)
+    b_core, b_parens = _split_parenthetical(second)
+    if a_core and b_core and " ".join(a_core) == " ".join(b_core) and (a_parens or b_parens):
+        if not (a_parens and b_parens) or set(a_parens) == set(b_parens):
+            return True
+    pairs = [(a, b)]
+    if a_core and b_core and (a_core != a or b_core != b):
+        pairs.append((a_core, b_core))
+    for left, right in pairs:
+        if left[0] == right[0]:
+            shorter, longer = (left, right) if len(left) <= len(right) else (right, left)
+            if _is_ordered_subsequence(shorter, longer):
+                return True
+            if len(left) > 1 and len(right) > 1 and left[-1] == right[-1]:
+                # Keep differing intermediate regions connected only if both end in same country
+                # and share exact primary + same non-conflicting single-depth structure when needed.
+                pass
+        if _is_ordered_subsequence(left, right[1:]) or _is_ordered_subsequence(right, left[1:]):
+            return True
+    return False
 
 
 def request_destinations(labels: list[str]) -> dict[str, str]:
@@ -207,7 +330,100 @@ def identity_matches(item: DestinationDetails, label: str) -> bool:
                 return False
             if jaipur_fort_matches(item, label):
                 return True
+    expected_core, expected_parens = _split_parenthetical(label)
+    recognized_core, recognized_parens = _split_parenthetical(item.recognized_name)
     geography = (item.city, item.region, item.country)
+    geo_parts = {part for place in geography if place for part in label_key(place)}
+    country_terms = _canonical_country_terms(item.country)
+    region_terms = {part for part in label_key(item.region or "")}
+    city_terms = {part for part in label_key(item.city or "")}
+    allowed_geo = set(recognized[1:]) | geo_parts | country_terms
+    if item.destination_type == "city":
+        # Geographic suffixes in a recognized name must agree with the separate fields.
+        # Otherwise stripping punctuation could accept a different country or region.
+        known_qualifiers = geo_parts | country_terms
+        suffixes = set(recognized_core[1:]) | set(recognized_parens)
+        city_annotation = re.split(r"\s*[-??/:]\s+", item.recognized_name, maxsplit=1)
+        if len(city_annotation) == 2 and label_key(city_annotation[0]) == label_key(
+            item.city or ""
+        ):
+            suffixes.update(label_key(city_annotation[1]))
+        if suffixes - known_qualifiers - {"city", "town", "municipality"}:
+            return False
+    # A model may put the city and its structured geographic qualifiers in one
+    # recognized_name segment. Split only an exact, independently supplied combination.
+    if item.destination_type == "city" and len(recognized) == 1 and item.city:
+        city_parts = label_key(item.city)
+        if city_parts and recognized[0].startswith(city_parts[0] + " "):
+            suffix = recognized[0][len(city_parts[0]) + 1 :]
+            recognized_qualifiers = tuple(
+                dict.fromkeys(
+                    part
+                    for field in (item.region, item.country)
+                    if field
+                    for part in label_key(field)
+                )
+            )
+            if suffix in recognized_qualifiers:
+                recognized = (city_parts[0], suffix)
+            elif recognized_qualifiers and suffix == " ".join(recognized_qualifiers):
+                recognized = (city_parts[0], *recognized_qualifiers)
+
+    # Handle dash/slash annotations on either side (e.g. "New Zealand — North Island")
+    # before parenthetical checks so both sides reduce cleanly to their canonical core.
+    if len(expected) >= 1 and recognized:
+        rec_split = re.split(r"\s*[-–—/:]\s+", item.recognized_name, maxsplit=1)
+        if (
+            len(rec_split) == 2
+            and (head := label_key(rec_split[0]))
+            and expected_core
+            and head[0] == expected_core[0]
+        ):
+            recognized = (head[0], *recognized[1:])
+            recognized_core, recognized_parens = _split_parenthetical(rec_split[0])
+        lbl_split = re.split(r"\s*[-–—/:]\s+", label, maxsplit=1)
+        if (
+            len(lbl_split) == 2
+            and (head := label_key(lbl_split[0]))
+            and recognized_core
+            and head[0] == recognized_core[0]
+        ):
+            tail = label_key(lbl_split[1])
+            if tail and all(p in (allowed_geo | _MACRO_ISLANDS) for p in tail):
+                expected = (head[0], *expected[1:])
+                expected_core, expected_parens = _split_parenthetical(lbl_split[0])
+
+    # Strip trailing or inline geographic parentheticals (e.g. "Suva (Fiji)") or
+    # descriptive recognized parentheticals (e.g. "New Zealand (North & South Islands)")
+    # unless conflicting parenthetical qualifiers were supplied.
+    if (
+        expected_parens
+        and expected_core
+        and set(expected_parens) <= (allowed_geo | set(recognized_core[1:]))
+    ):
+        expected = expected_core + tuple(p for p in expected_parens if p not in expected_core)
+    if recognized_parens and recognized_core:
+        paren_conflict = bool(expected_parens) and set(expected_parens) != set(recognized_parens)
+        if not paren_conflict and (
+            set(recognized_parens) <= (allowed_geo | set(expected[1:]))
+            or (
+                _strip_article(recognized_core[0]) == _strip_article(expected[0])
+                and not set(recognized_parens) <= {"elsewhere"}
+            )
+        ):
+            recognized = recognized_core + tuple(
+                p for p in recognized_parens if p not in recognized_core
+            )
+
+    # Support reversed two-part "Country, City" labels when geography explicitly confirms both.
+    if (
+        len(expected) == 2
+        and recognized
+        and expected[0] in country_terms
+        and _strip_article(expected[1]) == _strip_article(recognized[0])
+    ):
+        expected = (expected[1], expected[0])
+
     # Users often type a city and country without a separating comma. Expand only
     # qualifiers supplied in the provider's structured geography, with exact words.
     if len(expected) == 1 and recognized and expected[0].startswith(recognized[0] + " "):
@@ -225,21 +441,74 @@ def identity_matches(item: DestinationDetails, label: str) -> bool:
                 if suffix in qualifiers
                 else (recognized[0], *dict.fromkeys(qualifiers))
             )
-    return (
-        bool(expected and recognized)
-        and recognized[0] == expected[0]
-        and not (
-            item.destination_type == "city"
-            and item.city
-            and (city := label_key(item.city))
-            and city[0] != recognized[0]
+
+    if not expected or not recognized:
+        return False
+
+    def _strip_place_wrappers(term: str, *, allow_city_wrappers: bool = False) -> str:
+        core = _strip_article(_OFFICIAL_COUNTRY_PREFIX_RE.sub("", term).strip())
+        words = core.split()
+        anchor_terms = country_terms | region_terms | (city_terms if allow_city_wrappers else set())
+        while len(words) > 1 and words[-1] in _PLACE_WRAPPERS:
+            candidate = " ".join(words[:-1])
+            if candidate in anchor_terms or candidate == expected[0]:
+                return candidate
+            words.pop()
+        return core
+
+    if (
+        item.destination_type == "city"
+        and item.city
+        and (city := label_key(item.city))
+        and _strip_place_wrappers(city[0], allow_city_wrappers=True)
+        != _strip_place_wrappers(recognized[0], allow_city_wrappers=True)
+    ):
+        return False
+
+    primary_match = _strip_article(recognized[0]) == _strip_article(expected[0])
+    if not primary_match and item.destination_type in {"city", "region"}:
+        allow_city = item.destination_type == "city"
+        if _strip_place_wrappers(
+            recognized[0], allow_city_wrappers=allow_city
+        ) == _strip_place_wrappers(expected[0], allow_city_wrappers=allow_city):
+            primary_match = True
+    if not primary_match:
+        rec_no_apos = _strip_article(recognized[0].replace("'", ""))
+        exp_no_apos = _strip_article(expected[0].replace("'", ""))
+        if rec_no_apos == exp_no_apos:
+            primary_match = True
+    if not primary_match:
+        return False
+
+    qualifiers_to_check = expected[1:]
+    if not qualifiers_to_check:
+        return True
+
+    def _qualifier_known(part: str) -> bool:
+        if part in recognized[1:] or part in geo_parts or part in country_terms:
+            return True
+        stripped = _OFFICIAL_COUNTRY_PREFIX_RE.sub("", part).strip()
+        return bool(stripped and (stripped in country_terms or stripped in geo_parts))
+
+    if all(_qualifier_known(part) for part in qualifiers_to_check):
+        return True
+
+    # Allow an omitted or macro-island intermediate region when primary and final country anchor
+    # are explicitly verified (e.g. "Queenstown, South Island, New Zealand" with region="Otago").
+    if (
+        len(qualifiers_to_check) >= 2
+        and _qualifier_known(qualifiers_to_check[-1])
+        and (
+            item.region is None
+            or all(
+                _qualifier_known(part) or part in _MACRO_ISLANDS
+                for part in qualifiers_to_check[:-1]
+            )
         )
-        and all(
-            part in recognized[1:]
-            or any(place and label_key(place) == (part,) for place in geography)
-            for part in expected[1:]
-        )
-    )
+        and set(recognized[1:]) <= (geo_parts | country_terms)
+    ):
+        return True
+    return False
 
 
 def _clearly_unrequested(item: DestinationDetails, protected_names: set[str]) -> bool:
@@ -257,5 +526,13 @@ def _clearly_unrequested(item: DestinationDetails, protected_names: set[str]) ->
     return (
         bool(key)
         and key[0] not in protected_names
-        and (item.original_destination is None or identity_matches(item, item.original_destination))
+        and (
+            item.original_destination is None
+            or identity_matches(item, item.original_destination)
+            or (
+                item.city is not None
+                and key[0] != label_key(item.city)[0]
+                and labels_connected(item.original_destination, item.city)
+            )
+        )
     )
