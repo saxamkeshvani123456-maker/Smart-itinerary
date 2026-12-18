@@ -7,7 +7,7 @@ import { MaterialIcon } from "@/components/ui/icon";
 import { ProvenanceBadge } from "@/components/ui/chips";
 import { getActivityFallbackIcon } from "@/lib/api/guards";
 import type { AccommodationPlan, Activity, Destination, ItineraryDay } from "@/lib/api/types";
-import { activityVisual, destinationName, displayDate, timingNotes, type AttractionPhotos, type Journal } from "./journal-model";
+import { activityVisual, destinationName, displayDate, journeySequence, timingNotes, type AttractionPhotos, type Journal } from "./journal-model";
 
 export type OpenPhotos = (gallery: AttractionPhotos, index: number) => void;
 const activityLabels = { sightseeing: "Sightseeing", transportation: "Transportation", meal: "Meal break", rest: "Rest",
@@ -38,11 +38,7 @@ export function OverviewSection({ journal, openDay }: { journal: Journal; openDa
   const data = journal.overview;
   const start = data?.starting_location ?? journal.requirements?.starting_location;
   const end = data?.ending_location ?? journal.requirements?.ending_location;
-  const sequence = [
-    ...(start ? [{ label: "Origin", value: start, stop: false }] : []),
-    ...(data?.ordered_regions ?? []).map((value, index) => ({ label: `Stop ${index + 1}`, value, stop: true })),
-    ...(end ? [{ label: data?.trip_type === "round_trip" ? "Return" : "End", value: end, stop: false }] : []),
-  ];
+  const sequence = journeySequence(start, data?.ordered_regions ?? [], end, data?.trip_type === "round_trip");
   return <div className="journal-section-grid">
     <section className="journal-card space-y-5">
       <div className="space-y-2">
@@ -105,6 +101,7 @@ function ActivityRow({ activity, journal, openPhotos }: { activity: Activity; jo
   const visual = activityVisual(activity, journal);
   const photos = visual?.gallery?.photos ?? [];
   const timing = timingNotes(activity);
+  const needsConnection = journal.validation?.issues?.some((issue) => issue.code === "flight_connection_unspecified" && issue.activity_id === activity.activity_id);
   return <li className="journal-activity">
     <div className="journal-clock">
       <time dateTime={activity.estimated_start_time}>{activity.estimated_start_time}</time>
@@ -125,6 +122,7 @@ function ActivityRow({ activity, journal, openPhotos }: { activity: Activity; jo
       <p className="type-body-sm text-on-surface-variant wrap-anywhere">{activity.location}{timing ? ` · ${timing}` : ""}</p>
       <p className="type-body-md wrap-anywhere">{activity.description}</p>
       {activity.assumptions.length > 0 && <WordList values={activity.assumptions} />}
+      {needsConnection && <p className="rounded-lg bg-secondary-container p-3 type-body-sm">Connection needs confirmation. The gateway and individual flight schedules are still undetermined.</p>}
       {visual?.gallery && photos.length > 0 && <div className="mt-3 max-w-64">
         <AttractionThumbnail photo={photos[0]!} onClick={() => openPhotos(visual.gallery!, 0)} />
         <p className="mt-1 type-body-sm text-on-surface-variant">{formatPhotoCountLabel(photos.length)}</p>
@@ -136,6 +134,9 @@ function ActivityRow({ activity, journal, openPhotos }: { activity: Activity; jo
 
 function DayCard({ day, journal, openPhotos }: { day: ItineraryDay; journal: Journal; openPhotos: OpenPhotos }) {
   const reduced = useReducedMotion();
+  const dailyNotes = [...day.warnings, ...(journal.validation?.quality?.warnings ?? [])
+    .filter((warning) => warning.day_number === day.day_number && ["short_sightseeing_day", "evening_activity_missing"].includes(warning.code))
+    .map((warning) => warning.message)];
   return <motion.article key={day.day_number} initial={reduced ? false : { y: 8 }} animate={{ y: 0 }} transition={{ duration: 0.32 }}
     className="journal-card journal-day-card" aria-labelledby="day-title">
     <header className="journal-day-heading">
@@ -163,8 +164,8 @@ function DayCard({ day, journal, openPhotos }: { day: ItineraryDay; journal: Jou
         {day.accommodation && <StayDetails stay={day.accommodation} />}
       </section>}
     </div>}
-    {day.warnings.length > 0 && <section className="mt-5 space-y-2 rounded-lg border border-outline-variant bg-secondary-container/50 p-4">
-      <h3 className="type-title-lg">Daily travel notes</h3><WordList values={day.warnings} />
+    {dailyNotes.length > 0 && <section className="mt-5 space-y-2 rounded-lg border border-outline-variant bg-secondary-container/50 p-4">
+      <h3 className="type-title-lg">Daily travel notes</h3><WordList values={dailyNotes} />
     </section>}
   </motion.article>;
 }

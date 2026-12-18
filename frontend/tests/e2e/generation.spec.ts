@@ -199,6 +199,11 @@ test("surfaces AI consistency 502 diagnostics without blaming user input or leak
               code: "activity_overlap",
               path: ["days", 0, "activities", 1],
               message: "RAW_ISSUE_MESSAGE_NOT_FOR_UI",
+              schedule: {
+                activity: { day_number: 1, activity_number: 2, start_time: "09:30", end_time: "10:30", end_day_number: 1, start_utc_offset_minutes: 300, end_utc_offset_minutes: 300, duration_minutes: 60 },
+                conflicting_activity: { day_number: 1, activity_number: 1, start_time: "08:00", end_time: "10:00", end_day_number: 1, start_utc_offset_minutes: 300, end_utc_offset_minutes: 300, duration_minutes: 120 },
+                overlap_minutes: 30,
+              },
               area: "internal",
               severity: "error",
               auto_correctable: true,
@@ -217,9 +222,12 @@ test("surfaces AI consistency 502 diagnostics without blaming user input or leak
   await expect(page.locator("body")).not.toContainText("INTERNAL_GEMINI_SECRET_TRACE");
   await expect(page.locator("body")).not.toContainText("RAW_ISSUE_MESSAGE_NOT_FOR_UI");
 
-  await page.getByText("Technical details").click();
+  await expect(page.getByText("Technical details")).toBeVisible();
   await expect(page.getByText("gemini-3.5-flash-lite")).toBeVisible();
   await expect(page.getByText(/activity_overlap \(days\[0\]\.activities\[1\]\)/)).toBeVisible();
+  await expect(page.getByText("Overlap: 30 minutes")).toBeVisible();
+  await expect(page.getByText(/Day 1, activity 2: 09:30.*10:30/)).toBeVisible();
+  await expect(page.getByText(/Day 1, activity 1: 08:00.*10:00/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Retry this submission" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Check My Trips" })).toBeVisible();
 });

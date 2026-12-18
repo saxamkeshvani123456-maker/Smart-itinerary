@@ -5,6 +5,24 @@ from pydantic import BaseModel, Field
 IssueArea = Literal["internal", "request", "uncertainty"]
 
 
+class ScheduleWindow(BaseModel):
+    day_number: int
+    activity_number: int
+    start_time: str
+    end_time: str
+    end_day_number: int
+    start_utc_offset_minutes: int
+    end_utc_offset_minutes: int
+    duration_minutes: int
+
+
+class ScheduleIssueDetails(BaseModel):
+    activity: ScheduleWindow
+    conflicting_activity: ScheduleWindow | None = None
+    overlap_minutes: int | None = None
+    elapsed_minutes: int | None = None
+
+
 class ItineraryIssue(BaseModel):
     code: str
     path: list[str | int]
@@ -14,6 +32,7 @@ class ItineraryIssue(BaseModel):
     auto_correctable: bool = True
     activity_id: str | None = None
     destination_id: str | None = None
+    schedule: ScheduleIssueDetails | None = None
 
 
 class ValidationMetrics(BaseModel):

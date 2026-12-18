@@ -372,3 +372,33 @@ async def test_wikimedia_filename_and_attribution_punctuation() -> None:
     assert result.author == "Example Photographer."
     assert result.attribution == "Example Photographer. Collection ABC"
     assert result.license_url is not None and result.file_page is not None
+
+
+async def test_first_commons_searches_are_prioritized_over_gallery_expansion() -> None:
+    itinerary = fixture_itinerary(
+        next(case for case in CASES if case.name == "same-city-attractions")
+    )
+    searches: list[str] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        searches.append("commons" if request.url.params.get("generator") else "fallback")
+        await asyncio.sleep(0.001)
+        return httpx.Response(200, json=_commons_response(_commons_page()))
+
+    service = _service(handler, concurrency=1)
+    await service.retrieve_itinerary(itinerary)
+    await service.aclose()
+    assert searches[:2] == ["commons", "commons"]
+
+
+async def test_slow_supplemental_lookup_preserves_commons_photo() -> None:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == "en.wikipedia.org":
+            await asyncio.sleep(1)
+        return httpx.Response(200, json=_commons_response(_commons_page()))
+
+    service = _service(handler, timeout_seconds=0.02)
+    result = await service.retrieve(_destination())
+    await service.aclose()
+    assert result.status == "found"
+    assert len(result.gallery) == 1

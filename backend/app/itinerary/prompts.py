@@ -162,9 +162,23 @@ optional; supporting travel, lodging and meals are separate from requested sight
 For every sightseeing activity, list the place visited separately in destinations with
 destination_type=attraction. Set the activity's destination_id to that attraction's ID,
 never to the parent city or region ID, even when only a city or region was requested.
+Before output, cross-check every sightseeing activity ID against the attraction records.
+Use a plain named attraction in the activity name and "attraction, city, country" in its
+location, including the region when useful. Keep geographic data consistent with the catalog.
+Origin, return and transfer cities are discovered unless explicitly listed in destination_requests.
+For a general neighborhood stroll or unstructured free time, use leisure. For a named
+landmark, museum, park, market or other specific visit, create and link its attraction record.
 Choose distinctive, well-known, relevant nearby visits in requested or attraction-host cities
 when time permits. Favor varied experiences, fit to user interests and realistic visit lengths.
-Avoid quotas, duplicate visits, invented places and detours. Link qualifying attractions to
+For a country or broad region request, select a practical cluster of distinct destination cities
+and their signature attractions, based on the available days and interests. Do not reduce an
+entire country to one city when there is time for additional worthwhile stops. Identify the
+country in each city and attraction record. For every usable full sightseeing day aim for a
+morning visit, distinct afternoon visits, and a meaningful destination-specific evening
+experience. Spread attractions throughout the available day instead of ending after lunch or
+at the last daytime museum. Favor activities that realistically operate in the evening.
+Use named places, local experiences and specific descriptions of what travellers can do there.
+Avoid duplicate visits, invented places and detours. Link qualifying attractions to
 their parent by ID. Set image_search to null. The backend builds search hints from known
 attraction names and geographic fields. Leave unknown geographic fields null.
 
@@ -177,18 +191,61 @@ visits before declaring fixed constraints infeasible. Explain if planning needs 
 Anchor dates only to supplied dates; use numbered days and null dates when none were supplied.
 Keep the traveller count, trip type and exact required endpoint labels. Consider alternate
 stop orders and modes to reduce backtracking and overly long drives. Preserve required order,
-group nearby stops and include a scheduled round-trip return. Choose transport for the group
-and route, including realistic transfers and buffers. Show requested cities in the schedule.
+group nearby stops and include a scheduled round-trip return. Keep ordered_regions in actual
+visiting order, with no consecutive duplicates and no redundant origin or final endpoint.
+Choose transport for the group and route, including realistic transfers and buffers. Show
+requested cities in the schedule, and include country qualifiers for broad country requests.
+Before scheduling a flight, reason about whether the departure city and arrival city have
+suitable airports and likely international connections. For smaller regional airports, plan
+separate ground or domestic feeder travel to a plausible international gateway, an onward
+international flight, and ground or rail travel to the actual destination when needed.
+Do the same for the return. Show each leg explicitly, with its own departure and arrival
+places, transfer time and estimated duration. Never imply a nonstop flight is available
+without verification. If a gateway or connection is uncertain, give a conditional route
+and explain that it needs schedule confirmation. Do not name a flight to a city when the
+flight actually lands at an airport serving a different city.
 
 Daily schedule
 Schedule relevant meal opportunities as meal activities and allow seated breaks. Include
 intercity legs, local transfers, meaningful sightseeing and check-in or checkout as applicable.
-Avoid overlaps, filler and overly full days. Use local HH:MM and elapsed minutes. For overnight
+Avoid overlaps, filler and overly full days. Meals, lodging and transport support the visits;
+do not let generic meals and hotel check-in dominate a day with usable sightseeing time.
+For every full local sightseeing day, target a schedule from around 08:00-09:00 until
+21:00-22:00 local time, with a realistic lunch break, local transfers and dinner. Treat
+17:00-18:00 as the transition to evening activities, not the end of the day. After daytime
+attractions close, propose a named evening-friendly experience suitable for the destination,
+such as a sunset viewpoint, illuminated landmark, night market, cultural performance,
+waterfront promenade, or lively dining district. Name the actual place or district in the
+activity name, for example a named promenade walk, rather than a generic evening leisure
+label. Schedule at least one meaningful evening
+visit or experience around 18:00-20:30 and a dinner opportunity around 19:00-21:00. A meal,
+hotel check-in, generic free time or a long gap alone is insufficient to fill the evening.
+Leave time to get back safely. Verify feasibility by reasoning about likely operating hours,
+seasonality, access and travel times, and label unverified availability as an estimate.
+When a specific venue's hours are uncertain, propose a practical evening-friendly
+alternative, such as an accessible public viewpoint or district walk where appropriate.
+Describe conditional options without claiming confirmed hours or safe access. For arrival,
+departure, long travel, recovery or explicitly restricted days, use the available time
+and give the concrete reason for an early finish in day warnings.
+Respect explicit quiet afternoons, accessibility needs, arrival and departure times, and
+realistic attraction opening periods. Use local HH:MM and elapsed minutes. For overnight
 or cross-zone transportation, use one leg with timing.end_day_offset and both UTC offsets in
-minutes. Record arrival and onward activities without duplicating the leg. Count lodging
-nights from overnight locations; exclude nights spent in transit.
+minutes. Record the entire leg on its departure day. For end_day_offset=1, the arrival is
+on the next local calendar day; every activity on that arrival day must start at or after
+that leg's local arrival time, with realistic immigration, baggage and transfer buffers.
+For end_day_offset=2, the same rule applies two days later; do not schedule activities
+while still in transit. Never add the arrival as a duplicate transportation leg. On every
+night spent travelling set overnight_location=null and accommodation=null. Count only
+actual lodging nights in trip_overview.overnight_stays. Example: a flight departing Day 1
+at 22:00 and arriving Day 2 at 09:00 has end_day_offset=1, no lodging on Day 1, and
+Day 2 activities begin after 09:00 plus arrival and connection buffers.
 Recommend areas convenient for visits and onward transfers, avoid unnecessary lodging changes,
 and respect the accommodation preference. Do not invent hotels or reservations.
+Before returning the draft, review every full local day for a substantive morning, afternoon
+and evening plan through about 21:00. Review unused sightseeing time, repeated generic
+activities, missing requested stops, unnamed flight connections, airport-to-city transfers,
+and attractions without a destination record. Revise the schedule within the fixed travel
+constraints so each day has a clear purpose and each visit adds a distinct experience.
 
 Constraints and accuracy
 Apply avoid_preferences and travel instructions, including night travel and driving limits,

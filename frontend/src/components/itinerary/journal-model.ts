@@ -91,6 +91,18 @@ export function toJournal(source: JournalSource) {
 export type Journal = ReturnType<typeof toJournal>;
 export type AttractionPhotos = Journal["attractions"][number];
 
+export function journeySequence(start: string | null | undefined, regions: string[], end: string | null | undefined, roundTrip: boolean) {
+  const key = (value: string) => value.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+  const stops = regions.filter((value, index) => index === 0 || key(value) !== key(regions[index - 1]!));
+  if (start && stops.length && key(stops[0]!) === key(start)) stops.shift();
+  if (end && stops.length && key(stops[stops.length - 1]!) === key(end)) stops.pop();
+  return [
+    ...(start ? [{ label: "Origin", value: start, stop: false }] : []),
+    ...stops.map((value, index) => ({ label: `Stop ${index + 1}`, value, stop: true })),
+    ...(end ? [{ label: roundTrip ? "Return" : "End", value: end, stop: false }] : []),
+  ];
+}
+
 export function activityVisual(activity: Activity, journal: Journal) {
   // A transport or meal can reference an attraction without depicting a visit.
   const base = resolveActivityVisual(activity, journal.itinerary, undefined);

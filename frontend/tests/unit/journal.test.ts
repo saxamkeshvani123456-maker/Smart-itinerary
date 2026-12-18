@@ -4,9 +4,12 @@ import { mockPlanDraftPartialImages, mockPlanPersistenceFailed } from "@/lib/fix
 import { mockSavedTrip } from "@/lib/fixtures/saved-trips";
 import { mockFoundAttractionImage } from "@/lib/fixtures/images";
 import { sampleImages, sampleItinerary } from "@/lib/fixtures/sample-journal";
-import { activityVisual, displayDate, timingNotes, toJournal } from "@/components/itinerary/journal-model";
+import { activityVisual, displayDate, journeySequence, timingNotes, toJournal } from "@/components/itinerary/journal-model";
 
 describe("shared itinerary presentation model", () => {
+  it("shows origin and return once while preserving genuine revisits", () => {
+    expect(journeySequence("Jamnagar", ["Jamnagar", "Kyoto", "Tokyo", "Kyoto", "Jamnagar"], "Jamnagar", true).map(({ value }) => value)).toEqual(["Jamnagar", "Kyoto", "Tokyo", "Kyoto", "Jamnagar"]);
+  });
   it("uses saved data after retrieval and keeps only available result metadata", () => {
     const journal = toJournal({ kind: "saved", trip: mockSavedTrip });
     expect(journal.savedId).toBe(mockSavedTrip.itinerary_id);

@@ -152,9 +152,14 @@ async def test_city_only_prompt_requires_separate_sightseeing_attraction() -> No
     requirements = normalize_requirements(case.inputs).normalized_requirements
     assert any(
         issue.code == "sightseeing_reference"
-        and issue.path == ["days", 3, "activities", 0, "destination_id"]
-        for issue in validate_itinerary(repair_draft(wrong, requirements), requirements).errors
+        for issue in validate_itinerary(wrong, requirements).errors
     )
+    recovered = repair_draft(wrong, requirements)
+    assert not validate_itinerary(recovered, requirements).errors
+    discovered = recovered.destinations[-1]
+    assert discovered.recognized_name == "Amber Fort"
+    assert discovered.image_search is not None
+    assert recovered.days[3].activities[0].destination_id == discovered.destination_id
 
     right = wrong.model_copy(deep=True)
     fort = (
@@ -1877,3 +1882,376 @@ async def test_h2_repairs_succeed_without_correction_and_503_after_correction_re
     assert fail_body["error"]["code"] == "ai_unavailable"
     assert fail_body["generation"]["provider_attempt_count"] == 3
     assert fail_body["generation"]["correction_count"] == 1
+
+
+def test_unspecified_connecting_flight_is_rejected() -> None:
+    case = CASE_BY_NAME["mixed-quality-baseline"]
+    plan = fixture_itinerary(case)
+    flight = plan.days[0].activities[0]
+    flight.name = "Flight to Kyoto"
+    flight.description = "International flight from Jamnagar to Japan."
+    flight.assumptions = ["Connecting flights assumed."]
+    assert "flight_connection_unspecified" in _validate(case, plan)
+    flight.assumptions = ["Proposed connecting flights via Mumbai; availability unverified."]
+    assert "flight_connection_unspecified" not in _validate(case, plan)
+
+
+def test_short_sightseeing_day_is_reported() -> None:
+    case = CASE_BY_NAME["mandatory-attraction"]
+    plan = fixture_itinerary(case)
+    day = plan.days[0]
+    day.day_type = "sightseeing"
+    day.warnings = []
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    requirements.special_instructions = None
+    requirements.avoid_preferences = []
+    review = review_quality(plan, requirements, 0)
+    assert any(w.code == "short_sightseeing_day" for w in review.warnings)
+    day.warnings = ["Early afternoon departure required."]
+    assert not any(
+        w.code == "short_sightseeing_day" for w in review_quality(plan, requirements, 0).warnings
+    )
+
+
+def test_country_request_is_covered_by_scheduled_attraction_geography() -> None:
+    case = CASE_BY_NAME["mandatory-attraction"]
+    plan = fixture_itinerary(case)
+    attraction = plan.destinations[0]
+    attraction.source = "discovered"
+    attraction.original_destination = None
+    attraction.mandatory = False
+    plan.destinations.append(
+        Destination(
+            destination_id="country",
+            original_destination="India",
+            recognized_name="India",
+            destination_type="region",
+            city=None,
+            region=None,
+            country="India",
+            source="requested",
+            mandatory=True,
+            associated_attraction_ids=[attraction.destination_id],
+            uncertainty=None,
+            image_search=None,
+        )
+    )
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    requirements.destinations = ["India"]
+    for day in plan.days:
+        for activity in day.activities:
+            if activity.activity_type == "sightseeing":
+                activity.mandatory = False
+                activity.location = attraction.recognized_name or activity.location
+    report = validate_itinerary(plan, requirements)
+    assert report.metrics.covered_destinations == 1
+    assert not any(issue.code == "required_stop_unscheduled" for issue in report.issues)
+
+
+def test_country_parent_can_link_attraction_in_its_prefecture() -> None:
+    case = CASE_BY_NAME["single-city"]
+    plan = fixture_itinerary(case)
+    parent = plan.destinations[0]
+    parent.recognized_name = "Japan"
+    parent.destination_type = "region"
+    parent.city = None
+    parent.region = None
+    parent.country = "Japan"
+    attraction = Destination(
+        destination_id="temple",
+        original_destination=None,
+        recognized_name="Kiyomizu-dera",
+        destination_type="attraction",
+        city="Kyoto",
+        region="Kyoto Prefecture",
+        country="Japan",
+        source="discovered",
+        mandatory=False,
+        associated_attraction_ids=[],
+        uncertainty=None,
+        image_search=None,
+    )
+    plan.destinations.append(attraction)
+    activity = plan.days[0].activities[1]
+    activity.name = "Visit Kiyomizu-dera"
+    activity.location = "Kyoto"
+    activity.activity_type = "sightseeing"
+    activity.destination_id = parent.destination_id
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    repaired = repair_draft(plan, requirements)
+    assert repaired.days[0].activities[1].destination_id == attraction.destination_id
+    attraction.country = "China"
+    assert (
+        repair_draft(plan, requirements).days[0].activities[1].destination_id
+        == parent.destination_id
+    )
+
+
+async def test_arrival_day_conflicts_and_transit_lodging_repaired_together() -> None:
+    case = CASE_BY_NAME["overnight"]
+    plan = fixture_itinerary(case)
+    departure, arrival = plan.days
+    leg = departure.activities[0]
+    leg.name = "Estimated overnight flight"
+    leg.estimated_end_time = "09:00"
+    leg.timing = ActivityTiming(
+        end_day_offset=1, start_utc_offset_minutes=330, end_utc_offset_minutes=540
+    )
+    leg.estimated_duration_minutes = 450
+    departure.overnight_location = departure.ending_location
+    departure.accommodation = AccommodationPlan(
+        preference="auto", area=departure.ending_location, requirements=[]
+    )
+    transfer = Activity(
+        activity_id="transfer",
+        activity_type="transportation",
+        name="Airport transfer",
+        description="Local taxi to city",
+        location=arrival.starting_location,
+        estimated_start_time="07:00",
+        estimated_end_time="08:00",
+        estimated_duration_minutes=60,
+        mandatory=False,
+        destination_id=None,
+        assumptions=[],
+    )
+    meal = transfer.model_copy(
+        update={
+            "activity_type": "meal",
+            "name": "Breakfast",
+            "description": "Meal break",
+            "estimated_start_time": "08:00",
+            "estimated_end_time": "08:30",
+            "estimated_duration_minutes": 30,
+        }
+    )
+    arrival.activities = [transfer, meal, *arrival.activities]
+    plan = ItineraryResult.model_validate_json(plan.model_dump_json())
+    assert {"activity_overlap", "lodging_during_transit", "overnight_count"} <= _validate(
+        case, plan
+    )
+    provider = ScriptedProvider((plan, 1))
+    response = await _post(case, provider)
+    assert response.status_code == 200, response.text
+    assert len(provider.calls) == 1
+    repaired = response.json()["itinerary"]
+    assert repaired["days"][0]["overnight_location"] is None
+    assert repaired["days"][0]["accommodation"] is None
+    assert repaired["trip_overview"]["overnight_stays"] == 0
+    assert [
+        activity["estimated_start_time"] for activity in repaired["days"][1]["activities"][:3]
+    ] == ["09:30", "10:30", "11:00"]
+    assert repaired["days"][1]["activities"][2]["name"] == arrival.activities[2].name
+
+    # An explicit timing constraint must continue through semantic correction.
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    requirements.special_instructions = "Keep breakfast at 08:00."
+    assert "activity_overlap" in {
+        issue.code
+        for issue in validate_itinerary(repair_draft(plan, requirements), requirements).errors
+    }
+
+
+async def test_tokyo_to_almaty_canonicalizes_source_and_catalog_without_correction() -> None:
+    case = EvaluationCase(
+        "tokyo-almaty",
+        TravelRequirementsInput(
+            starting_location="Tokyo, Japan",
+            destinations=["Almaty, Kazakhstan"],
+            traveller_count=1,
+            trip_duration_days=4,
+        ),
+        (Place("Almaty, Kazakhstan", "Almaty", "city"),),
+        "draft",
+        False,
+    )
+    draft = fixture_itinerary(case)
+    almaty = draft.destinations[0]
+    almaty.original_destination = "Almaty"
+    almaty.country = "Kazakhstan"
+    almaty.region = None
+    origin = almaty.model_copy(
+        update={
+            "destination_id": "origin",
+            "original_destination": "Tokyo, Japan",
+            "recognized_name": "Tokyo",
+            "city": "Tokyo",
+            "country": "Japan",
+        }
+    )
+    draft.destinations.insert(0, origin)
+    first = draft.days[0].activities[0]
+    first.name = "Estimated flight to Almaty"
+    first.description = "Connecting flights assumed."
+    visits = [
+        ("Visit Kok Tobe", "Kok Tobe, Almaty, Kazakhstan"),
+        ("Visit Green Bazaar", "Almaty, Kazakhstan"),
+        ("Visit Central State Museum", "Central State Museum, Almaty, Kazakhstan"),
+    ]
+    for day, (name, location) in zip(draft.days, visits, strict=False):
+        activity = day.activities[-1]
+        activity.activity_type = "sightseeing"
+        activity.name, activity.location = name, location
+        activity.description = "Explore the named place."
+        activity.destination_id = almaty.destination_id
+        activity.mandatory = True
+    provider = ScriptedProvider((draft, 1))
+    response = await _post(case, provider)
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert len(provider.calls) == 1
+    assert result["itinerary"]["destinations"][0]["source"] == "discovered"
+    assert result["itinerary"]["destinations"][1]["original_destination"] == "Almaty, Kazakhstan"
+    attractions = [
+        item
+        for item in result["itinerary"]["destinations"]
+        if item["destination_type"] == "attraction"
+    ]
+    assert len(attractions) == 3 and all(item["image_search"] for item in attractions)
+    assert any(
+        issue["code"] == "flight_connection_unspecified" and issue["severity"] == "warning"
+        for issue in result["validation"]["issues"]
+    )
+
+
+def test_overlap_diagnostics_identify_both_windows_and_duration() -> None:
+    case = CASE_BY_NAME["overnight"]
+    plan = fixture_itinerary(case)
+    leg = plan.days[0].activities[0]
+    leg.timing = ActivityTiming(
+        end_day_offset=1, start_utc_offset_minutes=540, end_utc_offset_minutes=300
+    )
+    leg.estimated_duration_minutes = 720
+    visit = plan.days[1].activities[0]
+    visit.estimated_start_time = "05:30"
+    visit.estimated_end_time = "07:00"
+    visit.estimated_duration_minutes = 90
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    issue = next(
+        issue
+        for issue in validate_itinerary(plan, requirements).errors
+        if issue.code == "activity_overlap"
+    )
+    assert issue.schedule is not None and issue.schedule.overlap_minutes == 30
+    assert issue.schedule.activity.start_time == "05:30"
+    assert issue.schedule.activity.day_number == 2
+    assert issue.schedule.conflicting_activity is not None
+    assert issue.schedule.conflicting_activity.end_time == "06:00"
+    assert issue.schedule.conflicting_activity.end_day_number == 2
+    assert issue.schedule.conflicting_activity.start_utc_offset_minutes == 540
+
+
+def test_normalized_location_identity_with_or_without_commas() -> None:
+    from app.itinerary.provenance import identity_matches, labels_connected
+
+    case = CASE_BY_NAME["single-city"]
+    city = fixture_itinerary(case).destinations[0]
+    city.recognized_name = city.city = "Almaty"
+    city.region = None
+    city.country = "Kazakhstan"
+    assert identity_matches(city, "Almaty Kazakhstan")
+    assert identity_matches(city, "Almaty, Kazakhstan")
+    assert not identity_matches(city, "Almaty Japan")
+    assert labels_connected("Tokyo Japan", "Tokyo, Japan")
+    assert not labels_connected("Tokyo Japan", "Tokyo, Kazakhstan")
+
+
+def test_schedule_reconciliation_preserves_durations_and_fixed_transport() -> None:
+    case = CASE_BY_NAME["mandatory-attraction"]
+    plan = fixture_itinerary(case)
+    day = plan.days[0]
+    travel, visit = day.activities[:2]
+    visit.estimated_start_time = "09:45"
+    visit.estimated_end_time = "11:15"
+    meal = visit.model_copy(
+        update={
+            "activity_type": "meal",
+            "name": "Lunch",
+            "description": "Meal break",
+            "destination_id": None,
+            "mandatory": False,
+            "estimated_start_time": "11:20",
+            "estimated_end_time": "12:20",
+            "estimated_duration_minutes": 60,
+        }
+    )
+    day.activities = [travel, visit, meal]
+    plan = ItineraryResult.model_validate_json(plan.model_dump_json())
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    repaired = repair_draft(plan, requirements)
+    assert not validate_itinerary(repaired, requirements).errors
+    assert repaired.days[0].activities[0] == plan.days[0].activities[0]
+    assert [a.estimated_start_time for a in repaired.days[0].activities] == [
+        "08:00",
+        "10:00",
+        "11:30",
+    ]
+    assert [a.estimated_duration_minutes for a in repaired.days[0].activities] == [120, 90, 60]
+    plan.days[0].activities[2].name = "Reserved lunch"
+    assert "activity_overlap" in _validate(case, repair_draft(plan, requirements))
+
+
+def test_full_local_day_targets_evening_activities_and_dinner() -> None:
+    case = CASE_BY_NAME["mandatory-attraction"]
+    plan = fixture_itinerary(case)
+    day = plan.days[0]
+    day.day_type = "sightseeing"
+    day.starting_location = day.ending_location
+    day.activities = [
+        activity for activity in day.activities if activity.activity_type == "sightseeing"
+    ]
+    visit = day.activities[0]
+    visit.estimated_start_time = "15:00"
+    visit.estimated_end_time = "17:00"
+    visit.estimated_duration_minutes = 120
+    requirements = normalize_requirements(case.inputs).normalized_requirements
+    requirements.special_instructions = "Prefer vegetarian food."
+    day.warnings = ["Check attraction opening hours."]
+    warnings = review_quality(plan, requirements, 0).warnings
+    assert any(w.code == "short_sightseeing_day" for w in warnings)
+    dinner = visit.model_copy(
+        update={
+            "activity_type": "meal",
+            "name": "Dinner",
+            "estimated_start_time": "20:00",
+            "estimated_end_time": "21:00",
+            "estimated_duration_minutes": 60,
+        }
+    )
+    day.activities.append(dinner)
+    assert any(
+        w.code == "evening_activity_missing" for w in review_quality(plan, requirements, 0).warnings
+    )
+    evening = visit.model_copy(
+        update={
+            "activity_type": "leisure",
+            "name": "Evening garden promenade",
+            "estimated_start_time": "18:00",
+            "estimated_end_time": "19:30",
+            "estimated_duration_minutes": 90,
+        }
+    )
+    day.activities.insert(1, evening)
+    assert not any(
+        w.code in {"short_sightseeing_day", "evening_activity_missing"}
+        for w in review_quality(plan, requirements, 0).warnings
+    )
+    evening.name = "Evening Leisure"
+    evening.location = day.ending_location
+    assert any(
+        w.code == "evening_activity_missing" for w in review_quality(plan, requirements, 0).warnings
+    )
+    evening.name = "Free time"
+    assert any(
+        w.code == "evening_activity_missing" for w in review_quality(plan, requirements, 0).warnings
+    )
+    day.activities = [visit]
+    requirements.special_instructions = "Avoid evening activities."
+    assert not any(
+        w.code == "short_sightseeing_day" for w in review_quality(plan, requirements, 0).warnings
+    )
+    requirements.special_instructions = None
+    day.day_type = "travel"
+    assert not any(
+        w.code == "short_sightseeing_day" for w in review_quality(plan, requirements, 0).warnings
+    )

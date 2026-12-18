@@ -102,16 +102,64 @@ function describeError(error: PlanningError): string {
       if (error.code === "bff_config_error" || error.code.endsWith("_not_configured")) {
         return "The local planning service is missing required server configuration. Check your backend and BFF environment settings before retrying.";
       }
+      if (error.code === "ai_unavailable" && error.diagnostics?.correctionCount && error.diagnostics.validationIssues.length) {
+        return "The first draft had validation issues, and the AI provider became unavailable while correcting them. Review the findings below or try again shortly.";
+      }
       return "The planning service is temporarily unavailable. Check My Trips or try again shortly.";
     case 504: return "The planning request reached its time limit before finishing. Check My Trips before retrying.";
     default: return "The planning service could not complete this request. Your travel details are still available.";
   }
 }
 
+const issueReasons: Record<string, string> = {
+  activity_overlap: "Two activities overlap in actual elapsed time.",
+  activity_order: "An activity starts before an earlier listed activity.",
+  activity_duration: "The stated duration disagrees with the scheduled clocks and time zones.",
+  invalid_timing: "Only transportation can change the calendar day or time zone.",
+  activity_outside_trip: "The scheduled arrival falls outside the trip.",
+  unexpected_requested_destination: "The planner marked an origin, transfer or discovery as a user-requested destination.",
+  invalid_requested_reference: "The destination reference does not agree with the requested label.",
+  duplicate_requested_reference: "A requested destination was assigned more than one record.",
+  duplicate_requested_label: "A requested label was represented more than once.",
+  requested_destination_missing: "A requested destination is absent from the draft.",
+  requested_destination_downgraded: "A requested destination was incorrectly marked optional.",
+  destination_label_unresolved: "The destination identity and geography do not match the input.",
+  destination_identity_unresolved: "The destination identity could not be established.",
+  required_stop_unscheduled: "A requested city or region has no scheduled stop.",
+  mandatory_visit_missing: "A specifically requested attraction has no scheduled mandatory visit.",
+  sightseeing_reference: "The sightseeing activity has no matching named attraction record.",
+  flight_connection_unspecified: "The proposed flight connection needs a gateway and transfer details.",
+  lodging_during_transit: "A hotel stay was assigned to a night spent in transit.",
+  overnight_count: "The lodging count differs from the number of scheduled stays.",
+  overnight_missing: "The day has neither an overnight stay nor overnight travel.",
+  route_discontinuity: "One day's endpoint disagrees with the following day's starting location.",
+  route_anchor: "The route endpoint differs from the requested location.",
+  route_endpoint: "The day's route endpoint differs from the trip overview.",
+  return_leg_missing: "The round-trip return journey is missing.",
+  requested_duration: "The draft does not match the requested trip duration.",
+  day_count: "The number of scheduled days differs from the trip duration.",
+  daily_date: "The activity day has an inconsistent calendar date.",
+};
+
+function issueLocation(path: string) {
+  const activity = /^days\[(\d+)\]\.activities\[(\d+)\]/.exec(path);
+  if (activity) return `Day ${Number(activity[1]) + 1}, activity ${Number(activity[2]) + 1}`;
+  const day = /^days\[(\d+)\]/.exec(path);
+  if (day) return `Day ${Number(day[1]) + 1}`;
+  const destination = /^destinations\[(\d+)\]/.exec(path);
+  if (destination) return `Destination record ${Number(destination[1]) + 1}`;
+  return "Trip summary";
+}
+
+function utcOffset(minutes: number) {
+  const magnitude = Math.abs(minutes);
+  return `UTC${minutes < 0 ? "?" : "+"}${Math.floor(magnitude / 60)}${magnitude % 60 ? `:${String(magnitude % 60).padStart(2, "0")}` : ""}`;
+}
+
 function TechnicalDetails({ error }: { error: PlanningError }) {
   const diagnostics = error.diagnostics;
   const categories = diagnostics?.validationAreas.map((area) => areaLabels[area]) ?? [];
-  return <details className="my-4 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3 text-body-sm">
+  return <details open={Boolean(diagnostics?.validationIssues.length)} className="my-4 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3 text-body-sm">
     <summary className="cursor-pointer font-label text-label-lg text-on-surface select-none">Technical details</summary>
     <dl className="mt-3 space-y-1.5 text-on-surface-variant">
       <div className="flex flex-wrap gap-x-2"><dt className="font-medium text-on-surface">Error code:</dt><dd className="font-mono">{error.code} · HTTP {error.status}</dd></div>
@@ -120,9 +168,20 @@ function TechnicalDetails({ error }: { error: PlanningError }) {
       {diagnostics?.correctionCount !== undefined && <div className="flex flex-wrap gap-x-2"><dt className="font-medium text-on-surface">Correction attempts:</dt><dd className="tabular-nums">{diagnostics.correctionCount}</dd></div>}
       {categories.length > 0 && <div className="flex flex-wrap gap-x-2"><dt className="font-medium text-on-surface">Issue categories:</dt><dd>{categories.join(" · ")}</dd></div>}
     </dl>
-    {diagnostics && diagnostics.validationIssues.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-on-surface-variant">
+    {diagnostics && diagnostics.validationIssues.length > 0 && <ul className="mt-3 space-y-3 text-on-surface-variant">
       {diagnostics.validationIssues.map((issue, idx) => (
-        <li key={`${issue.code}-${idx}`}>{issue.code}{issue.path ? ` (${issue.path})` : ""}</li>
+        <li className="border-t border-outline-variant pt-3" key={`${issue.code}-${idx}`}>
+          <p className="font-medium text-on-surface">{issueLocation(issue.path)}</p>
+          <p>{issueReasons[issue.code] ?? issue.code.replaceAll("_", " ")}</p>
+          {issue.schedule && <div className="mt-1 space-y-1 tabular-nums">
+            {[issue.schedule.activity, issue.schedule.conflicting_activity].filter((window) => window !== undefined).map((window, index) => <p key={index}>
+              Day {window.day_number}, activity {window.activity_number}: {window.start_time} ({utcOffset(window.start_utc_offset_minutes)}) ? {window.end_day_number !== window.day_number && `Day ${window.end_day_number}, `}{window.end_time} ({utcOffset(window.end_utc_offset_minutes)})
+            </p>)}
+            {issue.schedule.overlap_minutes !== undefined && <p className="font-medium text-error">Overlap: {issue.schedule.overlap_minutes} minutes</p>}
+            {issue.schedule.elapsed_minutes !== undefined && <p>Stated duration: {issue.schedule.activity.duration_minutes} min ? Calculated: {issue.schedule.elapsed_minutes} min</p>}
+          </div>}
+          <p className="mt-1 font-mono text-xs wrap-anywhere">{issue.code}{issue.path ? ` (${issue.path})` : ""}</p>
+        </li>
       ))}
     </ul>}
   </details>;

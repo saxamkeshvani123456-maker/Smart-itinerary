@@ -24,6 +24,8 @@ def labels_connected(first: str, second: str) -> bool:
     a, b = label_key(first), label_key(second)
     if not a or not b:
         return False
+    if " ".join(a) == " ".join(b):
+        return True
     if a[0] == b[0]:
         return a[: min(len(a), len(b))] == b[: min(len(a), len(b))]
     return len(a) == 1 and a[0] in b[1:] or len(b) == 1 and b[0] in a[1:]
@@ -129,17 +131,19 @@ def provenance_updates(
 ) -> tuple[list[dict[str, object]], int]:
     requests = request_destinations(labels)
     bindings = [candidate_ref(item, requests) for item in destinations]
-    if before_validation:
-        claimed = set(bindings)
-        bindings = [
-            fallback
-            if ref is None
-            and item.request_ref is None
-            and item.original_destination is None
-            and (fallback := match_label(item.recognized_name, requests)) not in claimed
-            else ref
-            for item, ref in zip(destinations, bindings, strict=True)
+    claimed = set(bindings)
+    for index, (item, binding) in enumerate(zip(destinations, bindings, strict=True)):
+        if binding is not None or item.request_ref is not None:
+            continue
+        if item.original_destination and not identity_matches(item, item.original_destination):
+            continue
+        matches = [
+            ref
+            for ref, label in requests.items()
+            if ref not in claimed and identity_matches(item, label)
         ]
+        if len(matches) == 1 and (before_validation or item.source == "requested"):
+            bindings[index] = matches[0]
     counts = Counter(ref for ref in bindings if ref is not None)
     explicit_counts = Counter(
         item.request_ref for item in destinations if item.request_ref is not None
@@ -204,6 +208,23 @@ def identity_matches(item: DestinationDetails, label: str) -> bool:
             if jaipur_fort_matches(item, label):
                 return True
     geography = (item.city, item.region, item.country)
+    # Users often type a city and country without a separating comma. Expand only
+    # qualifiers supplied in the provider's structured geography, with exact words.
+    if len(expected) == 1 and recognized and expected[0].startswith(recognized[0] + " "):
+        suffix = expected[0][len(recognized[0]) + 1 :]
+        qualifiers = [
+            part
+            for place in geography
+            if place
+            for part in label_key(place)
+            if part != recognized[0]
+        ]
+        if suffix in qualifiers or suffix == " ".join(dict.fromkeys(qualifiers)):
+            expected = (
+                (recognized[0], suffix)
+                if suffix in qualifiers
+                else (recognized[0], *dict.fromkeys(qualifiers))
+            )
     return (
         bool(expected and recognized)
         and recognized[0] == expected[0]
@@ -236,5 +257,5 @@ def _clearly_unrequested(item: DestinationDetails, protected_names: set[str]) ->
     return (
         bool(key)
         and key[0] not in protected_names
-        and (item.original_destination is None or key == label_key(item.original_destination))
+        and (item.original_destination is None or identity_matches(item, item.original_destination))
     )

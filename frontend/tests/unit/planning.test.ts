@@ -95,6 +95,27 @@ describe("planning outcomes and logical submission", () => {
     expect(JSON.stringify(validationFailed)).not.toContain("UNSAFE_");
   });
 
+  it("preserves validated local windows and overlap minutes without provider text", () => {
+    const departure = { day_number: 1, activity_number: 2, start_time: "22:00", end_time: "06:00", end_day_number: 2,
+      start_utc_offset_minutes: 540, end_utc_offset_minutes: 300, duration_minutes: 720 };
+    const arrival = { day_number: 2, activity_number: 1, start_time: "05:30", end_time: "07:00", end_day_number: 2,
+      start_utc_offset_minutes: 300, end_utc_offset_minutes: 300, duration_minutes: 90 };
+    const result = interpret(502, { error: { code: "itinerary_validation_failed" }, validation: { issues: [{
+      code: "activity_overlap", area: "internal", path: ["days", 1, "activities", 0],
+      message: "PRIVATE_PROVIDER_TEXT", schedule: { activity: arrival, conflicting_activity: departure, overlap_minutes: 30, extra: "PRIVATE_PROVIDER_TEXT" },
+    }] } });
+    expect(result).toMatchObject({ kind: "failed", error: { diagnostics: { validationIssues: [{
+      code: "activity_overlap", schedule: { activity: arrival, conflicting_activity: departure, overlap_minutes: 30 },
+    }] } } });
+    expect(JSON.stringify(result)).not.toContain("PRIVATE_PROVIDER_TEXT");
+    const malformed = interpret(502, { error: { code: "itinerary_validation_failed" }, validation: { issues: [{
+      code: "activity_overlap", area: "internal", path: ["days", 1, "activities", 0],
+      schedule: { activity: { ...arrival, start_time: "PRIVATE_PROVIDER_TEXT" }, overlap_minutes: 30 },
+    }] } });
+    expect(JSON.stringify(malformed)).not.toContain("PRIVATE_PROVIDER_TEXT");
+    if (malformed.kind === "failed") expect(malformed.error.diagnostics?.validationIssues[0]?.schedule).toBeUndefined();
+  });
+
   it("offers same-key retries only for eligible failures inside the documented window", () => {
     expect(canRetry(interpret(504, {}), startedAt + 1000)).toBe(true);
     expect(canRetry(interpret(504, {}), startedAt + 900000)).toBe(false);

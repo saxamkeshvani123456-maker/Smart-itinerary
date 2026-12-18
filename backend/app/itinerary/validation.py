@@ -415,8 +415,33 @@ def _check_destinations(
             position = next(
                 (
                     i
-                    for i, (location, _) in enumerate(trace)
+                    for i, (location, activity) in enumerate(trace)
                     if any(_connected(name, location) for name in names)
+                    or (
+                        activity is not None
+                        and activity.activity_type == "sightseeing"
+                        and (visited := by_id.get(activity.destination_id or "")) is not None
+                        and visited.destination_type == "attraction"
+                        and not visited.uncertainty
+                        and (
+                            any(
+                                _connected(location, name)
+                                for name in (visited.recognized_name, visited.city)
+                                if name
+                            )
+                            or (
+                                item.destination_type == "region"
+                                and visited.country is not None
+                                and _key(item.recognized_name) == _key(visited.country)
+                            )
+                        )
+                        and any(
+                            _connected(name, geography)
+                            for name in names
+                            for geography in (visited.city, visited.region, visited.country)
+                            if geography
+                        )
+                    )
                 ),
                 None,
             )
@@ -493,6 +518,39 @@ def _check_destinations(
                     activity_id=activity.activity_id,
                 )
             seen_activities.add(activity.activity_id)
+            if activity.activity_type == "transportation":
+                flight_text = " ".join([activity.name, activity.description, *activity.assumptions])
+                if (
+                    re.search(r"\b(?:flight|fly|flying)\b", flight_text, re.IGNORECASE)
+                    and re.search(
+                        r"\b(?:connect(?:ing|ion|ions) flights?|flight connections?|"
+                        r"connections? (?:assumed|required|needed))\b",
+                        flight_text,
+                        re.IGNORECASE,
+                    )
+                    and not re.search(
+                        r"\b(?:via|connect(?:ing|ion|ions)? (?:at|in|through)|layover (?:at|in))"
+                        r"\s+(?!(?:an?|the|possible|unknown|unspecified)\b)\w+",
+                        flight_text,
+                        re.IGNORECASE,
+                    )
+                    and sum(
+                        other.activity_type == "transportation"
+                        and bool(re.search(r"\b(?:flight|fly|flying)\b", other.name, re.IGNORECASE))
+                        for other in day.activities
+                    )
+                    == 1
+                ):
+                    _flag(
+                        issues,
+                        "flight_connection_unspecified",
+                        activity_path,
+                        "Show the proposed connecting gateway and separate flight legs "
+                        "with transfer buffers. Mark availability as unverified.",
+                        "uncertainty",
+                        activity_id=activity.activity_id,
+                        warning=True,
+                    )
             target = by_id.get(activity.destination_id or "")
             if activity.destination_id is not None and target is None:
                 _flag(

@@ -625,6 +625,7 @@ export interface components {
             activity_id?: string | null;
             /** Destination Id */
             destination_id?: string | null;
+            schedule?: components["schemas"]["ScheduleIssueDetails"] | null;
         };
         /** ItineraryQuality */
         ItineraryQuality: {
@@ -985,6 +986,34 @@ export interface components {
             manual_gallery_ids: {
                 [key: string]: string;
             };
+        };
+        /** ScheduleIssueDetails */
+        ScheduleIssueDetails: {
+            activity: components["schemas"]["ScheduleWindow"];
+            conflicting_activity?: components["schemas"]["ScheduleWindow"] | null;
+            /** Overlap Minutes */
+            overlap_minutes?: number | null;
+            /** Elapsed Minutes */
+            elapsed_minutes?: number | null;
+        };
+        /** ScheduleWindow */
+        ScheduleWindow: {
+            /** Day Number */
+            day_number: number;
+            /** Activity Number */
+            activity_number: number;
+            /** Start Time */
+            start_time: string;
+            /** End Time */
+            end_time: string;
+            /** End Day Number */
+            end_day_number: number;
+            /** Start Utc Offset Minutes */
+            start_utc_offset_minutes: number;
+            /** End Utc Offset Minutes */
+            end_utc_offset_minutes: number;
+            /** Duration Minutes */
+            duration_minutes: number;
         };
         /** StageTiming */
         StageTiming: {

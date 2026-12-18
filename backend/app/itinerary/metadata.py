@@ -59,7 +59,7 @@ class MetadataPreparation:
                 isinstance(current_hint, dict)
                 and current_hint.keys() - ImageSearchHint.model_fields.keys()
             ):
-                hint = _canonical_hint(item)
+                hint = canonical_image_hint(item)
                 if "image_search" not in row or current_hint != hint:
                     fields["image_search"] = hint
                     self.image_hint_repairs += 1
@@ -67,7 +67,7 @@ class MetadataPreparation:
         return payload | {"destinations": prepared}
 
 
-def _canonical_hint(item: DestinationDetails) -> dict[str, str | None] | None:
+def canonical_image_hint(item: DestinationDetails) -> dict[str, str | None] | None:
     if item.destination_type != "attraction":
         return None
     if not item.recognized_name or not item.city or not item.country:

@@ -75,3 +75,17 @@ The [roadmap](docs/roadmap.md) defines the sequence.
 8. 1.8 Data persistence
 9. 1.9 Complete API integration
 10. 1.10 Testing and optimization
+ 
+ ## Token Efficiency
+
+- Read only files relevant to the current task.
+- Search for symbols before reading entire files.
+- Avoid scanning the entire repository unnecessarily.
+- Preserve existing architecture and API contracts.
+- Make minimal, targeted changes.
+- Avoid unnecessary dependencies and abstractions.
+- Run targeted tests first, then broader tests when needed.
+- Minimize paid AI provider calls during testing.
+- Never repeat unsuccessful requests without diagnosis.
+- Provide concise summaries of changes and test results.
+- Do not sacrifice correctness or security to save tokens.

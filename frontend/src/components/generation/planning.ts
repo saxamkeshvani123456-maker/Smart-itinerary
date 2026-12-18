@@ -2,11 +2,28 @@ import type { GenerationMetadata, ItineraryErrorResponse, ItineraryValidationRep
 import { isRecord, readIssues, type Issues } from "@/components/planner/planner-model";
 
 export type PlanningValidationArea = "internal" | "request" | "uncertainty";
+type ScheduleWindow = {
+  day_number: number;
+  activity_number: number;
+  start_time: string;
+  end_time: string;
+  end_day_number: number;
+  start_utc_offset_minutes: number;
+  end_utc_offset_minutes: number;
+  duration_minutes: number;
+};
+export type ScheduleIssueDetails = {
+  activity: ScheduleWindow;
+  conflicting_activity?: ScheduleWindow;
+  overlap_minutes?: number;
+  elapsed_minutes?: number;
+};
 export type PlanningValidationIssue = {
   code: string;
   area: PlanningValidationArea;
   path: string;
   autoCorrectable: boolean;
+  schedule?: ScheduleIssueDetails;
 };
 export type PlanningDiagnostics = {
   model?: string;
@@ -99,13 +116,39 @@ function isArea(value: unknown): value is PlanningValidationArea {
   return value === "internal" || value === "request" || value === "uncertainty";
 }
 
+const isIntInRange = (value: unknown, min: number, max: number): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+const isClock = (value: unknown): value is string =>
+  typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+function readScheduleWindow(value: unknown): ScheduleWindow | undefined {
+  if (!isRecord(value) || !isIntInRange(value.day_number, 1, 14) ||
+    !isIntInRange(value.activity_number, 1, 1000) || !isClock(value.start_time) || !isClock(value.end_time) ||
+    !isIntInRange(value.end_day_number, 0, 16) || !isIntInRange(value.start_utc_offset_minutes, -720, 840) ||
+    !isIntInRange(value.end_utc_offset_minutes, -720, 840) || !isIntInRange(value.duration_minutes, 1, 30_000)) return undefined;
+  return { day_number: value.day_number, activity_number: value.activity_number, start_time: value.start_time,
+    end_time: value.end_time, end_day_number: value.end_day_number, start_utc_offset_minutes: value.start_utc_offset_minutes,
+    end_utc_offset_minutes: value.end_utc_offset_minutes, duration_minutes: value.duration_minutes };
+}
+
+function readScheduleDetails(value: unknown): ScheduleIssueDetails | undefined {
+  if (!isRecord(value)) return undefined;
+  const activity = readScheduleWindow(value.activity);
+  if (!activity) return undefined;
+  const conflicting = readScheduleWindow(value.conflicting_activity);
+  return { activity, ...(conflicting && { conflicting_activity: conflicting }),
+    ...(isIntInRange(value.overlap_minutes, 1, 30_000) && { overlap_minutes: value.overlap_minutes }),
+    ...(isIntInRange(value.elapsed_minutes, -30_000, 30_000) && { elapsed_minutes: value.elapsed_minutes }) };
+}
+
 function sanitizeStoredDiagnostics(value: unknown): PlanningDiagnostics | undefined {
   if (!isRecord(value)) return undefined;
   const validationIssues: PlanningValidationIssue[] = Array.isArray(value.validationIssues)
     ? value.validationIssues.flatMap((entry): PlanningValidationIssue[] => {
         if (!isRecord(entry) || typeof entry.code !== "string" || !safeToken.test(entry.code) || !isArea(entry.area)) return [];
         const path = typeof entry.path === "string" && safePathString.test(entry.path) ? entry.path : "";
-        return [{ code: entry.code, area: entry.area, path, autoCorrectable: entry.autoCorrectable !== false }];
+        const schedule = readScheduleDetails(entry.schedule);
+        return [{ code: entry.code, area: entry.area, path, autoCorrectable: entry.autoCorrectable !== false, ...(schedule && { schedule }) }];
       }).slice(0, 24)
     : [];
   const areaSet = new Set<PlanningValidationArea>(
@@ -139,7 +182,8 @@ function readGenerationDiagnostics(data: Record<string, unknown>): PlanningDiagn
     .filter((item) => isRecord(item) && (item.severity === undefined || item.severity === "error"))
     .flatMap((item): PlanningValidationIssue[] => {
       if (!isRecord(item) || typeof item.code !== "string" || !safeToken.test(item.code) || !isArea(item.area)) return [];
-      return [{ code: item.code, area: item.area, path: formatSafePath(item.path), autoCorrectable: item.auto_correctable !== false }];
+      const schedule = readScheduleDetails(item.schedule);
+      return [{ code: item.code, area: item.area, path: formatSafePath(item.path), autoCorrectable: item.auto_correctable !== false, ...(schedule && { schedule }) }];
     })
     .slice(0, 24);
   const validationAreas = Array.from(new Set(validationIssues.map((issue) => issue.area)));

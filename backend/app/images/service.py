@@ -169,22 +169,26 @@ class ImageRetrievalService:
         if destination.image_search is None:
             return _result(destination.destination_id, "missing"), False
         failed = False
-        async with self._semaphore:
+        try:
+            commons = await self._commons(destination.image_search.query, destination, count)
+        except (httpx.HTTPError, TimeoutError, ValueError) as exc:
+            logger.warning("Commons search failed (%s)", type(exc).__name__)
+            commons = []
+            failed = True
+        gallery = _merge_images(commons, [], count)
+        if len(gallery) < count:
             try:
-                commons = await self._commons(destination.image_search.query, destination, count)
-            except (httpx.HTTPError, TimeoutError, ValueError) as exc:
-                logger.warning("Commons search failed (%s)", type(exc).__name__)
-                commons = []
-                failed = True
-            gallery = _merge_images(commons, [], count)
-            if len(gallery) < count:
-                try:
+                # Keep a usable Commons gallery if supplemental discovery is slow.
+                if gallery:
+                    async with asyncio.timeout(self._timeout):
+                        fallback, batch_failed = await self._wikipedia(destination, count)
+                else:
                     fallback, batch_failed = await self._wikipedia(destination, count)
-                    failed |= batch_failed
-                    gallery = _merge_images(commons, fallback, count)
-                except (httpx.HTTPError, TimeoutError, ValueError) as exc:
-                    logger.warning("Wikipedia discovery failed (%s)", type(exc).__name__)
-                    failed = True
+                failed |= batch_failed
+                gallery = _merge_images(commons, fallback, count)
+            except (httpx.HTTPError, TimeoutError, ValueError) as exc:
+                logger.warning("Wikipedia discovery failed (%s)", type(exc).__name__)
+                failed = True
         if gallery:
             return _gallery_result(destination.destination_id, gallery), failed
         return _result(destination.destination_id, "unavailable" if failed else "missing"), failed
@@ -193,7 +197,8 @@ class ImageRetrievalService:
         last_error: Exception | None = None
         for attempt in range(2):
             try:
-                response = await self._client.get(url, params=params, timeout=self._timeout)
+                async with self._semaphore:
+                    response = await self._client.get(url, params=params, timeout=self._timeout)
                 if response.status_code == 429 or response.status_code >= 500:
                     if attempt == 0:
                         await asyncio.sleep(_retry_delay(response.headers.get("Retry-After")))

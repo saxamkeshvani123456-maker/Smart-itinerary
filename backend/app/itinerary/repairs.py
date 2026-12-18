@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 
 from app.itinerary.generation_profile import MAX_ITINERARY_DAYS
+from app.itinerary.metadata import canonical_image_hint
 from app.itinerary.provenance import (
     AMER_FORT_NAMES,
     AMER_LOCALITIES,
@@ -17,7 +18,14 @@ from app.itinerary.schedule import (
     initial_utc_offset,
     resolve_activity_elapsed,
 )
-from app.itinerary.schemas import Activity, Destination, ItineraryDay, ItineraryResult, TripOverview
+from app.itinerary.schemas import (
+    Activity,
+    Destination,
+    ImageSearchHint,
+    ItineraryDay,
+    ItineraryResult,
+    TripOverview,
+)
 from app.travel.schemas import NormalizedTravelRequirements
 
 _ACTIVITY_PREFIX_RE = re.compile(
@@ -58,9 +66,11 @@ def repair_draft_with_telemetry(
     records: list[RepairRecord] = []
     days = _repair_activity_ids(plan.days, records)
     days = _repair_activity_durations(days, records)
-    days = _link_sightseeing(days, plan.destinations, records)
+    destinations = list(plan.destinations)
+    days = _link_sightseeing(days, destinations, requirements.destinations, records)
     if not (requirements.special_instructions or requirements.avoid_preferences):
-        days = _shift_rest(days, records)
+        days = _reconcile_schedule(days, records)
+    days = _clear_transit_lodging(days, records)
 
     overview = plan.trip_overview
     if overview is not None:
@@ -68,7 +78,9 @@ def repair_draft_with_telemetry(
         overview, days = _repair_dates(overview, days, requirements, records)
         overview = _repair_overnight_stays(overview, days, records)
 
-    repaired = plan.model_copy(update={"trip_overview": overview, "days": days})
+    repaired = plan.model_copy(
+        update={"trip_overview": overview, "days": days, "destinations": destinations}
+    )
     return RepairSummary(repaired, tuple(records))
 
 
@@ -187,11 +199,18 @@ def _item_geography(item: Destination) -> set[str]:
 def _compatible_parent(parent: Destination | None, item: Destination) -> bool:
     if parent is None:
         return True
-    if item.destination_id in parent.associated_attraction_ids:
-        return True
     parent_key = label_key(parent.recognized_name or "")
     if not parent_key:
         return False
+    # Country-level parents can contain attractions in any region of that country.
+    if (
+        parent.destination_type == "region"
+        and parent.country
+        and label_key(parent.country) == parent_key
+    ):
+        return label_key(item.country or "") == parent_key
+    if item.destination_id in parent.associated_attraction_ids:
+        return True
     parent_term = parent_key[0]
     if parent.destination_type == "city":
         item_city = label_key(item.city or "")
@@ -254,6 +273,7 @@ def _matches_attraction(
 def _link_sightseeing(
     days: list[ItineraryDay],
     destinations: list[Destination],
+    requested_labels: list[str],
     records: list[RepairRecord],
 ) -> list[ItineraryDay]:
     by_id = {item.destination_id: item for item in destinations}
@@ -262,8 +282,6 @@ def _link_sightseeing(
         for item in destinations
         if item.destination_type == "attraction" and item.recognized_name and not item.uncertainty
     ]
-    if not attractions:
-        return days
     aliases_by_id = {item.destination_id: _attraction_aliases(item) for item in attractions}
     itinerary_places = {
         part
@@ -306,57 +324,245 @@ def _link_sightseeing(
                     )
                 )
                 changed = True
+            elif not candidates:
+                new_place = _catalog_visit(activity, parent, destinations, requested_labels)
+                if new_place is None:
+                    activities.append(activity)
+                    continue
+                for catalog_index, item in enumerate(destinations):
+                    if item.destination_type not in {"city", "region"}:
+                        continue
+                    if item is parent or (
+                        item.destination_type == "city"
+                        and label_key(item.city or "") == label_key(new_place.city or "")
+                        and label_key(item.country or "") == label_key(new_place.country or "")
+                    ):
+                        updated_parent = item.model_copy(
+                            update={
+                                "associated_attraction_ids": [
+                                    *item.associated_attraction_ids,
+                                    new_place.destination_id,
+                                ]
+                            }
+                        )
+                        destinations[catalog_index] = updated_parent
+                        by_id[item.destination_id] = updated_parent
+                destinations.append(new_place)
+                by_id[new_place.destination_id] = new_place
+                attractions.append(new_place)
+                aliases_by_id[new_place.destination_id] = _attraction_aliases(new_place)
+                activities.append(
+                    activity.model_copy(
+                        update={"destination_id": new_place.destination_id, "mandatory": False}
+                    )
+                )
+                records.append(
+                    RepairRecord(
+                        "catalog_discovered_visit",
+                        ["days", day_index, "activities", act_index, "destination_id"],
+                    )
+                )
+                changed = True
             else:
                 activities.append(activity)
         updated_days.append(day.model_copy(update={"activities": activities}) if changed else day)
     return updated_days
 
 
-def _shift_rest(days: list[ItineraryDay], records: list[RepairRecord]) -> list[ItineraryDay]:
-    issues = check_schedule(days).issues
-    if len(issues) != 1 or issues[0].code != "activity_overlap":
-        return days
-    day_index, index = issues[0].path[1], issues[0].path[3]
-    assert isinstance(day_index, int) and isinstance(index, int)
-    day = days[day_index]
-    if not 0 < index < len(day.activities) - 1:
-        return days
-    before, rest, after = day.activities[index - 1 : index + 2]
-    if (
-        rest.activity_type != "rest"
-        or rest.mandatory
-        or rest.destination_id is not None
-        or rest.name.strip().casefold() not in {"rest", "rest break", "break"}
-        or rest.assumptions
-        or re.search(r"\b(?:fixed|reserved|booking|appointment)\b|\d:\d", rest.description, re.I)
-        or not label_key(rest.location)
-        or any(a.timing is not None for a in day.activities)
-        or any(
-            a.activity_type in {"transportation", "check_in", "checkout"} for a in (before, after)
-        )
-        or label_key(before.location) != label_key(rest.location)
-        or label_key(after.location) != label_key(rest.location)
+def _catalog_visit(
+    activity: Activity,
+    parent: Destination | None,
+    destinations: list[Destination],
+    requested_labels: list[str],
+) -> Destination | None:
+    # Use the model's explicit visit name and existing geographic data, never guess a place.
+    raw_name = _ACTIVITY_PREFIX_RE.sub("", activity.name).strip()
+    location = label_key(activity.location)
+    names = _activity_name_keys(raw_name)
+    if not names or not location or not raw_name:
+        return None
+    if any(names & _activity_name_keys(label) for label in requested_labels) or any(
+        names & _attraction_aliases(item) for item in destinations if item.source == "requested"
     ):
-        return days
-    start = clock_minutes(before.estimated_end_time)
-    end = start + rest.estimated_duration_minutes
-    if not 0 < start - clock_minutes(rest.estimated_start_time) <= 5:
-        return days
-    if end > clock_minutes(after.estimated_start_time):
-        return days
-    activities = list(day.activities)
-    activities[index] = rest.model_copy(
-        update={
-            "estimated_start_time": f"{start // 60:02}:{start % 60:02}",
-            "estimated_end_time": f"{end // 60:02}:{end % 60:02}",
-        }
+        return None
+    if any(
+        names & _attraction_aliases(item)
+        for item in destinations
+        if item.destination_type == "attraction"
+    ):
+        return None
+    # A location must identify either the same named visit or a known city. A generic city
+    # tour may be leisure, but is not sufficient evidence to construct a new attraction.
+    cities = [
+        item
+        for item in destinations
+        if item.destination_type == "city"
+        and item.city
+        and item.country
+        and not item.uncertainty
+        and (city_parts := label_key(item.city))
+        and city_parts[0] in location
+    ]
+    if parent is not None and parent.destination_type == "city" and parent not in cities:
+        return None
+    if len(cities) != 1:
+        return None
+    city = cities[0]
+    city_key = label_key(city.city or "")[0]
+    if city_key in names or names & {
+        key[0]
+        for item in destinations
+        if item.destination_type in {"city", "region"}
+        and (key := label_key(item.recognized_name or ""))
+    }:
+        return None
+    if location[0] in names and len(location) >= 2:
+        geographic_parts = location[1:]
+    elif location[0] == city_key and _ACTIVITY_PREFIX_RE.match(activity.name):
+        geographic_parts = location
+        if re.fullmatch(
+            r"(?:the |a |an )?(?:local |nearby |city )?"
+            r"(?:market|museum|park|area|neighborhood|neighbourhood|shops|sights|"
+            r"attractions|city|town|downtown|free time|shopping|sightseeing)",
+            raw_name,
+            re.I,
+        ):
+            return None
+    else:
+        return None
+    if parent is not None and not _compatible_parent(parent, city):
+        return None
+    # A structured location naming the same attraction and its city supplies the evidence.
+    known_geo = _item_geography(city)
+    if not set(geographic_parts) <= known_geo:
+        return None
+    identifier = f"visit-{activity.activity_id}"
+    if any(item.destination_id == identifier for item in destinations):
+        return None
+    place = Destination(
+        destination_id=identifier,
+        original_destination=None,
+        recognized_name=raw_name.split(",")[0],
+        destination_type="attraction",
+        city=city.city,
+        region=city.region,
+        country=city.country,
+        source="discovered",
+        mandatory=False,
+        associated_attraction_ids=[],
+        uncertainty=None,
+        image_search=None,
     )
-    updated_days = list(days)
-    updated_days[day_index] = day.model_copy(update={"activities": activities})
-    if check_schedule(updated_days).issues:
+    hint = canonical_image_hint(place)
+    return place.model_copy(
+        update={"image_search": ImageSearchHint.model_validate(hint) if hint else None}
+    )
+
+
+def _reconcile_schedule(
+    days: list[ItineraryDay], records: list[RepairRecord]
+) -> list[ItineraryDay]:
+    """Fit estimated activities into the day while preserving fixed legs and visit durations."""
+    schedule = check_schedule(days)
+    if not schedule.conflicts:
         return days
-    records.append(RepairRecord("activity_overlap_rest", ["days", day_index, "activities", index]))
-    return updated_days
+    updated = list(days)
+    changes: list[RepairRecord] = []
+    conflict_days = {issue.path[1] for issue in schedule.issues if issue.code == "activity_overlap"}
+    for day_index, day in enumerate(days):
+        if day_index not in conflict_days or not day.activities:
+            continue
+        arrival = schedule.overnight_arrivals.get(day_index)
+        arrival_conflict = (
+            arrival is not None and clock_minutes(day.activities[0].estimated_start_time) < arrival
+        )
+        cursor = (arrival + 30 if arrival is not None and arrival_conflict else arrival) or 0
+        activities: list[Activity] = []
+        day_changes: list[RepairRecord] = []
+        for index, activity in enumerate(day.activities):
+            start = clock_minutes(activity.estimated_start_time)
+            end = clock_minutes(activity.estimated_end_time)
+            if start < cursor:
+                text = " ".join([activity.name, activity.description, *activity.assumptions])
+                if (
+                    activity.timing is not None
+                    or end <= start
+                    or re.search(
+                        r"\b(?:fixed|reserved|confirmed|booking|appointment)\b|"
+                        r"\d{1,2}:\d{2}",
+                        text,
+                        re.I,
+                    )
+                    or (
+                        activity.activity_type == "transportation"
+                        and (
+                            not re.search(
+                                r"\b(?:local|transfer|taxi|shuttle|metro|walk)\b",
+                                activity.name,
+                                re.I,
+                            )
+                            or re.search(r"\b(?:flight|train departure)\b", activity.name, re.I)
+                        )
+                    )
+                ):
+                    break
+                # Preserve duration and later start times wherever possible.
+                start = cursor
+                end = start + activity.estimated_duration_minutes
+                if end >= 1440:
+                    break
+                activity = activity.model_copy(
+                    update={
+                        "estimated_start_time": f"{start // 60:02}:{start % 60:02}",
+                        "estimated_end_time": f"{end // 60:02}:{end % 60:02}",
+                    }
+                )
+                day_changes.append(
+                    RepairRecord("schedule_overlap", ["days", day_index, "activities", index])
+                )
+            activities.append(activity)
+            cursor = end
+        else:
+            if day_changes:
+                updated[day_index] = day.model_copy(
+                    update={
+                        "activities": activities,
+                        "warnings": [
+                            *day.warnings,
+                            "Estimated activities were adjusted to avoid overlapping time slots. "
+                            "Confirm transfer buffers and attraction opening times.",
+                        ],
+                    }
+                )
+                changes.extend(day_changes)
+    # Reject any adjustment that creates another timing conflict or leaves an affected day invalid.
+    if not changes or check_schedule(updated).issues:
+        return days
+    records.extend(changes)
+    return updated
+
+
+def _clear_transit_lodging(
+    days: list[ItineraryDay], records: list[RepairRecord]
+) -> list[ItineraryDay]:
+    """An objectively timed transit night cannot be counted as a hotel stay."""
+    schedule = check_schedule(days)
+    if schedule.issues:
+        return days
+    updated = list(days)
+    for index in schedule.transit_nights:
+        day = days[index]
+        if not (day.overnight_location or day.accommodation):
+            continue
+        if any(
+            activity.activity_type == "check_in"
+            and not re.search(r"\b(?:airport|airline|flight)\b", activity.name, re.I)
+            for activity in day.activities
+        ):
+            continue
+        updated[index] = day.model_copy(update={"overnight_location": None, "accommodation": None})
+        records.append(RepairRecord("lodging_during_transit", ["days", index]))
+    return updated
 
 
 def _repair_overview_endpoints(
@@ -380,8 +586,13 @@ def _repair_overview_endpoints(
         if not s_parts or not r_parts or s_parts == r_parts:
             continue
         if (
-            s_parts[0] == r_parts[0]
-            and (set(s_parts) <= set(r_parts) or set(r_parts) <= set(s_parts))
+            (
+                " ".join(s_parts) == " ".join(r_parts)
+                or (
+                    s_parts[0] == r_parts[0]
+                    and (set(s_parts) <= set(r_parts) or set(r_parts) <= set(s_parts))
+                )
+            )
             and labels_connected(stated, requested)
             and labels_connected(scheduled, requested)
         ):
