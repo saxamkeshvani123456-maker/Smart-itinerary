@@ -150,11 +150,11 @@ destination of the correct type.
 
 Destinations and activities
 For each requested record, copy the destination_requests reference to request_ref and its
-label verbatim to original_destination, including geographic qualifiers. Keep recognized_name
-matched cleanly to original_destination (for example, if a country like 'New Zealand', 'Fiji'
-or 'Japan' is requested, set recognized_name to that country name with destination_type=region
-and never substitute a sub-island, district, gateway or single city into recognized_name; list
-visited cities as separate source=discovered records). Use the requested attraction
+label verbatim to original_destination, including geographic qualifiers. Identify the place
+at the requested level: for a city qualified by its country, bind the request to the city
+record and put the country in its country field. Only a country-level request binds to the
+country as destination_type=region, with visited cities as separate discovered records.
+Use the requested attraction
 name when it names the same place, rather than substituting an alternate spelling. Requested
 cities and regions are required stops. Requested
 attractions require a linked mandatory sightseeing visit. For discovered attractions and
@@ -237,16 +237,16 @@ and give the concrete reason for an early finish in day warnings.
 Respect explicit quiet afternoons, accessibility needs, arrival and departure times, and
 realistic attraction opening periods. Use local HH:MM and elapsed minutes.
 For overnight or cross-zone transportation, use one leg with timing.end_day_offset and both
-UTC offsets in minutes. Record the entire leg once on its departure day, never add an overlapping
-00:00-23:59 transit continuation activity on intermediate or arrival days, and NEVER set
-estimated_end_time to 23:59 on a multi-day transit leg. Compute the exact local arrival clock
-from departure time + elapsed minutes + (end_utc_offset_minutes - start_utc_offset_minutes).
-When a long-haul route crosses multiple time zones or >24 hours (e.g. UTC+5:30 to UTC+12/UTC+13),
-split Day 1 feeder + overnight hub flight (end_day_offset=1, landing Day 2 morning at the hub)
-and Day 2 onward international flight (end_day_offset=1, landing early Day 3 e.g. 07:30 UTC+13)
-so Day 3 activities begin cleanly after arrival; do the same for the return leg so final-day
-arrival happens before following Day 9/final-day activities rather than 23:59. Never add the
-arrival as a duplicate transportation leg. On every night spent travelling set
+UTC offsets in minutes. Build the travel timeline before placing visits or connections.
+For each leg, add elapsed minutes and (arrival UTC offset minus departure UTC offset)
+to local departure minutes. Divide that total by 1440: the floor gives end_day_offset
+and the remainder gives estimated_end_time. Use the computed arrival on both outbound
+and return journeys; a day boundary is never a substitute for the arrival time.
+Record each leg once on its departure day, leaving intervening transit days free of
+duplicate activities. Never emit zero-elapsed same-clock placeholder activities (such as
+22:00 to 22:00 with duration 1 minute) to mark an arrival or the end of the trip; record
+each arrival once on the transportation leg itself. Start the next transfer or visit after
+local arrival with a realistic buffer. On every night spent travelling set
 overnight_location=null and accommodation=null. For every non-final day, account for its
 night exactly once: either an explicitly timed continuing transportation leg covers that
 night, or overnight_location names the intended lodging location consistent with this day's

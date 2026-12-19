@@ -13,6 +13,7 @@ import { buildAutomaticPlanRequest } from "@/lib/api/guards";
 import { Compass, MountainBackdrop, useCompassChoreography } from "./compass";
 import { canRetry, getMissingPlanning, getPlanning, launchPlanning, preserveCurrentPlan, restorePlanning, subscribePlanning, type PlanningError } from "./planning";
 import { RequestReference } from "./request-reference";
+import { DebugInspector } from "./debug-inspector";
 import "./generation.css";
 
 const checkTrips = "/trips/check";
@@ -153,7 +154,7 @@ function issueLocation(path: string) {
 
 function utcOffset(minutes: number) {
   const magnitude = Math.abs(minutes);
-  return `UTC${minutes < 0 ? "?" : "+"}${Math.floor(magnitude / 60)}${magnitude % 60 ? `:${String(magnitude % 60).padStart(2, "0")}` : ""}`;
+  return `UTC${minutes < 0 ? "-" : "+"}${Math.floor(magnitude / 60)}${magnitude % 60 ? `:${String(magnitude % 60).padStart(2, "0")}` : ""}`;
 }
 
 function TechnicalDetails({ error }: { error: PlanningError }) {
@@ -175,10 +176,11 @@ function TechnicalDetails({ error }: { error: PlanningError }) {
           <p>{issueReasons[issue.code] ?? issue.code.replaceAll("_", " ")}</p>
           {issue.schedule && <div className="mt-1 space-y-1 tabular-nums">
             {[issue.schedule.activity, issue.schedule.conflicting_activity].filter((window) => window !== undefined).map((window, index) => <p key={index}>
-              Day {window.day_number}, activity {window.activity_number}: {window.start_time} ({utcOffset(window.start_utc_offset_minutes)}) ? {window.end_day_number !== window.day_number && `Day ${window.end_day_number}, `}{window.end_time} ({utcOffset(window.end_utc_offset_minutes)})
+              Day {window.day_number}, activity {window.activity_number}: {window.start_time} ({utcOffset(window.start_utc_offset_minutes)}) to {window.end_day_number !== window.day_number && `Day ${window.end_day_number}, `}{window.end_time} ({utcOffset(window.end_utc_offset_minutes)})
             </p>)}
             {issue.schedule.overlap_minutes !== undefined && <p className="font-medium text-error">Overlap: {issue.schedule.overlap_minutes} minutes</p>}
-            {issue.schedule.elapsed_minutes !== undefined && <p>Stated duration: {issue.schedule.activity.duration_minutes} min ? Calculated: {issue.schedule.elapsed_minutes} min</p>}
+            {issue.schedule.elapsed_minutes !== undefined && <p>Stated duration: {issue.schedule.activity.duration_minutes} min | Calculated: {issue.schedule.elapsed_minutes} min</p>}
+            {issue.code === "activity_duration" && issue.schedule.elapsed_minutes === 0 && <p className="font-medium text-error">This entry starts and ends at the exact same time (0 elapsed minutes).</p>}
           </div>}
           <p className="mt-1 font-mono text-xs wrap-anywhere">{issue.code}{issue.path ? ` (${issue.path})` : ""}</p>
         </li>
@@ -257,6 +259,7 @@ export function GenerationScreen() {
         </ul>}
       <RequestReference requestId={error?.requestId} />
       {error && <TechnicalDetails error={error} />}
+      <DebugInspector request={toRequest(draft)} />
       {uncertain && !retry && <p className="type-body-sm text-on-surface-variant">The safe retry window has passed. Check My Trips for the saved journey.</p>}
       <div className="mt-4 flex flex-wrap gap-3">
         <ActionLink href={checkTrips}>Check My Trips</ActionLink>

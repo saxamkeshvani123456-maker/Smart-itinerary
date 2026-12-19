@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from app.ai.errors import AIProviderError, Failure, translate_gemini_error
 from app.ai.output_diagnostics import OutputDiagnostics
-from app.ai.parsing import extract_usage, parse_output
+from app.ai.parsing import candidate_text, extract_usage, parse_output
 from app.ai.provider import GenerationOptions, GenerationResult, TokenUsage
 from app.core.config import Settings
 from app.core.observability import current_request_id
@@ -231,6 +231,8 @@ class GeminiProvider:
                         )
                         phase = "provider response validation"
                         usage = extract_usage(response)
+                        if limits.capture_response is not None:
+                            limits.capture_response(candidate_text(response))
                         output = parse_output(response, response_schema, limits.prepare_output)
                         if loop.time() >= deadline:
                             raise TimeoutError

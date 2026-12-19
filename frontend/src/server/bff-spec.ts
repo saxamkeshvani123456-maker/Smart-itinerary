@@ -13,6 +13,7 @@ export const ALLOWED_UPSTREAM_PATHS = {
   databaseStatus: "/api/v1/status/database",
   validateRequirements: "/api/v1/travel-requirements/validate",
   generateItinerary: "/api/v1/itineraries/generate",
+  debugItinerary: "/api/v1/itineraries/debug",
   planItinerary: "/api/v1/itineraries/plan",
   retrieveImages: "/api/v1/itineraries/images",
   savedList: "/api/v1/itineraries/saved",

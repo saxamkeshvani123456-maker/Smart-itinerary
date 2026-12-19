@@ -21,6 +21,7 @@ from app.itinerary.provenance import reconcile_provenance
 from app.itinerary.quality import normalize_optional_sightseeing, review_quality
 from app.itinerary.repairs import RepairRecord, repair_draft_with_telemetry
 from app.itinerary.report import DATA_LIMITATIONS, ItineraryValidationReport
+from app.itinerary.schedule import check_schedule
 from app.itinerary.schemas import ItineraryDay, ItineraryResult
 from app.itinerary.validation import validate_itinerary
 from app.travel.schemas import NormalizedTravelRequirements, TravelRequirementsInput
@@ -81,7 +82,7 @@ def _correction_guidance(
     requirements: NormalizedTravelRequirements,
     validation: ItineraryValidationReport,
 ) -> tuple[ItineraryResult, list[dict[str, object]]]:
-    """Build exact per-issue repair actions and restore pre-repair duration on 23:59 conflicts."""
+    """Retain both timing estimates when asking the provider to resolve a leg conflict."""
     guidance: list[dict[str, object]] = []
     draft_for_prompt = repaired_draft
     seen_conflicts: set[tuple[int, int]] = set()
@@ -92,8 +93,12 @@ def _correction_guidance(
             issue.code == "activity_overlap"
             and issue.schedule is not None
             and issue.schedule.conflicting_activity is not None
-            and issue.schedule.conflicting_activity.end_day_number
-            > issue.schedule.conflicting_activity.day_number
+            and (
+                issue.schedule.conflicting_activity.end_day_number
+                != issue.schedule.conflicting_activity.day_number
+                or issue.schedule.conflicting_activity.start_utc_offset_minutes
+                != issue.schedule.conflicting_activity.end_utc_offset_minutes
+            )
         ):
             conflict = issue.schedule.conflicting_activity
             key = (conflict.day_number - 1, conflict.activity_number - 1)
@@ -109,11 +114,7 @@ def _correction_guidance(
                 ):
                     orig_act = raw_draft.days[c_day].activities[c_act]
                     rep_act = repaired_draft.days[c_day].activities[c_act]
-                    if (
-                        conflict.end_time == "23:59"
-                        and orig_act.estimated_duration_minutes
-                        != rep_act.estimated_duration_minutes
-                    ):
+                    if orig_act.estimated_duration_minutes != rep_act.estimated_duration_minutes:
                         raw_duration = orig_act.estimated_duration_minutes
                         if days_copy is None:
                             days_copy = list(repaired_draft.days)
@@ -125,18 +126,20 @@ def _correction_guidance(
                             update={"activities": updated_acts}
                         )
                 entry: dict[str, object] = {
-                    "issue_type": "overnight_arrival_conflict",
+                    "issue_type": (
+                        "overnight_arrival_conflict"
+                        if conflict.day_number != conflict.end_day_number
+                        else "cross_zone_arrival_conflict"
+                    ),
                     "conflicting_path": f"days[{c_day}].activities[{c_act}]",
                     "conflicting_window": (
                         f"Day {conflict.day_number} {conflict.start_time} -> "
                         f"Day {conflict.end_day_number} {conflict.end_time}"
                     ),
                     "required_action": (
-                        "Never leave estimated_end_time as 23:59 when activities follow on "
-                        f"Day {conflict.end_day_number}. Split multi-day journeys across Day 1 and "
-                        "Day 2 (or set the true morning arrival clock + matching duration/offsets "
-                        "strictly before Day "
-                        f"{conflict.end_day_number} local activities start)."
+                        "Reconcile the local departure, elapsed duration and both UTC offsets. "
+                        "Compute the local arrival day and clock, then schedule the following "
+                        "connection or visit after arrival with a realistic buffer."
                     ),
                 }
                 if raw_duration is not None:
@@ -230,6 +233,42 @@ def _correction_guidance(
                     ),
                 }
             )
+        elif issue.code == "activity_duration" and issue.schedule is not None:
+            window = issue.schedule.activity
+            elapsed_minutes = issue.schedule.elapsed_minutes
+            day_index = window.day_number - 1
+            prior_overnight_arrivals = check_schedule(repaired_draft.days).overnight_arrivals
+            is_zero = elapsed_minutes == 0
+            guidance.append(
+                {
+                    "issue_type": (
+                        "zero_elapsed_activity_duration"
+                        if is_zero
+                        else "activity_duration_mismatch"
+                    ),
+                    "path": f"days[{day_index}].activities[{window.activity_number - 1}]",
+                    "activity_window": (
+                        f"Day {window.day_number} {window.start_time} -> "
+                        f"Day {window.end_day_number} {window.end_time}"
+                    ),
+                    "stated_duration_minutes": window.duration_minutes,
+                    "calculated_elapsed_minutes": elapsed_minutes,
+                    "has_prior_overnight_arrival_on_day": day_index in prior_overnight_arrivals,
+                    "required_action": (
+                        "An activity cannot start and end at the exact same instant "
+                        "(0 elapsed minutes). If this is a duplicate arrival marker, "
+                        "end-of-trip marker, or unnecessary placeholder, remove it while "
+                        "keeping the real transportation leg intact. Otherwise, supply "
+                        "realistic distinct start and end local times matching its positive "
+                        "duration. Do not turn it into a 24-hour activity or invent a fake "
+                        "1-minute duration."
+                        if is_zero
+                        else "Reconcile estimated_start_time, estimated_end_time, "
+                        "timing.end_day_offset, both UTC offsets, and estimated_duration_minutes "
+                        "so elapsed UTC-adjusted time matches estimated_duration_minutes (> 0)."
+                    ),
+                }
+            )
 
     if days_copy is not None:
         draft_for_prompt = repaired_draft.model_copy(update={"days": days_copy})
@@ -268,18 +307,12 @@ def _correction_prompt(
     codes = {issue.code for issue in validation.errors}
     hints: list[str] = []
     if any(
-        issue.code == "activity_overlap"
-        and issue.schedule is not None
-        and issue.schedule.conflicting_activity is not None
-        and issue.schedule.conflicting_activity.end_day_number
-        > issue.schedule.conflicting_activity.day_number
-        for issue in validation.errors
+        item["issue_type"] in ("overnight_arrival_conflict", "cross_zone_arrival_conflict")
+        for item in guidance
     ):
         hints.append(
-            "When an overnight or cross-zone leg conflicts with next-day activities, never keep a "
-            "23:59 arrival placeholder and never add a separate 00:00-23:59 transit continuation "
-            "block on intermediate days; split long multi-zone journeys into realistic local "
-            "legs or move conflicting arrival-day activities after arrival or to the next day."
+            "Use the computed local arrival for every leg. Record each leg once and leave "
+            "intermediate transit days free of duplicate activities."
         )
     if codes & {"activity_order", "return_leg_missing"}:
         hints.append(
@@ -289,6 +322,13 @@ def _correction_prompt(
         )
     if "image_hint_mismatch" in codes:
         hints.append("Set image_search to null on all destinations so hints derive from metadata.")
+    if "activity_duration" in codes:
+        hints.append(
+            "Fix every activity_duration conflict so elapsed UTC-adjusted minutes match "
+            "estimated_duration_minutes (> 0). Never emit 0-elapsed placeholder activities "
+            "(such as 22:00 to 22:00 with duration 1); remove unnecessary arrival or end-of-trip "
+            "markers when the real transportation leg already covers arrival."
+        )
     if "unverified_flight_claim" in codes:
         hints.append(
             "Remove direct or nonstop flight claims and replace them with indicative feeder and "

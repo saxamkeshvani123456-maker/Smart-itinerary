@@ -19,6 +19,7 @@ class GenerationOptions:
     overall_timeout_seconds: float
     max_retries: int
     prepare_output: Callable[[object], object] | None = None
+    capture_response: Callable[[str], None] | None = None
 
 
 @dataclass(frozen=True, slots=True)

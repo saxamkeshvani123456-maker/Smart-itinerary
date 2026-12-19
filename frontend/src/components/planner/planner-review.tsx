@@ -12,6 +12,7 @@ import { useEditorialStagger } from "@/lib/motion/gsap-choreography";
 import { accommodationOptions, generationHandoff, isRecord, isValidationResult, readIssues, toRequest, type Issues } from "./planner-model";
 import { PlannerGate, usePlanner } from "./planner-state";
 import { PlannerStepper } from "./planner-forms";
+import { DebugInspector } from "@/components/generation/debug-inspector";
 import { getMissingPlanning, getPlanning, launchPlanning, restorePlanning, subscribePlanning } from "@/components/generation/planning";
 
 type ReviewStatus =
@@ -155,7 +156,7 @@ function ReviewContent() {
       {status.requestId && <p className="type-body-sm wrap-anywhere">Support request ID: {status.requestId}</p>}
       <SecondaryButton onClick={() => { setStatus({ kind: "loading" }); setAttempt(attempt + 1); }}>Try validation again</SecondaryButton>
     </div>}
-    {status.kind === "ready" && <NormalizedReview result={status.result} />}
+    {status.kind === "ready" && <><NormalizedReview result={status.result} /><DebugInspector request={original} /></>}
     <div className="planner-actions">
       <Link href="/plan/preferences" className="planner-text-link"
         onClick={() => { if (status.kind === "error") setServerIssues(status.issues); }}>Back to Preferences</Link>

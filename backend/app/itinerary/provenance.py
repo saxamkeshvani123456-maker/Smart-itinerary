@@ -3,6 +3,12 @@ from collections import Counter
 from collections.abc import Sequence
 from unicodedata import category, normalize
 
+from app.itinerary.geo_aliases import (
+    _DOTTED_ACRONYM_RE,
+    country_aliases,
+    resolve_country_code,
+    subdivision_aliases,
+)
 from app.itinerary.schemas import DestinationDetails, ItineraryResult
 
 # The Government of India's tourism guide identifies Amer Fort, Amber Fort and Amber Palace
@@ -23,6 +29,9 @@ _ABBREVIATIONS: tuple[tuple[re.Pattern[str], str], ...] = (
 _OFFICIAL_COUNTRY_PREFIX_RE = re.compile(
     r"^(?:the\s+)?(?:republic|kingdom|state|commonwealth|principality|federation|"
     r"sultanate|grand duchy)\s+of\s+(?:the\s+)?"
+)
+_REGION_DIRECTION_PREFIX_RE = re.compile(
+    r"^(?:mainland|continental|european|asian|central|northern|southern|eastern|western)\s+"
 )
 _PARENTHETICAL_SEGMENT_RE = re.compile(r"\(([^()]+)\)")
 _PLACE_WRAPPERS = frozenset(
@@ -109,13 +118,11 @@ def _canonical_country_terms(text: str | None) -> set[str]:
     terms: set[str] = set()
     for part in label_key(text):
         terms.add(part)
+        terms.update(country_aliases(part))
         stripped = _OFFICIAL_COUNTRY_PREFIX_RE.sub("", part).strip()
         if stripped:
             terms.add(stripped)
-        if stripped in {"united states of america", "u.s.a.", "usa", "u.s."}:
-            terms.update({"united states", "united states of america", "usa"})
-        elif stripped in {"united kingdom", "u.k.", "uk"}:
-            terms.update({"united kingdom", "uk"})
+            terms.update(country_aliases(stripped))
     return terms
 
 
@@ -333,9 +340,12 @@ def identity_matches(item: DestinationDetails, label: str) -> bool:
     expected_core, expected_parens = _split_parenthetical(label)
     recognized_core, recognized_parens = _split_parenthetical(item.recognized_name)
     geography = (item.city, item.region, item.country)
-    geo_parts = {part for place in geography if place for part in label_key(place)}
+    country_code = resolve_country_code(item.country)
     country_terms = _canonical_country_terms(item.country)
     region_terms = {part for part in label_key(item.region or "")}
+    if country_code and item.region:
+        region_terms.update(subdivision_aliases(country_code, item.region))
+    geo_parts = {part for place in geography if place for part in label_key(place)} | region_terms
     city_terms = {part for part in label_key(item.city or "")}
     allowed_geo = set(recognized[1:]) | geo_parts | country_terms
     if item.destination_type == "city":
@@ -465,6 +475,12 @@ def identity_matches(item: DestinationDetails, label: str) -> bool:
     ):
         return False
 
+    if item.destination_type == "region":
+        rec_country = resolve_country_code(recognized[0])
+        exp_country = resolve_country_code(expected[0])
+        if rec_country is not None and exp_country is not None and rec_country != exp_country:
+            return False
+
     primary_match = _strip_article(recognized[0]) == _strip_article(expected[0])
     if not primary_match and item.destination_type in {"city", "region"}:
         allow_city = item.destination_type == "city"
@@ -472,11 +488,32 @@ def identity_matches(item: DestinationDetails, label: str) -> bool:
             recognized[0], allow_city_wrappers=allow_city
         ) == _strip_place_wrappers(expected[0], allow_city_wrappers=allow_city):
             primary_match = True
+    if not primary_match and item.destination_type == "region":
+        if rec_country is not None and rec_country == exp_country:
+            primary_match = True
+        elif country_code and subdivision_aliases(
+            country_code, recognized[0]
+        ) & subdivision_aliases(country_code, expected[0]):
+            primary_match = True
+        elif not expected[1:] and country_code and exp_country == country_code:
+            rec_primary = _strip_article(_OFFICIAL_COUNTRY_PREFIX_RE.sub("", recognized[0]).strip())
+            if rec_primary != "northern ireland":
+                rec_without_dir = _REGION_DIRECTION_PREFIX_RE.sub("", rec_primary).strip()
+                if (
+                    rec_without_dir != rec_primary
+                    and resolve_country_code(rec_without_dir) == exp_country
+                ):
+                    primary_match = True
     if not primary_match:
         rec_no_apos = _strip_article(recognized[0].replace("'", ""))
         exp_no_apos = _strip_article(expected[0].replace("'", ""))
         if rec_no_apos == exp_no_apos:
             primary_match = True
+        else:
+            rec_stem = _strip_article(recognized[0].removesuffix("'s"))
+            exp_stem = _strip_article(expected[0].removesuffix("'s"))
+            if len(rec_stem) >= 3 and rec_stem == exp_stem:
+                primary_match = True
     if not primary_match:
         return False
 
@@ -486,6 +523,8 @@ def identity_matches(item: DestinationDetails, label: str) -> bool:
 
     def _qualifier_known(part: str) -> bool:
         if part in recognized[1:] or part in geo_parts or part in country_terms:
+            return True
+        if _DOTTED_ACRONYM_RE.fullmatch(part) and part.replace(".", "") in country_terms:
             return True
         stripped = _OFFICIAL_COUNTRY_PREFIX_RE.sub("", part).strip()
         return bool(stripped and (stripped in country_terms or stripped in geo_parts))

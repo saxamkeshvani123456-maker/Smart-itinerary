@@ -12,6 +12,7 @@ export interface BffLogEvent {
   duration_ms: number;
   outcome?: string;
   code?: string;
+  reason?: string;
 }
 
 const SENSITIVE_PATTERNS = [

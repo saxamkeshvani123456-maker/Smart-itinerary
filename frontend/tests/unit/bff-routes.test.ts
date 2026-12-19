@@ -89,6 +89,27 @@ afterEach(async () => {
 });
 
 describe("System, validation, and planning BFF endpoints", () => {
+  it("forwards debug generation once without an idempotency key and keeps the response private", async () => {
+    let calls = 0;
+    const fetchMock: typeof fetch = async (input, init) => {
+      calls++;
+      expect(String(input)).toBe("http://127.0.0.1:8000/api/v1/itineraries/debug");
+      const headers = new Headers(init?.headers);
+      expect(headers.get("X-Itinerary-Key")).toBe("test-itinerary-secret-999");
+      expect(headers.get("Idempotency-Key")).toBeNull();
+      expect(JSON.parse(String(init?.body))).toEqual({ starting_location: "Tokyo", destinations: ["Almaty"], traveller_count: 1 });
+      return new Response(JSON.stringify({ debug_only: true, raw_response: "overlapping times", request_id: "debug-ref" }), { status: 200, headers: { "content-type": "application/json" } });
+    };
+    const { deps } = await createTestDeps(fetchMock);
+    const response = await handleGenerateItinerary(new Request("http://127.0.0.1:3000/api/bff/itineraries/debug", {
+      method: "POST", headers: makeMutationHeaders(), body: JSON.stringify({ starting_location: "Tokyo", destinations: ["Almaty"], traveller_count: 1, images_per_site: 8 }),
+    }), deps, true);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(await response.json()).toMatchObject({ debug_only: true, raw_response: "overlapping times" });
+    expect(calls).toBe(1);
+  });
+
   it("forwards health, status, database, and travel validation cleanly", async () => {
     const seenUrls: string[] = [];
     const fetchMock: typeof fetch = async (input) => {
@@ -296,6 +317,69 @@ describe("System, validation, and planning BFF endpoints", () => {
     };
     expect(body.error.code).toBe("bff_upstream_timeout");
     expect(body.check_saved_history).toBe(true);
+  });
+
+  it("retries pre-response keep-alive socket resets on idempotent planning and classifies Undici header timeouts as 504", async () => {
+    let calls = 0;
+    const resetFetch: typeof fetch = async () => {
+      calls += 1;
+      if (calls === 1) {
+        const err = new TypeError("fetch failed") as TypeError & { cause?: unknown };
+        err.cause = Object.assign(new Error("other side closed"), {
+          code: "UND_ERR_SOCKET",
+        });
+        throw err;
+      }
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { "content-type": "application/json", "x-request-id": "req-retry-ok" },
+      });
+    };
+
+    const { deps: retryDeps } = await createTestDeps(resetFetch);
+    const okRes = await handlePlanItinerary(
+      new Request("http://127.0.0.1:3000/api/bff/itineraries/plan", {
+        method: "POST",
+        headers: makeMutationHeaders(),
+        body: JSON.stringify({
+          starting_location: "Mumbai",
+          destinations: ["Stockholm"],
+          traveller_count: 1,
+        }),
+      }),
+      retryDeps,
+    );
+    expect(okRes.status).toBe(200);
+    expect(calls).toBe(2);
+
+    const headersTimeoutFetch: typeof fetch = async () => {
+      const err = new TypeError("fetch failed") as TypeError & { cause?: unknown };
+      err.cause = Object.assign(new Error("Headers Timeout Error"), {
+        name: "HeadersTimeoutError",
+        code: "UND_ERR_HEADERS_TIMEOUT",
+      });
+      throw err;
+    };
+    const { deps: timeoutDeps } = await createTestDeps(headersTimeoutFetch);
+    const timeoutRes = await handlePlanItinerary(
+      new Request("http://127.0.0.1:3000/api/bff/itineraries/plan", {
+        method: "POST",
+        headers: makeMutationHeaders(),
+        body: JSON.stringify({
+          starting_location: "Mumbai",
+          destinations: ["Stockholm"],
+          traveller_count: 1,
+        }),
+      }),
+      timeoutDeps,
+    );
+    expect(timeoutRes.status).toBe(504);
+    const timeoutBody = (await timeoutRes.json()) as {
+      error: { code: string };
+      check_saved_history: boolean;
+    };
+    expect(timeoutBody.error.code).toBe("bff_upstream_timeout");
+    expect(timeoutBody.check_saved_history).toBe(true);
   });
 
   it("rejects oversized JSON request bodies cleanly", async () => {

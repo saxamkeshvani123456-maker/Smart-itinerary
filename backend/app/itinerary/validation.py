@@ -575,8 +575,13 @@ def _check_destinations(
                         re.IGNORECASE,
                     )
                     and not re.search(
-                        r"\b(?:no|not|without|unlikely|unavailable|if available|"
-                        r"subject to availability)\b",
+                        r"\b(?:no|not|without|lacks?|lack\s+of|missing|absent|unlikely|"
+                        r"unavailable|rare|instead\s+of|rather\s+than|avoid(?:ing)?|none|"
+                        r"neither|cannot|can't|unverified|indicative|if\s+available|"
+                        r"subject\s+to\s+(?:availability|airline|schedule)|"
+                        r"confirm\s+(?:with\s+airline|schedule|availability|direct)|"
+                        r"verify\s+(?:with\s+airline|schedule|availability)|"
+                        r"requir(?:es?|ing)\s+confirmation)\b",
                         flight_text,
                         re.IGNORECASE,
                     )

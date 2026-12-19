@@ -80,6 +80,66 @@ export function sanitizeUpstreamPayload(
   return redactSensitiveText(rawText, secrets);
 }
 
+const TIMEOUT_CAUSE_CODES = new Set([
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "ETIMEDOUT",
+]);
+const TIMEOUT_CAUSE_NAMES = new Set([
+  "TimeoutError",
+  "AbortError",
+  "HeadersTimeoutError",
+  "BodyTimeoutError",
+  "ConnectTimeoutError",
+]);
+const SOCKET_RESET_CAUSE_CODES = new Set([
+  "UND_ERR_SOCKET",
+  "ECONNRESET",
+  "ECONNABORTED",
+  "EPIPE",
+]);
+
+function extractFetchCauseCode(error: unknown): string | undefined {
+  if (!(error instanceof Error)) return undefined;
+  const cause = (error as { cause?: unknown }).cause;
+  if (cause && typeof cause === "object") {
+    const rawCode = (cause as { code?: unknown }).code;
+    if (typeof rawCode === "string" && /^[A-Za-z0-9_]{1,64}$/.test(rawCode)) {
+      return rawCode;
+    }
+    const rawName = (cause as { name?: unknown }).name;
+    if (typeof rawName === "string" && /^[A-Za-z0-9_]{1,64}$/.test(rawName)) {
+      return rawName;
+    }
+  }
+  return /^[A-Za-z0-9_]{1,64}$/.test(error.name) ? error.name : undefined;
+}
+
+function isTimeoutFailure(error: unknown): boolean {
+  if (
+    error instanceof DOMException &&
+    (error.name === "TimeoutError" || error.name === "AbortError")
+  ) {
+    return true;
+  }
+  if (!(error instanceof Error)) return false;
+  if (TIMEOUT_CAUSE_NAMES.has(error.name)) return true;
+  const cause = (error as { cause?: unknown }).cause;
+  if (cause && typeof cause === "object") {
+    const code = (cause as { code?: unknown }).code;
+    const name = (cause as { name?: unknown }).name;
+    if (typeof code === "string" && TIMEOUT_CAUSE_CODES.has(code)) return true;
+    if (typeof name === "string" && TIMEOUT_CAUSE_NAMES.has(name)) return true;
+  }
+  return false;
+}
+
+function isPreResponseSocketReset(error: unknown): boolean {
+  const code = extractFetchCauseCode(error);
+  return typeof code === "string" && SOCKET_RESET_CAUSE_CODES.has(code);
+}
+
 export async function callUpstreamBuffered(
   config: ServerConfig,
   options: UpstreamFetchOptions,
@@ -108,6 +168,10 @@ export async function callUpstreamBuffered(
   const headers = new Headers();
   headers.set("Accept", options.accept ?? "application/json");
   headers.set("X-Request-ID", options.requestId);
+  if (!options.fetchImpl) {
+    // Avoid reusing pooled HTTP/1.1 keep-alive sockets closed by Uvicorn after idle gaps.
+    headers.set("Connection", "close");
+  }
   if (options.contentType) {
     headers.set("Content-Type", options.contentType);
   }
@@ -121,120 +185,147 @@ export async function callUpstreamBuffered(
     headers.set("Idempotency-Key", options.idempotencyKey);
   }
 
-  const signal = AbortSignal.timeout(options.timeoutMs);
   const secrets = [
     config.itineraryAccessKey,
     config.galleryVaultSecret,
     options.galleryAccessKey,
   ];
+  const canRetryReset =
+    options.method === "GET" || Boolean(options.idempotencyKey);
 
-  try {
-    const response = await fetchFn(targetUrl.toString(), {
-      method: options.method,
-      headers,
-      body: options.body,
-      signal,
-      redirect: "manual",
-      cache: "no-store",
-    });
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const remainingMs = Math.max(
+      1,
+      Math.round(options.timeoutMs - (performance.now() - started)),
+    );
+    const signal = AbortSignal.timeout(remainingMs);
+    try {
+      const response = await fetchFn(targetUrl.toString(), {
+        method: options.method,
+        headers,
+        body: options.body,
+        signal,
+        redirect: "manual",
+        cache: "no-store",
+      });
 
-    const upstreamRequestId =
-      response.headers.get("x-request-id")?.trim() || options.requestId;
-    const rawText = await response.text();
-    const safeText = sanitizeUpstreamPayload(rawText, secrets);
-    const contentType =
-      response.headers.get("content-type") || "application/json; charset=utf-8";
+      const upstreamRequestId =
+        response.headers.get("x-request-id")?.trim() || options.requestId;
+      const rawText = await response.text();
+      const safeText = sanitizeUpstreamPayload(rawText, secrets);
+      const contentType =
+        response.headers.get("content-type") || "application/json; charset=utf-8";
 
-    let outcome: string | undefined;
-    if (safeText && contentType.includes("application/json")) {
-      try {
-        const parsed = JSON.parse(safeText) as { outcome?: unknown };
-        if (typeof parsed.outcome === "string") {
-          outcome = parsed.outcome;
+      let outcome: string | undefined;
+      if (safeText && contentType.includes("application/json")) {
+        try {
+          const parsed = JSON.parse(safeText) as { outcome?: unknown };
+          if (typeof parsed.outcome === "string") {
+            outcome = parsed.outcome;
+          }
+        } catch {
+          // Non-JSON or partial text handled downstream
         }
-      } catch {
-        // Non-JSON or partial text handled downstream
       }
-    }
 
-    logBffEvent({
-      event: "bff_upstream_call",
-      request_id: upstreamRequestId,
-      method: options.method,
-      route: options.routeLabel,
-      status: response.status,
-      duration_ms: Math.round(performance.now() - started),
-      outcome,
-    });
-
-    return {
-      status: response.status,
-      bodyText: safeText,
-      requestId: upstreamRequestId,
-      contentType,
-    };
-  } catch (error) {
-    const elapsed = Math.round(performance.now() - started);
-    const isTimeout =
-      error instanceof DOMException &&
-      (error.name === "TimeoutError" || error.name === "AbortError");
-    const isTimeoutErrorName =
-      error instanceof Error &&
-      (error.name === "TimeoutError" || error.name === "AbortError");
-
-    if (isTimeout || isTimeoutErrorName) {
       logBffEvent({
-        event: "bff_upstream_timeout",
+        event: "bff_upstream_call",
+        request_id: upstreamRequestId,
+        method: options.method,
+        route: options.routeLabel,
+        status: response.status,
+        duration_ms: Math.round(performance.now() - started),
+        outcome,
+      });
+
+      return {
+        status: response.status,
+        bodyText: safeText,
+        requestId: upstreamRequestId,
+        contentType,
+      };
+    } catch (error) {
+      const elapsed = Math.round(performance.now() - started);
+      if (
+        attempt === 0 &&
+        canRetryReset &&
+        isPreResponseSocketReset(error) &&
+        options.timeoutMs - elapsed > 50
+      ) {
+        continue;
+      }
+
+      const reason = extractFetchCauseCode(error);
+      if (isTimeoutFailure(error)) {
+        logBffEvent({
+          event: "bff_upstream_timeout",
+          request_id: options.requestId,
+          method: options.method,
+          route: options.routeLabel,
+          status: 504,
+          duration_ms: elapsed,
+          code: "bff_upstream_timeout",
+          reason,
+        });
+        return {
+          status: 504,
+          bodyText: JSON.stringify({
+            error: {
+              code: "bff_upstream_timeout",
+              message: options.checkSavedHistoryOnTimeout
+                ? "The planning deadline elapsed before a response arrived. Check My Trips before retrying, as your draft may already have been saved."
+                : "The backend service did not respond within the configured deadline.",
+            },
+            request_id: options.requestId,
+            ...(options.checkSavedHistoryOnTimeout
+              ? { check_saved_history: true }
+              : {}),
+          }),
+          requestId: options.requestId,
+          contentType: "application/json; charset=utf-8",
+        };
+      }
+
+      logBffEvent({
+        event: "bff_upstream_unreachable",
         request_id: options.requestId,
         method: options.method,
         route: options.routeLabel,
-        status: 504,
+        status: 503,
         duration_ms: elapsed,
-        code: "bff_upstream_timeout",
+        code: "bff_upstream_unavailable",
+        reason,
       });
+
       return {
-        status: 504,
+        status: 503,
         bodyText: JSON.stringify({
           error: {
-            code: "bff_upstream_timeout",
-            message: options.checkSavedHistoryOnTimeout
-              ? "The planning deadline elapsed before a response arrived. Check My Trips before retrying, as your draft may already have been saved."
-              : "The backend service did not respond within the configured deadline.",
+            code: "bff_upstream_unavailable",
+            message:
+              "The local Smart Itinerary backend could not be reached. Verify that FastAPI is running on loopback.",
           },
           request_id: options.requestId,
-          ...(options.checkSavedHistoryOnTimeout
-            ? { check_saved_history: true }
-            : {}),
         }),
         requestId: options.requestId,
         contentType: "application/json; charset=utf-8",
       };
     }
-
-    logBffEvent({
-      event: "bff_upstream_unreachable",
-      request_id: options.requestId,
-      method: options.method,
-      route: options.routeLabel,
-      status: 503,
-      duration_ms: elapsed,
-      code: "bff_upstream_unavailable",
-    });
-
-    return {
-      status: 503,
-      bodyText: JSON.stringify({
-        error: {
-          code: "bff_upstream_unavailable",
-          message:
-            "The local Smart Itinerary backend could not be reached. Verify that FastAPI is running on loopback.",
-        },
-        request_id: options.requestId,
-      }),
-      requestId: options.requestId,
-      contentType: "application/json; charset=utf-8",
-    };
   }
+
+  return {
+    status: 503,
+    bodyText: JSON.stringify({
+      error: {
+        code: "bff_upstream_unavailable",
+        message:
+          "The local Smart Itinerary backend could not be reached. Verify that FastAPI is running on loopback.",
+      },
+      request_id: options.requestId,
+    }),
+    requestId: options.requestId,
+    contentType: "application/json; charset=utf-8",
+  };
 }
 
 export function bufferedResultToResponse(result: BufferedHttpResult): Response {

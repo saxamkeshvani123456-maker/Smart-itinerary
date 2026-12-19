@@ -10,11 +10,12 @@ from fastapi import APIRouter, Body, Header, Request
 from fastapi.responses import JSONResponse
 
 from app.ai.provider import AIProvider
-from app.api.history_access import HistoryKey, history_store, require_history
+from app.api.history_access import HistoryKey, history_store, local_history_owner, require_history
 from app.api.travel_requirements import TravelValidationRoute
 from app.core.config import Settings
 from app.core.errors import ErrorDetail, ErrorResponse, ValidationErrorResponse, error_response
 from app.images.service import ImageRetrievalService
+from app.itinerary.diagnostic import inspect_generation, redact_debug_credentials
 from app.itinerary.plan import PlanService
 from app.itinerary.plan_contract import PlanRequest, PlanResponse
 from app.itinerary.plan_keys import PlanKeyError, PlanKeys
@@ -167,6 +168,21 @@ async def generate_itinerary(
     if store is not None and draft.itinerary.planning_status == "draft":
         draft.itinerary_id = await store.save(await request.json(), draft)
     return draft
+
+
+@router.post("/debug", include_in_schema=False, max_body_size=256 * 1024)
+async def debug_itinerary(
+    request: Request, requirements: TravelRequirementsInput, key: HistoryKey
+) -> JSONResponse:
+    # The existing owner key is established only for loopback development instances.
+    local_history_owner(request, key)
+    settings: Settings = request.app.state.settings
+    provider: AIProvider = request.app.state.ai_provider
+    result = await inspect_generation(provider, settings, requirements, request.state.request_id)
+    return JSONResponse(
+        content=redact_debug_credentials(result, settings),
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
 @router.post(

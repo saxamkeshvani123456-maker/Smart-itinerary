@@ -15,9 +15,7 @@ HistoryKey = Annotated[
 LOOPBACK = {"localhost", "127.0.0.1", "::1"}
 
 
-def history_store(
-    request: Request, key: str | None, *, optional: bool = False
-) -> SavedItineraries | None:
+def local_history_owner(request: Request, key: str | None, *, optional: bool = False) -> str | None:
     owner: str | None = getattr(request.app.state, "history_owner", None)
     if (
         owner is None
@@ -31,6 +29,15 @@ def history_store(
         raise HTTPException(404, "Trip history is unavailable.")
     if not key or not compare_digest(sha256(key.encode()).hexdigest(), owner):
         raise HTTPException(403, "Trip-history authorization is required.")
+    return owner
+
+
+def history_store(
+    request: Request, key: str | None, *, optional: bool = False
+) -> SavedItineraries | None:
+    owner = local_history_owner(request, key, optional=optional)
+    if owner is None:
+        return None
     database: Database | None = getattr(request.app.state, "database", None)
     if database is None:
         raise DatabaseUnavailable

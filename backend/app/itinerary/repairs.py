@@ -14,6 +14,8 @@ from app.itinerary.provenance import (
     labels_connected,
 )
 from app.itinerary.schedule import (
+    DAY_MINUTES,
+    activity_timing_error,
     check_schedule,
     clock_minutes,
     initial_utc_offset,
@@ -32,7 +34,10 @@ from app.travel.schemas import NormalizedTravelRequirements
 _ACTIVITY_PREFIX_RE = re.compile(
     r"^(?:(?:morning|afternoon|evening|sunset|sunrise|half[- ]day|full[- ]day|"
     r"guided|private|optional)\s+)*"
-    r"(?:guided\s+tour(?:\s+of)?|tour(?:\s+of)?|visit(?:\s+to)?|explore|"
+    r"(?:guided\s+tour(?:\s+of)?|boat\s+tour(?:\s+(?:of|on))?|scenic\s+flight(?:\s+over)?|"
+    r"tour(?:\s+of)?|visit(?:\s+to)?|explore|"
+    r"cruise(?:\s+(?:on|around|through|at))?|kayak(?:\s+(?:on|at))?|"
+    r"hike(?:\s+(?:to|at|in))?|trek(?:\s+(?:to|at|in))?|stargazing(?:\s+at)?|"
     r"walk(?:\s+(?:around|through|at))?|stroll(?:\s+(?:around|through|at))?|"
     r"sightseeing(?:\s+at)?|photo\s+stop\s+at|stop\s+at|see)\s+",
     re.IGNORECASE,
@@ -53,7 +58,7 @@ _DRIVING_TEXT_RE = re.compile(
     re.IGNORECASE,
 )
 _FIXED_TIME_PHRASE_RE = re.compile(
-    r"\b(?:fixed|reserved|confirmed|booking|appointment)\b|"
+    r"\b(?:fixed|reserved|confirmed|booked|ticketed|booking|appointment)\b|"
     r"\b(?:must\s+(?:start|depart|arrive|begin|end)|scheduled\s+(?:for|at))\s+\d{1,2}:\d{2}",
     re.IGNORECASE,
 )
@@ -64,6 +69,19 @@ _LOCAL_TRANSFER_RE = re.compile(
 )
 _INTERCITY_LEG_RE = re.compile(
     r"\b(?:flight|train departure|rail departure)\b",
+    re.IGNORECASE,
+)
+_ZERO_DURATION_PLACEHOLDER_RE = re.compile(
+    r"\b(?:end\s+of\s+(?:the\s+)?(?:trip|journey|tour|itinerary|day)|"
+    r"(?:trip|journey|tour)\s+(?:ends?|concludes?|completes?)|"
+    r"final\s+arrival|arrival\s+(?:back\s+)?home|return\s+home|"
+    r"arrive(?:s|d)?\s+(?:back\s+)?home|back\s+home|"
+    r"back\s+at\s+(?:origin|start|home)|no\s+further\s+activities|"
+    r"departure\s+complete)\b",
+    re.IGNORECASE,
+)
+_ZERO_DURATION_ARRIVAL_RE = re.compile(
+    r"^(?:final\s+)?arriv(?:e|es|ed|al)\b|\b(?:arrives?|arrival)\s+(?:in|at|back|home)\b",
     re.IGNORECASE,
 )
 _STRUCTURAL_SCHEDULE_CODES = frozenset(
@@ -118,11 +136,18 @@ def repair_draft_with_telemetry(
 
     records: list[RepairRecord] = []
     days = _repair_activity_ids(plan.days, records)
-    days = _repair_activity_durations(days, records)
+    allow_clock_changes = not any(
+        _has_explicit_time_constraint(text)
+        for text in [requirements.special_instructions, *requirements.avoid_preferences]
+    )
+    days = _repair_activity_durations(days, records, allow_clock_changes)
+    days, removed_placeholder = _remove_zero_duration_placeholders(days, records)
+    if removed_placeholder:
+        days = _repair_activity_ids(days, records)
     destinations = list(plan.destinations)
     days = _link_sightseeing(days, destinations, requirements.destinations, records)
     destinations = _repair_image_hints(destinations, records)
-    if not _has_explicit_time_constraint(requirements.special_instructions):
+    if allow_clock_changes:
         days = _reconcile_schedule(days, records, _night_restrictions(requirements))
     days = _clear_transit_lodging(days, records)
     days = _restore_explicit_lodging_location(days, records)
@@ -164,8 +189,51 @@ def _repair_activity_ids(
     return updated_days
 
 
+def _supported_arrival_clock(
+    days: list[ItineraryDay], day_index: int, act_index: int
+) -> str | None:
+    """Choose a duration-derived clock only when the next activity corroborates it."""
+    activities = days[day_index].activities
+    leg = activities[act_index]
+    timing = leg.timing
+    if leg.activity_type != "transportation" or timing is None:
+        return None
+    context = " ".join([leg.name, leg.description, *leg.assumptions])
+    if _FIXED_TIME_PHRASE_RE.search(context) or leg.estimated_end_time in context:
+        return None
+
+    day_offset, minute = divmod(
+        clock_minutes(leg.estimated_start_time)
+        + leg.estimated_duration_minutes
+        + timing.end_utc_offset_minutes
+        - timing.start_utc_offset_minutes,
+        DAY_MINUTES,
+    )
+    if day_offset != timing.end_day_offset or not 0 <= day_index + day_offset < len(days):
+        return None
+    if day_offset == 0:
+        following = activities[act_index + 1 :]
+    elif day_offset > 0 and act_index == len(activities) - 1:
+        if any(day.activities for day in days[day_index + 1 : day_index + day_offset]):
+            return None
+        following = days[day_index + day_offset].activities
+    else:
+        return None
+    if not following:
+        return None
+    next_activity = following[0]
+    if next_activity.timing and (
+        next_activity.timing.start_utc_offset_minutes != timing.end_utc_offset_minutes
+    ):
+        return None
+    next_start = clock_minutes(next_activity.estimated_start_time)
+    if minute <= next_start < clock_minutes(leg.estimated_end_time):
+        return f"{minute // 60:02}:{minute % 60:02}"
+    return None
+
+
 def _repair_activity_durations(
-    days: list[ItineraryDay], records: list[RepairRecord]
+    days: list[ItineraryDay], records: list[RepairRecord], allow_clock_changes: bool
 ) -> list[ItineraryDay]:
     if not days:
         return days
@@ -175,32 +243,161 @@ def _repair_activity_durations(
 
     for day_index, day in enumerate(days):
         changed = False
+        clamped = False
         activities: list[Activity] = []
         for act_index, activity in enumerate(day.activities):
             elapsed, offset = resolve_activity_elapsed(
                 activity, day_index, offset, last_arrival_day
             )
-            if elapsed is not None and elapsed != activity.estimated_duration_minutes:
-                activities.append(
-                    activity.model_copy(update={"estimated_duration_minutes": elapsed})
-                )
-                records.append(
-                    RepairRecord(
-                        "activity_duration",
-                        [
-                            "days",
-                            day_index,
-                            "activities",
-                            act_index,
-                            "estimated_duration_minutes",
-                        ],
+            if (
+                elapsed is None
+                and allow_clock_changes
+                and activity.timing is None
+                and activity.activity_type in {"meal", "rest", "leisure", "sightseeing"}
+            ):
+                start = clock_minutes(activity.estimated_start_time)
+                end = clock_minutes(activity.estimated_end_time)
+                text = " ".join([activity.name, activity.description, *activity.assumptions])
+                if (
+                    end <= start
+                    and start >= 1080
+                    and end <= 180
+                    and DAY_MINUTES + end - start == activity.estimated_duration_minutes
+                    and 1439 - start >= 15
+                    and not _FIXED_TIME_PHRASE_RE.search(text)
+                ):
+                    activity = activity.model_copy(
+                        update={
+                            "estimated_end_time": "23:59",
+                            "estimated_duration_minutes": 1439 - start,
+                        }
                     )
+                    records.append(
+                        RepairRecord(
+                            "late_evening_end_clamp",
+                            ["days", day_index, "activities", act_index, "estimated_end_time"],
+                        )
+                    )
+                    changed = True
+                    clamped = True
+                    activities.append(activity)
+                    continue
+            if elapsed is not None and elapsed != activity.estimated_duration_minutes:
+                arrival_time = (
+                    _supported_arrival_clock(days, day_index, act_index)
+                    if allow_clock_changes
+                    else None
+                )
+                if arrival_time is not None:
+                    field, repair = "estimated_end_time", "transport_arrival_clock"
+                    activity = activity.model_copy(update={field: arrival_time})
+                else:
+                    field, repair = "estimated_duration_minutes", "activity_duration"
+                    activity = activity.model_copy(update={field: elapsed})
+                records.append(
+                    RepairRecord(repair, ["days", day_index, "activities", act_index, field])
                 )
                 changed = True
-            else:
-                activities.append(activity)
-        updated_days.append(day.model_copy(update={"activities": activities}) if changed else day)
+            activities.append(activity)
+        if changed:
+            warnings = (
+                [
+                    *day.warnings,
+                    "Adjusted past-midnight activity end time to 23:59 "
+                    "to stay within the local day.",
+                ]
+                if clamped
+                else day.warnings
+            )
+            updated_days.append(
+                day.model_copy(update={"activities": activities, "warnings": warnings})
+            )
+        else:
+            updated_days.append(day)
     return updated_days
+
+
+def _remove_zero_duration_placeholders(
+    days: list[ItineraryDay], records: list[RepairRecord]
+) -> tuple[list[ItineraryDay], bool]:
+    if not days:
+        return days, False
+    prior_schedule = check_schedule(days)
+    offset = initial_utc_offset(days)
+    last_arrival_day = len(days) - 1
+    updated_days: list[ItineraryDay] = []
+    removed_any = False
+
+    for day_index, day in enumerate(days):
+        kept: list[Activity] = []
+        removed_here = False
+        for act_index, activity in enumerate(day.activities):
+            error = activity_timing_error(activity, day_index, offset, last_arrival_day)
+            if error is None:
+                _, _, _, _, _, next_offset = (
+                    "",
+                    "",
+                    0,
+                    0,
+                    day_index,
+                    activity.timing.end_utc_offset_minutes if activity.timing else offset,
+                )
+                offset = next_offset
+                kept.append(activity)
+                continue
+            code, _, start, end, arrival, next_offset = error
+            text = " ".join([activity.name, activity.description])
+            is_zero_elapsed = (
+                code == "activity_duration"
+                and end - start == 0
+                and arrival == day_index
+                and activity.estimated_duration_minutes == 1
+                and not activity.mandatory
+                and activity.destination_id is None
+                and activity.activity_type != "sightseeing"
+            )
+            removable_marker = is_zero_elapsed and (
+                (
+                    activity.activity_type in {"rest", "leisure"}
+                    and bool(_ZERO_DURATION_PLACEHOLDER_RE.search(text))
+                )
+                or (
+                    activity.activity_type == "transportation"
+                    and day_index in prior_schedule.overnight_arrivals
+                    and (
+                        bool(_ZERO_DURATION_ARRIVAL_RE.search(activity.name))
+                        or bool(_ZERO_DURATION_PLACEHOLDER_RE.search(text))
+                    )
+                )
+            )
+            if removable_marker:
+                records.append(
+                    RepairRecord(
+                        "zero_duration_placeholder_removed",
+                        ["days", day_index, "activities", act_index],
+                    )
+                )
+                removed_here = True
+                removed_any = True
+                continue
+            offset = next_offset
+            kept.append(activity)
+        if removed_here:
+            updated_days.append(
+                day.model_copy(
+                    update={
+                        "activities": kept,
+                        "warnings": [
+                            *day.warnings,
+                            "Removed a zero-elapsed arrival or end-of-trip placeholder "
+                            "because the schedule already covers arrival.",
+                        ],
+                    }
+                )
+            )
+        else:
+            updated_days.append(day)
+    return updated_days, removed_any
 
 
 def _attraction_aliases(item: Destination) -> set[str]:
@@ -475,14 +672,14 @@ def _catalog_visit(
         and (city_parts := label_key(item.city))
         and city_parts[0] in location
     ]
-    if parent is not None and parent.destination_type == "city" and parent not in cities:
-        return None
 
     city_name: str | None = None
     region_name: str | None = None
     country_name: str | None = None
     if len(cities) == 1:
         city = cities[0]
+        if parent is not None and parent.destination_type == "city" and parent is not city:
+            return None
         city_key = label_key(city.city or "")[0]
         if city_key in names or names & {
             key[0]
@@ -514,11 +711,26 @@ def _catalog_visit(
             return None
         city_name, region_name, country_name = city.city, city.region, city.country
     elif (
+        not cities
+        and parent is not None
+        and parent.destination_type == "city"
+        and parent.city
+        and parent.country
+        and not parent.uncertainty
+    ):
+        known_geo = _item_geography(parent)
+        conflicting = (set(location) & itinerary_places) - known_geo - names
+        if conflicting or not (
+            (len(location) == 1 and location[0] in names) or location[-1] in known_geo
+        ):
+            return None
+        city_name, region_name, country_name = parent.city, parent.region, parent.country
+    elif (
         parent is not None
         and parent.destination_type == "region"
         and parent.country
         and not parent.uncertainty
-        and len(location) >= 3
+        and len(location) >= 2
         and location[-1] == label_key(parent.country)[0]
     ):
         raw_parts = [part.strip() for part in activity.location.split(",") if part.strip()]
@@ -526,7 +738,7 @@ def _catalog_visit(
         inferred_city_key = label_key(inferred_city)[0] if label_key(inferred_city) else ""
         if (
             not inferred_city_key
-            or inferred_city_key in names
+            or (len(location) >= 3 and inferred_city_key in names)
             or (set(location) & itinerary_places)
             - {label_key(parent.country)[0], inferred_city_key}
             - names
@@ -590,6 +802,9 @@ def _attempt_day_reconciliation(
             # Preserve duration and later start times wherever possible.
             start = cursor
             end = start + activity.estimated_duration_minutes
+            if end == 1440 and 1439 - start >= 15:
+                end = 1439
+                activity = activity.model_copy(update={"estimated_duration_minutes": 1439 - start})
             if end >= 1440:
                 return None
             if activity.activity_type == "transportation":
@@ -727,18 +942,26 @@ def _restore_explicit_lodging_location(
 ) -> list[ItineraryDay]:
     """Restore omitted location metadata only for an already stated lodging plan."""
     schedule = check_schedule(days)
-    if schedule.issues:
+    if any(issue.code in _STRUCTURAL_SCHEDULE_CODES for issue in schedule.issues):
         return days
     updated = list(days)
     for index, day in enumerate(days[:-1]):
         if day.overnight_location or day.accommodation is None or index in schedule.transit_nights:
             continue
         location = label_key(day.ending_location)
-        next_location = label_key(days[index + 1].starting_location)
         area = label_key(day.accommodation.area or "")
-        if not location or not area or location != next_location:
+        if (
+            not location
+            or not area
+            or not labels_connected(day.ending_location, days[index + 1].starting_location)
+        ):
             continue
-        if area != location and area != (location[0],):
+        if (
+            area != location
+            and area != (location[0],)
+            and area[-1] != location[0]
+            and not labels_connected(day.accommodation.area or "", day.ending_location)
+        ):
             continue
         updated[index] = day.model_copy(update={"overnight_location": day.ending_location})
         records.append(

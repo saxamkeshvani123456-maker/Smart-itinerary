@@ -189,6 +189,7 @@ export async function handlePlanItinerary(
 export async function handleGenerateItinerary(
   request: Request,
   deps?: BffDeps,
+  debug = false,
 ): Promise<Response> {
   const requestId = getRequestCorrelationId(request);
   let config: ServerConfig | undefined;
@@ -207,14 +208,14 @@ export async function handleGenerateItinerary(
 
     const result = await callUpstreamBuffered(config, {
       method: "POST",
-      path: ALLOWED_UPSTREAM_PATHS.generateItinerary,
+      path: debug ? ALLOWED_UPSTREAM_PATHS.debugItinerary : ALLOWED_UPSTREAM_PATHS.generateItinerary,
       timeoutMs: config.generateTimeoutMs,
       requestId,
-      itineraryAccessKey: config.itineraryAccessKey,
+      itineraryAccessKey: debug ? requireItineraryAccessKey(config) : config.itineraryAccessKey,
       contentType: "application/json",
       body: JSON.stringify(sanitizedBody),
-      checkSavedHistoryOnTimeout: true,
-      routeLabel: "/api/bff/itineraries/generate",
+      checkSavedHistoryOnTimeout: !debug,
+      routeLabel: debug ? "/api/bff/itineraries/debug" : "/api/bff/itineraries/generate",
       fetchImpl: deps?.fetchImpl,
     });
     return bufferedResultToResponse(result);

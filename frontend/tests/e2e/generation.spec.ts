@@ -232,6 +232,33 @@ test("surfaces AI consistency 502 diagnostics without blaming user input or leak
   await expect(page.getByRole("link", { name: "Check My Trips" })).toBeVisible();
 });
 
+test("debug button displays the rejected overlapping schedule and actual prompt response", async ({ page }) => {
+  let debugCalls = 0;
+  await page.route(plan, (route) => route.fulfill({ status: 503, json: { error: { code: "ai_unavailable" }, request_id: "original-503" } }));
+  await page.route("**/api/bff/itineraries/debug", (route) => {
+    debugCalls++;
+    return route.fulfill({ json: {
+      debug_only: true, provider_attempt_count: 1, system_instruction: "Exact system prompt", user_input: "Exact trip data", raw_response: '{"debug":"raw overlapping output"}',
+      draft: { days: [{ day_number: 2, title: "Arrival", starting_location: "Tokyo", ending_location: "Almaty", activities: [{ name: "Overlapping transfer", estimated_start_time: "05:30", estimated_end_time: "07:00", estimated_duration_minutes: 90, location: "Almaty" }] }] },
+      validation: { issues: [{ code: "activity_overlap", path: ["days", 1, "activities", 0], message: "The timed activity overlaps an earlier activity.", schedule: { overlap_minutes: 30 } }] },
+    } });
+  });
+  await review(page);
+  await submit(page);
+  await expect(page.getByRole("heading", { name: "Your journey could not be planned" })).toBeVisible();
+  expect(debugCalls).toBe(0);
+  await page.getByRole("button", { name: "Run debug & view prompt / response" }).click();
+  await expect(page.getByText("Draft schedule (uncorrected)")).toBeVisible();
+  await expect(page.getByText("Overlapping transfer")).toBeVisible();
+  await expect(page.getByText(/05:30.*07:00/)).toBeVisible();
+  await page.getByText("System prompt sent to Gemini").click();
+  await expect(page.getByText("Exact system prompt")).toBeVisible();
+  await page.getByText("Raw AI response", { exact: true }).click();
+  await expect(page.getByText(/raw overlapping output/)).toBeVisible();
+  await expect(page.getByText(/activity_overlap/)).toBeVisible();
+  expect(debugCalls).toBe(1);
+});
+
 test("direct generation entry makes no planning request", async ({ page }) => {
   let calls = 0;
   await page.route(plan, (route) => { calls++; return route.abort(); });

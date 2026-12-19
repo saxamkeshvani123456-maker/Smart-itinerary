@@ -127,6 +127,15 @@ def validate_output_json[T: BaseModel](
         raise AIProviderError(Failure.INVALID, diagnostics=_diagnose(exc, text, schema)) from None
 
 
+def candidate_text(response: GenerateContentResponse) -> str:
+    """Return the generated candidate text before JSON normalization."""
+    if not response.candidates:
+        return ""
+    candidate = response.candidates[0]
+    parts = candidate.content.parts if candidate.content else None
+    return "".join(part.text or "" for part in parts or [] if not part.thought)
+
+
 def parse_output[T: BaseModel](
     response: GenerateContentResponse,
     schema: type[T],
@@ -144,8 +153,7 @@ def parse_output[T: BaseModel](
         raise AIProviderError(Failure.BLOCKED)
     if candidate.finish_reason == FinishReason.MAX_TOKENS:
         raise AIProviderError(Failure.TRUNCATED)
-    parts = candidate.content.parts if candidate.content else None
-    text = "".join(part.text or "" for part in parts or [] if not part.thought)
+    text = candidate_text(response)
     if not text.strip():
         raise AIProviderError(Failure.EMPTY)
     if candidate.finish_reason != FinishReason.STOP:

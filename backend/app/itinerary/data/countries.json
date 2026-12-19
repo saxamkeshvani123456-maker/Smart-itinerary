@@ -1,0 +1,2507 @@
+[
+  {
+    "cca2": "ad",
+    "cca3": "and",
+    "names": [
+      "andorra",
+      "principality of andorra",
+      "ad",
+      "principat d'andorra"
+    ]
+  },
+  {
+    "cca2": "ae",
+    "cca3": "are",
+    "names": [
+      "united arab emirates",
+      "ae",
+      "uae",
+      "emirates"
+    ]
+  },
+  {
+    "cca2": "af",
+    "cca3": "afg",
+    "names": [
+      "afghanistan",
+      "islamic republic of afghanistan",
+      "af",
+      "afganistan"
+    ]
+  },
+  {
+    "cca2": "ag",
+    "cca3": "atg",
+    "names": [
+      "antigua and barbuda",
+      "ag"
+    ]
+  },
+  {
+    "cca2": "ai",
+    "cca3": "aia",
+    "names": [
+      "anguilla",
+      "ai"
+    ]
+  },
+  {
+    "cca2": "al",
+    "cca3": "alb",
+    "names": [
+      "albania",
+      "republic of albania",
+      "al",
+      "shqiperi",
+      "shqiperia",
+      "shqipnia"
+    ]
+  },
+  {
+    "cca2": "am",
+    "cca3": "arm",
+    "names": [
+      "armenia",
+      "republic of armenia",
+      "am",
+      "hayastan"
+    ]
+  },
+  {
+    "cca2": "ao",
+    "cca3": "ago",
+    "names": [
+      "angola",
+      "republic of angola",
+      "ao",
+      "republica de angola"
+    ]
+  },
+  {
+    "cca2": "aq",
+    "cca3": "ata",
+    "names": [
+      "antarctica",
+      "aq"
+    ]
+  },
+  {
+    "cca2": "ar",
+    "cca3": "arg",
+    "names": [
+      "argentina",
+      "argentine republic",
+      "ar",
+      "republica argentina"
+    ]
+  },
+  {
+    "cca2": "as",
+    "cca3": "asm",
+    "names": [
+      "american samoa",
+      "as",
+      "amerika samoa",
+      "amelika samoa",
+      "samoa amelika"
+    ]
+  },
+  {
+    "cca2": "at",
+    "cca3": "aut",
+    "names": [
+      "austria",
+      "republic of austria",
+      "at",
+      "osterreich",
+      "oesterreich"
+    ]
+  },
+  {
+    "cca2": "au",
+    "cca3": "aus",
+    "names": [
+      "australia",
+      "commonwealth of australia",
+      "au"
+    ]
+  },
+  {
+    "cca2": "aw",
+    "cca3": "abw",
+    "names": [
+      "aruba",
+      "aw"
+    ]
+  },
+  {
+    "cca2": "ax",
+    "cca3": "ala",
+    "names": [
+      "aland islands",
+      "ax",
+      "aaland",
+      "aland",
+      "ahvenanmaa"
+    ]
+  },
+  {
+    "cca2": "az",
+    "cca3": "aze",
+    "names": [
+      "azerbaijan",
+      "republic of azerbaijan",
+      "az"
+    ]
+  },
+  {
+    "cca2": "ba",
+    "cca3": "bih",
+    "names": [
+      "bosnia and herzegovina",
+      "ba",
+      "bosnia herzegovina"
+    ]
+  },
+  {
+    "cca2": "bb",
+    "cca3": "brb",
+    "names": [
+      "barbados",
+      "bb"
+    ]
+  },
+  {
+    "cca2": "bd",
+    "cca3": "bgd",
+    "names": [
+      "bangladesh",
+      "people's republic of bangladesh",
+      "bd",
+      "gonoprojatontri bangladesh"
+    ]
+  },
+  {
+    "cca2": "be",
+    "cca3": "bel",
+    "names": [
+      "belgium",
+      "kingdom of belgium",
+      "be",
+      "belgie",
+      "belgien",
+      "belgique",
+      "koninkrijk belgie",
+      "royaume de belgique",
+      "konigreich belgien"
+    ]
+  },
+  {
+    "cca2": "bf",
+    "cca3": "bfa",
+    "names": [
+      "burkina faso",
+      "bf"
+    ]
+  },
+  {
+    "cca2": "bg",
+    "cca3": "bgr",
+    "names": [
+      "bulgaria",
+      "republic of bulgaria",
+      "bg"
+    ]
+  },
+  {
+    "cca2": "bh",
+    "cca3": "bhr",
+    "names": [
+      "bahrain",
+      "kingdom of bahrain",
+      "bh"
+    ]
+  },
+  {
+    "cca2": "bi",
+    "cca3": "bdi",
+    "names": [
+      "burundi",
+      "republic of burundi",
+      "bi",
+      "republika y'uburundi",
+      "republique du burundi"
+    ]
+  },
+  {
+    "cca2": "bj",
+    "cca3": "ben",
+    "names": [
+      "benin",
+      "republic of benin",
+      "bj",
+      "republique du benin"
+    ]
+  },
+  {
+    "cca2": "bl",
+    "cca3": "blm",
+    "names": [
+      "saint barthelemy",
+      "collectivity of saint barthelemy",
+      "bl",
+      "st. barthelemy",
+      "collectivite de saint barthelemy"
+    ]
+  },
+  {
+    "cca2": "bm",
+    "cca3": "bmu",
+    "names": [
+      "bermuda",
+      "bm",
+      "the islands of bermuda",
+      "the bermudas",
+      "somers isles"
+    ]
+  },
+  {
+    "cca2": "bn",
+    "cca3": "brn",
+    "names": [
+      "brunei",
+      "bn",
+      "brunei darussalam",
+      "nation of brunei",
+      "the abode of peace"
+    ]
+  },
+  {
+    "cca2": "bo",
+    "cca3": "bol",
+    "names": [
+      "bolivia",
+      "plurinational state of bolivia",
+      "bo",
+      "buliwya",
+      "wuliwya",
+      "estado plurinacional de bolivia",
+      "buliwya mamallaqta",
+      "wuliwya suyu",
+      "teta volivia"
+    ]
+  },
+  {
+    "cca2": "bq",
+    "cca3": "bes",
+    "names": [
+      "caribbean netherlands",
+      "bes islands",
+      "bonaire sint eustatius and saba"
+    ]
+  },
+  {
+    "cca2": "br",
+    "cca3": "bra",
+    "names": [
+      "brazil",
+      "federative republic of brazil",
+      "br",
+      "brasil",
+      "republica federativa do brasil"
+    ]
+  },
+  {
+    "cca2": "bs",
+    "cca3": "bhs",
+    "names": [
+      "bahamas",
+      "commonwealth of the bahamas",
+      "bs"
+    ]
+  },
+  {
+    "cca2": "bt",
+    "cca3": "btn",
+    "names": [
+      "bhutan",
+      "kingdom of bhutan",
+      "bt"
+    ]
+  },
+  {
+    "cca2": "bv",
+    "cca3": "bvt",
+    "names": [
+      "bouvet island",
+      "bv",
+      "bouvetøya",
+      "bouvet øya"
+    ]
+  },
+  {
+    "cca2": "bw",
+    "cca3": "bwa",
+    "names": [
+      "botswana",
+      "republic of botswana",
+      "bw",
+      "lefatshe la botswana"
+    ]
+  },
+  {
+    "cca2": "by",
+    "cca3": "blr",
+    "names": [
+      "belarus",
+      "republic of belarus",
+      "by",
+      "bielarus"
+    ]
+  },
+  {
+    "cca2": "bz",
+    "cca3": "blz",
+    "names": [
+      "belize",
+      "bz"
+    ]
+  },
+  {
+    "cca2": "ca",
+    "cca3": "can",
+    "names": [
+      "canada",
+      "ca"
+    ]
+  },
+  {
+    "cca2": "cc",
+    "cca3": "cck",
+    "names": [
+      "cocos (keeling) islands",
+      "territory of the cocos (keeling) islands",
+      "cc",
+      "keeling islands",
+      "cocos islands"
+    ]
+  },
+  {
+    "cca2": "cd",
+    "cca3": "cod",
+    "names": [
+      "dr congo",
+      "democratic republic of the congo",
+      "cd",
+      "congo kinshasa",
+      "democratic republic of congo",
+      "drc"
+    ]
+  },
+  {
+    "cca2": "cf",
+    "cca3": "caf",
+    "names": [
+      "central african republic",
+      "cf",
+      "republique centrafricaine"
+    ]
+  },
+  {
+    "cca2": "cg",
+    "cca3": "cog",
+    "names": [
+      "congo",
+      "republic of the congo",
+      "cg",
+      "congo brazzaville"
+    ]
+  },
+  {
+    "cca2": "ch",
+    "cca3": "che",
+    "names": [
+      "switzerland",
+      "swiss confederation",
+      "ch",
+      "schweiz",
+      "suisse",
+      "svizzera",
+      "svizra"
+    ]
+  },
+  {
+    "cca2": "ci",
+    "cca3": "civ",
+    "names": [
+      "ivory coast",
+      "republic of cote d'ivoire",
+      "cote d'ivoire",
+      "ci",
+      "republique de cote d'ivoire"
+    ]
+  },
+  {
+    "cca2": "ck",
+    "cca3": "cok",
+    "names": [
+      "cook islands",
+      "ck",
+      "kuki 'airani"
+    ]
+  },
+  {
+    "cca2": "cl",
+    "cca3": "chl",
+    "names": [
+      "chile",
+      "republic of chile",
+      "cl",
+      "republica de chile"
+    ]
+  },
+  {
+    "cca2": "cm",
+    "cca3": "cmr",
+    "names": [
+      "cameroon",
+      "republic of cameroon",
+      "cm",
+      "republique du cameroun"
+    ]
+  },
+  {
+    "cca2": "cn",
+    "cca3": "chn",
+    "names": [
+      "china",
+      "people's republic of china",
+      "cn",
+      "zhongguo",
+      "zhonghua",
+      "zhonghua renmin gongheguo"
+    ]
+  },
+  {
+    "cca2": "co",
+    "cca3": "col",
+    "names": [
+      "colombia",
+      "republic of colombia",
+      "co",
+      "republica de colombia"
+    ]
+  },
+  {
+    "cca2": "cr",
+    "cca3": "cri",
+    "names": [
+      "costa rica",
+      "republic of costa rica",
+      "cr",
+      "republica de costa rica"
+    ]
+  },
+  {
+    "cca2": "cu",
+    "cca3": "cub",
+    "names": [
+      "cuba",
+      "republic of cuba",
+      "cu",
+      "republica de cuba"
+    ]
+  },
+  {
+    "cca2": "cv",
+    "cca3": "cpv",
+    "names": [
+      "cape verde",
+      "republic of cabo verde",
+      "cabo verde",
+      "cv",
+      "republica de cabo verde"
+    ]
+  },
+  {
+    "cca2": "cw",
+    "cca3": "cuw",
+    "names": [
+      "curacao",
+      "country of curacao",
+      "cw",
+      "korsou",
+      "land curacao",
+      "pais korsou"
+    ]
+  },
+  {
+    "cca2": "cx",
+    "cca3": "cxr",
+    "names": [
+      "christmas island",
+      "territory of christmas island",
+      "cx"
+    ]
+  },
+  {
+    "cca2": "cy",
+    "cca3": "cyp",
+    "names": [
+      "cyprus",
+      "republic of cyprus",
+      "cy",
+      "kypros",
+      "kıbrıs",
+      "kıbrıs cumhuriyeti"
+    ]
+  },
+  {
+    "cca2": "cz",
+    "cca3": "cze",
+    "names": [
+      "czechia",
+      "czech republic",
+      "cz",
+      "ceska republika",
+      "cesko"
+    ]
+  },
+  {
+    "cca2": "de",
+    "cca3": "deu",
+    "names": [
+      "germany",
+      "federal republic of germany",
+      "de",
+      "bundesrepublik deutschland"
+    ]
+  },
+  {
+    "cca2": "dj",
+    "cca3": "dji",
+    "names": [
+      "djibouti",
+      "republic of djibouti",
+      "dj",
+      "jabuuti",
+      "gabuuti",
+      "republique de djibouti",
+      "gabuutih ummuuno",
+      "jamhuuriyadda jabuuti"
+    ]
+  },
+  {
+    "cca2": "dk",
+    "cca3": "dnk",
+    "names": [
+      "denmark",
+      "kingdom of denmark",
+      "dk",
+      "danmark",
+      "kongeriget danmark"
+    ]
+  },
+  {
+    "cca2": "dm",
+    "cca3": "dma",
+    "names": [
+      "dominica",
+      "commonwealth of dominica",
+      "dm",
+      "dominique",
+      "wai‘tu kubuli"
+    ]
+  },
+  {
+    "cca2": "do",
+    "cca3": "dom",
+    "names": [
+      "dominican republic",
+      "do"
+    ]
+  },
+  {
+    "cca2": "dz",
+    "cca3": "dza",
+    "names": [
+      "algeria",
+      "people's democratic republic of algeria",
+      "dz",
+      "dzayer",
+      "algerie"
+    ]
+  },
+  {
+    "cca2": "ec",
+    "cca3": "ecu",
+    "names": [
+      "ecuador",
+      "republic of ecuador",
+      "ec",
+      "republica del ecuador"
+    ]
+  },
+  {
+    "cca2": "ee",
+    "cca3": "est",
+    "names": [
+      "estonia",
+      "republic of estonia",
+      "ee",
+      "eesti",
+      "eesti vabariik"
+    ]
+  },
+  {
+    "cca2": "eg",
+    "cca3": "egy",
+    "names": [
+      "egypt",
+      "arab republic of egypt",
+      "eg"
+    ]
+  },
+  {
+    "cca2": "eh",
+    "cca3": "esh",
+    "names": [
+      "western sahara",
+      "sahrawi arab democratic republic",
+      "eh"
+    ]
+  },
+  {
+    "cca2": "er",
+    "cca3": "eri",
+    "names": [
+      "eritrea",
+      "state of eritrea",
+      "er",
+      "dawlat iritriya",
+      "iritriya"
+    ]
+  },
+  {
+    "cca2": "es",
+    "cca3": "esp",
+    "names": [
+      "spain",
+      "kingdom of spain",
+      "es",
+      "reino de espana"
+    ]
+  },
+  {
+    "cca2": "et",
+    "cca3": "eth",
+    "names": [
+      "ethiopia",
+      "federal democratic republic of ethiopia",
+      "et"
+    ]
+  },
+  {
+    "cca2": "fi",
+    "cca3": "fin",
+    "names": [
+      "finland",
+      "republic of finland",
+      "fi",
+      "suomi",
+      "suomen tasavalta",
+      "republiken finland"
+    ]
+  },
+  {
+    "cca2": "fj",
+    "cca3": "fji",
+    "names": [
+      "fiji",
+      "republic of fiji",
+      "fj",
+      "viti",
+      "matanitu ko viti"
+    ]
+  },
+  {
+    "cca2": "fk",
+    "cca3": "flk",
+    "names": [
+      "falkland islands",
+      "fk",
+      "islas malvinas",
+      "falkland islands (malvinas)"
+    ]
+  },
+  {
+    "cca2": "fm",
+    "cca3": "fsm",
+    "names": [
+      "micronesia",
+      "federated states of micronesia",
+      "fm"
+    ]
+  },
+  {
+    "cca2": "fo",
+    "cca3": "fro",
+    "names": [
+      "faroe islands",
+      "fo",
+      "føroyar",
+      "færøerne",
+      "faeroe islands"
+    ]
+  },
+  {
+    "cca2": "fr",
+    "cca3": "fra",
+    "names": [
+      "france",
+      "french republic",
+      "fr",
+      "republique francaise"
+    ]
+  },
+  {
+    "cca2": "ga",
+    "cca3": "gab",
+    "names": [
+      "gabon",
+      "gabonese republic",
+      "ga",
+      "republique gabonaise"
+    ]
+  },
+  {
+    "cca2": "gb",
+    "cca3": "gbr",
+    "names": [
+      "united kingdom",
+      "united kingdom of great britain and northern ireland",
+      "gb",
+      "uk",
+      "great britain",
+      "britain"
+    ]
+  },
+  {
+    "cca2": "gd",
+    "cca3": "grd",
+    "names": [
+      "grenada",
+      "gd"
+    ]
+  },
+  {
+    "cca2": "ge",
+    "cca3": "geo",
+    "names": [
+      "georgia",
+      "ge",
+      "sakartvelo"
+    ]
+  },
+  {
+    "cca2": "gf",
+    "cca3": "guf",
+    "names": [
+      "french guiana",
+      "guiana",
+      "gf",
+      "guyane"
+    ]
+  },
+  {
+    "cca2": "gg",
+    "cca3": "ggy",
+    "names": [
+      "guernsey",
+      "bailiwick of guernsey",
+      "gg",
+      "bailliage de guernesey"
+    ]
+  },
+  {
+    "cca2": "gh",
+    "cca3": "gha",
+    "names": [
+      "ghana",
+      "republic of ghana",
+      "gh"
+    ]
+  },
+  {
+    "cca2": "gi",
+    "cca3": "gib",
+    "names": [
+      "gibraltar",
+      "gi"
+    ]
+  },
+  {
+    "cca2": "gl",
+    "cca3": "grl",
+    "names": [
+      "greenland",
+      "gl",
+      "grønland"
+    ]
+  },
+  {
+    "cca2": "gm",
+    "cca3": "gmb",
+    "names": [
+      "gambia",
+      "republic of the gambia",
+      "gm"
+    ]
+  },
+  {
+    "cca2": "gn",
+    "cca3": "gin",
+    "names": [
+      "guinea",
+      "republic of guinea",
+      "gn",
+      "republique de guinee"
+    ]
+  },
+  {
+    "cca2": "gp",
+    "cca3": "glp",
+    "names": [
+      "guadeloupe",
+      "gp",
+      "gwadloup"
+    ]
+  },
+  {
+    "cca2": "gq",
+    "cca3": "gnq",
+    "names": [
+      "equatorial guinea",
+      "republic of equatorial guinea",
+      "gq",
+      "republica de guinea ecuatorial",
+      "republique de guinee equatoriale",
+      "republica da guine equatorial"
+    ]
+  },
+  {
+    "cca2": "gr",
+    "cca3": "grc",
+    "names": [
+      "greece",
+      "hellenic republic",
+      "gr",
+      "ellada"
+    ]
+  },
+  {
+    "cca2": "gs",
+    "cca3": "sgs",
+    "names": [
+      "south georgia",
+      "south georgia and the south sandwich islands",
+      "gs"
+    ]
+  },
+  {
+    "cca2": "gt",
+    "cca3": "gtm",
+    "names": [
+      "guatemala",
+      "republic of guatemala",
+      "gt"
+    ]
+  },
+  {
+    "cca2": "gu",
+    "cca3": "gum",
+    "names": [
+      "guam",
+      "gu",
+      "guahan"
+    ]
+  },
+  {
+    "cca2": "gw",
+    "cca3": "gnb",
+    "names": [
+      "guinea bissau",
+      "republic of guinea bissau",
+      "gw",
+      "republica da guine bissau"
+    ]
+  },
+  {
+    "cca2": "gy",
+    "cca3": "guy",
+    "names": [
+      "guyana",
+      "co operative republic of guyana",
+      "gy"
+    ]
+  },
+  {
+    "cca2": "hk",
+    "cca3": "hkg",
+    "names": [
+      "hong kong",
+      "hong kong special administrative region of the people's republic of china",
+      "hk"
+    ]
+  },
+  {
+    "cca2": "hm",
+    "cca3": "hmd",
+    "names": [
+      "heard island and mcdonald islands",
+      "hm"
+    ]
+  },
+  {
+    "cca2": "hn",
+    "cca3": "hnd",
+    "names": [
+      "honduras",
+      "republic of honduras",
+      "hn",
+      "republica de honduras"
+    ]
+  },
+  {
+    "cca2": "hr",
+    "cca3": "hrv",
+    "names": [
+      "croatia",
+      "republic of croatia",
+      "hr",
+      "hrvatska",
+      "republika hrvatska"
+    ]
+  },
+  {
+    "cca2": "ht",
+    "cca3": "hti",
+    "names": [
+      "haiti",
+      "republic of haiti",
+      "ht",
+      "republique d'haiti",
+      "repiblik ayiti"
+    ]
+  },
+  {
+    "cca2": "hu",
+    "cca3": "hun",
+    "names": [
+      "hungary",
+      "hu"
+    ]
+  },
+  {
+    "cca2": "id",
+    "cca3": "idn",
+    "names": [
+      "indonesia",
+      "republic of indonesia",
+      "id",
+      "republik indonesia"
+    ]
+  },
+  {
+    "cca2": "ie",
+    "cca3": "irl",
+    "names": [
+      "ireland",
+      "republic of ireland",
+      "ie",
+      "eire",
+      "poblacht na heireann"
+    ]
+  },
+  {
+    "cca2": "il",
+    "cca3": "isr",
+    "names": [
+      "israel",
+      "state of israel",
+      "il",
+      "medinat yisra'el"
+    ]
+  },
+  {
+    "cca2": "im",
+    "cca3": "imn",
+    "names": [
+      "isle of man",
+      "im",
+      "ellan vannin",
+      "mann",
+      "mannin"
+    ]
+  },
+  {
+    "cca2": "in",
+    "cca3": "ind",
+    "names": [
+      "india",
+      "republic of india",
+      "in",
+      "bharat",
+      "bharat ganrajya"
+    ]
+  },
+  {
+    "cca2": "io",
+    "cca3": "iot",
+    "names": [
+      "british indian ocean territory",
+      "io"
+    ]
+  },
+  {
+    "cca2": "iq",
+    "cca3": "irq",
+    "names": [
+      "iraq",
+      "republic of iraq",
+      "iq",
+      "jumhuriyyat al ‘iraq"
+    ]
+  },
+  {
+    "cca2": "ir",
+    "cca3": "irn",
+    "names": [
+      "iran",
+      "islamic republic of iran",
+      "ir",
+      "jomhuri ye eslami ye iran"
+    ]
+  },
+  {
+    "cca2": "is",
+    "cca3": "isl",
+    "names": [
+      "iceland",
+      "is",
+      "island",
+      "republic of iceland",
+      "lyðveldið island"
+    ]
+  },
+  {
+    "cca2": "it",
+    "cca3": "ita",
+    "names": [
+      "italy",
+      "italian republic",
+      "it",
+      "repubblica italiana"
+    ]
+  },
+  {
+    "cca2": "je",
+    "cca3": "jey",
+    "names": [
+      "jersey",
+      "bailiwick of jersey",
+      "je",
+      "bailliage de jersey",
+      "bailliage de jerri"
+    ]
+  },
+  {
+    "cca2": "jm",
+    "cca3": "jam",
+    "names": [
+      "jamaica",
+      "jm"
+    ]
+  },
+  {
+    "cca2": "jo",
+    "cca3": "jor",
+    "names": [
+      "jordan",
+      "hashemite kingdom of jordan",
+      "jo",
+      "al mamlakah al urduniyah al hashimiyah"
+    ]
+  },
+  {
+    "cca2": "jp",
+    "cca3": "jpn",
+    "names": [
+      "japan",
+      "jp",
+      "nippon",
+      "nihon"
+    ]
+  },
+  {
+    "cca2": "ke",
+    "cca3": "ken",
+    "names": [
+      "kenya",
+      "republic of kenya",
+      "ke",
+      "jamhuri ya kenya"
+    ]
+  },
+  {
+    "cca2": "kg",
+    "cca3": "kgz",
+    "names": [
+      "kyrgyzstan",
+      "kyrgyz republic",
+      "kg",
+      "kyrgyz respublikasy"
+    ]
+  },
+  {
+    "cca2": "kh",
+    "cca3": "khm",
+    "names": [
+      "cambodia",
+      "kingdom of cambodia",
+      "kh"
+    ]
+  },
+  {
+    "cca2": "ki",
+    "cca3": "kir",
+    "names": [
+      "kiribati",
+      "independent and sovereign republic of kiribati",
+      "ki",
+      "republic of kiribati",
+      "ribaberiki kiribati"
+    ]
+  },
+  {
+    "cca2": "km",
+    "cca3": "com",
+    "names": [
+      "comoros",
+      "union of the comoros",
+      "km",
+      "union des comores",
+      "udzima wa komori"
+    ]
+  },
+  {
+    "cca2": "kn",
+    "cca3": "kna",
+    "names": [
+      "saint kitts and nevis",
+      "federation of saint christopher and nevis",
+      "saint christopher and nevis",
+      "kn"
+    ]
+  },
+  {
+    "cca2": "kp",
+    "cca3": "prk",
+    "names": [
+      "north korea",
+      "democratic people's republic of korea",
+      "kp",
+      "dprk",
+      "choson minjujuui inmin konghwaguk"
+    ]
+  },
+  {
+    "cca2": "kr",
+    "cca3": "kor",
+    "names": [
+      "south korea",
+      "republic of korea",
+      "korea",
+      "kr"
+    ]
+  },
+  {
+    "cca2": "kw",
+    "cca3": "kwt",
+    "names": [
+      "kuwait",
+      "state of kuwait",
+      "kw",
+      "dawlat al kuwait"
+    ]
+  },
+  {
+    "cca2": "ky",
+    "cca3": "cym",
+    "names": [
+      "cayman islands",
+      "ky"
+    ]
+  },
+  {
+    "cca2": "kz",
+    "cca3": "kaz",
+    "names": [
+      "kazakhstan",
+      "republic of kazakhstan",
+      "kz",
+      "qazaqstan",
+      "qazaqstan respublikası",
+      "respublika kazakhstan"
+    ]
+  },
+  {
+    "cca2": "la",
+    "cca3": "lao",
+    "names": [
+      "laos",
+      "lao people's democratic republic",
+      "la",
+      "lao",
+      "sathalanalat paxathipatai paxaxon lao"
+    ]
+  },
+  {
+    "cca2": "lb",
+    "cca3": "lbn",
+    "names": [
+      "lebanon",
+      "lebanese republic",
+      "lb",
+      "al jumhuriyah al libnaniyah"
+    ]
+  },
+  {
+    "cca2": "lc",
+    "cca3": "lca",
+    "names": [
+      "saint lucia",
+      "lc"
+    ]
+  },
+  {
+    "cca2": "li",
+    "cca3": "lie",
+    "names": [
+      "liechtenstein",
+      "principality of liechtenstein",
+      "li",
+      "furstentum liechtenstein"
+    ]
+  },
+  {
+    "cca2": "lk",
+    "cca3": "lka",
+    "names": [
+      "sri lanka",
+      "democratic socialist republic of sri lanka",
+      "lk"
+    ]
+  },
+  {
+    "cca2": "lr",
+    "cca3": "lbr",
+    "names": [
+      "liberia",
+      "republic of liberia",
+      "lr"
+    ]
+  },
+  {
+    "cca2": "ls",
+    "cca3": "lso",
+    "names": [
+      "lesotho",
+      "kingdom of lesotho",
+      "ls",
+      "muso oa lesotho"
+    ]
+  },
+  {
+    "cca2": "lt",
+    "cca3": "ltu",
+    "names": [
+      "lithuania",
+      "republic of lithuania",
+      "lt",
+      "lietuvos respublika"
+    ]
+  },
+  {
+    "cca2": "lu",
+    "cca3": "lux",
+    "names": [
+      "luxembourg",
+      "grand duchy of luxembourg",
+      "lu",
+      "grand duche de luxembourg",
+      "grossherzogtum luxemburg",
+      "groussherzogtum letzebuerg"
+    ]
+  },
+  {
+    "cca2": "lv",
+    "cca3": "lva",
+    "names": [
+      "latvia",
+      "republic of latvia",
+      "lv",
+      "latvijas republika"
+    ]
+  },
+  {
+    "cca2": "ly",
+    "cca3": "lby",
+    "names": [
+      "libya",
+      "state of libya",
+      "ly",
+      "dawlat libya"
+    ]
+  },
+  {
+    "cca2": "ma",
+    "cca3": "mar",
+    "names": [
+      "morocco",
+      "kingdom of morocco",
+      "ma",
+      "al mamlakah al magribiyah"
+    ]
+  },
+  {
+    "cca2": "mc",
+    "cca3": "mco",
+    "names": [
+      "monaco",
+      "principality of monaco",
+      "mc",
+      "principaute de monaco"
+    ]
+  },
+  {
+    "cca2": "md",
+    "cca3": "mda",
+    "names": [
+      "moldova",
+      "republic of moldova",
+      "md",
+      "republica moldova"
+    ]
+  },
+  {
+    "cca2": "me",
+    "cca3": "mne",
+    "names": [
+      "montenegro",
+      "me",
+      "crna gora"
+    ]
+  },
+  {
+    "cca2": "mf",
+    "cca3": "maf",
+    "names": [
+      "saint martin",
+      "mf",
+      "collectivity of saint martin",
+      "collectivite de saint martin",
+      "saint martin (french part)"
+    ]
+  },
+  {
+    "cca2": "mg",
+    "cca3": "mdg",
+    "names": [
+      "madagascar",
+      "republic of madagascar",
+      "mg",
+      "repoblikan'i madagasikara",
+      "republique de madagascar"
+    ]
+  },
+  {
+    "cca2": "mh",
+    "cca3": "mhl",
+    "names": [
+      "marshall islands",
+      "republic of the marshall islands",
+      "mh"
+    ]
+  },
+  {
+    "cca2": "mk",
+    "cca3": "mkd",
+    "names": [
+      "north macedonia",
+      "republic of north macedonia",
+      "mk",
+      "the former yugoslav republic of macedonia",
+      "macedonia"
+    ]
+  },
+  {
+    "cca2": "ml",
+    "cca3": "mli",
+    "names": [
+      "mali",
+      "republic of mali",
+      "ml",
+      "republique du mali"
+    ]
+  },
+  {
+    "cca2": "mm",
+    "cca3": "mmr",
+    "names": [
+      "myanmar",
+      "republic of the union of myanmar",
+      "union of myanmar",
+      "mm",
+      "burma",
+      "pyidaunzu thanmada myama nainngandaw"
+    ]
+  },
+  {
+    "cca2": "mn",
+    "cca3": "mng",
+    "names": [
+      "mongolia",
+      "mn"
+    ]
+  },
+  {
+    "cca2": "mo",
+    "cca3": "mac",
+    "names": [
+      "macau",
+      "macao special administrative region of the people's republic of china",
+      "mo",
+      "macao",
+      "regiao administrativa especial de macau da republica popular da china"
+    ]
+  },
+  {
+    "cca2": "mp",
+    "cca3": "mnp",
+    "names": [
+      "northern mariana islands",
+      "commonwealth of the northern mariana islands",
+      "mp",
+      "sankattan siha na islas marianas"
+    ]
+  },
+  {
+    "cca2": "mq",
+    "cca3": "mtq",
+    "names": [
+      "martinique",
+      "mq"
+    ]
+  },
+  {
+    "cca2": "mr",
+    "cca3": "mrt",
+    "names": [
+      "mauritania",
+      "islamic republic of mauritania",
+      "mr"
+    ]
+  },
+  {
+    "cca2": "ms",
+    "cca3": "msr",
+    "names": [
+      "montserrat",
+      "ms"
+    ]
+  },
+  {
+    "cca2": "mt",
+    "cca3": "mlt",
+    "names": [
+      "malta",
+      "republic of malta",
+      "mt",
+      "repubblika ta' malta"
+    ]
+  },
+  {
+    "cca2": "mu",
+    "cca3": "mus",
+    "names": [
+      "mauritius",
+      "republic of mauritius",
+      "mu",
+      "republique de maurice"
+    ]
+  },
+  {
+    "cca2": "mv",
+    "cca3": "mdv",
+    "names": [
+      "maldives",
+      "republic of the maldives",
+      "mv",
+      "maldive islands",
+      "dhivehi raajjeyge jumhooriyya"
+    ]
+  },
+  {
+    "cca2": "mw",
+    "cca3": "mwi",
+    "names": [
+      "malawi",
+      "republic of malawi",
+      "mw"
+    ]
+  },
+  {
+    "cca2": "mx",
+    "cca3": "mex",
+    "names": [
+      "mexico",
+      "united mexican states",
+      "mx",
+      "mexicanos",
+      "estados unidos mexicanos"
+    ]
+  },
+  {
+    "cca2": "my",
+    "cca3": "mys",
+    "names": [
+      "malaysia",
+      "my"
+    ]
+  },
+  {
+    "cca2": "mz",
+    "cca3": "moz",
+    "names": [
+      "mozambique",
+      "republic of mozambique",
+      "mz",
+      "republica de mocambique"
+    ]
+  },
+  {
+    "cca2": "na",
+    "cca3": "nam",
+    "names": [
+      "namibia",
+      "republic of namibia",
+      "na",
+      "namibie"
+    ]
+  },
+  {
+    "cca2": "nc",
+    "cca3": "ncl",
+    "names": [
+      "new caledonia",
+      "nc"
+    ]
+  },
+  {
+    "cca2": "ne",
+    "cca3": "ner",
+    "names": [
+      "niger",
+      "republic of niger",
+      "ne",
+      "nijar"
+    ]
+  },
+  {
+    "cca2": "nf",
+    "cca3": "nfk",
+    "names": [
+      "norfolk island",
+      "territory of norfolk island",
+      "nf",
+      "teratri of norf'k ailen"
+    ]
+  },
+  {
+    "cca2": "ng",
+    "cca3": "nga",
+    "names": [
+      "nigeria",
+      "federal republic of nigeria",
+      "ng",
+      "nijeriya",
+      "naijiria"
+    ]
+  },
+  {
+    "cca2": "ni",
+    "cca3": "nic",
+    "names": [
+      "nicaragua",
+      "republic of nicaragua",
+      "ni",
+      "republica de nicaragua"
+    ]
+  },
+  {
+    "cca2": "nl",
+    "cca3": "nld",
+    "names": [
+      "netherlands",
+      "kingdom of the netherlands",
+      "nl",
+      "holland",
+      "nederland",
+      "the netherlands"
+    ]
+  },
+  {
+    "cca2": "no",
+    "cca3": "nor",
+    "names": [
+      "norway",
+      "kingdom of norway",
+      "no",
+      "norge",
+      "noreg",
+      "kongeriket norge",
+      "kongeriket noreg"
+    ]
+  },
+  {
+    "cca2": "np",
+    "cca3": "npl",
+    "names": [
+      "nepal",
+      "federal democratic republic of nepal",
+      "np",
+      "loktantrik ganatantra nepal"
+    ]
+  },
+  {
+    "cca2": "nr",
+    "cca3": "nru",
+    "names": [
+      "nauru",
+      "republic of nauru",
+      "nr",
+      "naoero",
+      "pleasant island",
+      "ripublik naoero"
+    ]
+  },
+  {
+    "cca2": "nu",
+    "cca3": "niu",
+    "names": [
+      "niue",
+      "nu"
+    ]
+  },
+  {
+    "cca2": "nz",
+    "cca3": "nzl",
+    "names": [
+      "new zealand",
+      "nz",
+      "aotearoa"
+    ]
+  },
+  {
+    "cca2": "om",
+    "cca3": "omn",
+    "names": [
+      "oman",
+      "sultanate of oman",
+      "om"
+    ]
+  },
+  {
+    "cca2": "pa",
+    "cca3": "pan",
+    "names": [
+      "panama",
+      "republic of panama",
+      "pa",
+      "republica de panama"
+    ]
+  },
+  {
+    "cca2": "pe",
+    "cca3": "per",
+    "names": [
+      "peru",
+      "republic of peru",
+      "pe",
+      "republica del peru"
+    ]
+  },
+  {
+    "cca2": "pf",
+    "cca3": "pyf",
+    "names": [
+      "french polynesia",
+      "pf",
+      "polynesie francaise",
+      "porinetia farani"
+    ]
+  },
+  {
+    "cca2": "pg",
+    "cca3": "png",
+    "names": [
+      "papua new guinea",
+      "independent state of papua new guinea",
+      "pg",
+      "independen stet bilong papua niugini"
+    ]
+  },
+  {
+    "cca2": "ph",
+    "cca3": "phl",
+    "names": [
+      "philippines",
+      "republic of the philippines",
+      "ph",
+      "republika ng pilipinas"
+    ]
+  },
+  {
+    "cca2": "pk",
+    "cca3": "pak",
+    "names": [
+      "pakistan",
+      "islamic republic of pakistan",
+      "pk",
+      "islami jumhuriya'eh pakistan"
+    ]
+  },
+  {
+    "cca2": "pl",
+    "cca3": "pol",
+    "names": [
+      "poland",
+      "republic of poland",
+      "pl",
+      "rzeczpospolita polska"
+    ]
+  },
+  {
+    "cca2": "pm",
+    "cca3": "spm",
+    "names": [
+      "saint pierre and miquelon",
+      "pm",
+      "collectivite territoriale de saint pierre et miquelon"
+    ]
+  },
+  {
+    "cca2": "pn",
+    "cca3": "pcn",
+    "names": [
+      "pitcairn islands",
+      "pitcairn group of islands",
+      "pn",
+      "pitcairn",
+      "pitcairn henderson ducie and oeno islands"
+    ]
+  },
+  {
+    "cca2": "pr",
+    "cca3": "pri",
+    "names": [
+      "puerto rico",
+      "commonwealth of puerto rico",
+      "pr",
+      "estado libre asociado de puerto rico"
+    ]
+  },
+  {
+    "cca2": "ps",
+    "cca3": "pse",
+    "names": [
+      "palestine",
+      "state of palestine",
+      "ps"
+    ]
+  },
+  {
+    "cca2": "pt",
+    "cca3": "prt",
+    "names": [
+      "portugal",
+      "portuguese republic",
+      "pt",
+      "portuguesa",
+      "republica portuguesa"
+    ]
+  },
+  {
+    "cca2": "pw",
+    "cca3": "plw",
+    "names": [
+      "palau",
+      "republic of palau",
+      "pw",
+      "beluu er a belau"
+    ]
+  },
+  {
+    "cca2": "py",
+    "cca3": "pry",
+    "names": [
+      "paraguay",
+      "republic of paraguay",
+      "py",
+      "republica del paraguay",
+      "teta paraguai"
+    ]
+  },
+  {
+    "cca2": "qa",
+    "cca3": "qat",
+    "names": [
+      "qatar",
+      "state of qatar",
+      "qa"
+    ]
+  },
+  {
+    "cca2": "re",
+    "cca3": "reu",
+    "names": [
+      "reunion",
+      "reunion island",
+      "re"
+    ]
+  },
+  {
+    "cca2": "ro",
+    "cca3": "rou",
+    "names": [
+      "romania",
+      "ro",
+      "rumania",
+      "roumania"
+    ]
+  },
+  {
+    "cca2": "rs",
+    "cca3": "srb",
+    "names": [
+      "serbia",
+      "republic of serbia",
+      "rs",
+      "srbija",
+      "republika srbija"
+    ]
+  },
+  {
+    "cca2": "ru",
+    "cca3": "rus",
+    "names": [
+      "russia",
+      "russian federation",
+      "ru"
+    ]
+  },
+  {
+    "cca2": "rw",
+    "cca3": "rwa",
+    "names": [
+      "rwanda",
+      "republic of rwanda",
+      "rw",
+      "repubulika y'u rwanda",
+      "republique du rwanda"
+    ]
+  },
+  {
+    "cca2": "sa",
+    "cca3": "sau",
+    "names": [
+      "saudi arabia",
+      "kingdom of saudi arabia",
+      "saudi",
+      "sa",
+      "al mamlakah al ‘arabiyyah as su‘udiyyah"
+    ]
+  },
+  {
+    "cca2": "sb",
+    "cca3": "slb",
+    "names": [
+      "solomon islands",
+      "sb"
+    ]
+  },
+  {
+    "cca2": "sc",
+    "cca3": "syc",
+    "names": [
+      "seychelles",
+      "republic of seychelles",
+      "sc",
+      "repiblik sesel",
+      "republique des seychelles"
+    ]
+  },
+  {
+    "cca2": "sd",
+    "cca3": "sdn",
+    "names": [
+      "sudan",
+      "republic of the sudan",
+      "sd",
+      "jumhuriyat as sudan"
+    ]
+  },
+  {
+    "cca2": "se",
+    "cca3": "swe",
+    "names": [
+      "sweden",
+      "kingdom of sweden",
+      "se",
+      "konungariket sverige"
+    ]
+  },
+  {
+    "cca2": "sg",
+    "cca3": "sgp",
+    "names": [
+      "singapore",
+      "republic of singapore",
+      "sg",
+      "singapura",
+      "republik singapura"
+    ]
+  },
+  {
+    "cca2": "sh",
+    "cca3": "shn",
+    "names": [
+      "saint helena"
+    ]
+  },
+  {
+    "cca2": "si",
+    "cca3": "svn",
+    "names": [
+      "slovenia",
+      "republic of slovenia",
+      "si",
+      "republika slovenija"
+    ]
+  },
+  {
+    "cca2": "sj",
+    "cca3": "sjm",
+    "names": [
+      "svalbard and jan mayen",
+      "svalbard og jan mayen",
+      "sj",
+      "svalbard and jan mayen islands"
+    ]
+  },
+  {
+    "cca2": "sk",
+    "cca3": "svk",
+    "names": [
+      "slovakia",
+      "slovak republic",
+      "sk",
+      "slovenska republika"
+    ]
+  },
+  {
+    "cca2": "sl",
+    "cca3": "sle",
+    "names": [
+      "sierra leone",
+      "republic of sierra leone",
+      "sl"
+    ]
+  },
+  {
+    "cca2": "sm",
+    "cca3": "smr",
+    "names": [
+      "san marino",
+      "most serene republic of san marino",
+      "sm",
+      "republic of san marino",
+      "repubblica di san marino"
+    ]
+  },
+  {
+    "cca2": "sn",
+    "cca3": "sen",
+    "names": [
+      "senegal",
+      "republic of senegal",
+      "sn",
+      "republique du senegal"
+    ]
+  },
+  {
+    "cca2": "so",
+    "cca3": "som",
+    "names": [
+      "somalia",
+      "federal republic of somalia",
+      "so",
+      "jamhuuriyadda federaalka soomaaliya"
+    ]
+  },
+  {
+    "cca2": "sr",
+    "cca3": "sur",
+    "names": [
+      "suriname",
+      "republic of suriname",
+      "sr",
+      "sarnam",
+      "sranangron",
+      "republiek suriname"
+    ]
+  },
+  {
+    "cca2": "ss",
+    "cca3": "ssd",
+    "names": [
+      "south sudan",
+      "republic of south sudan",
+      "ss"
+    ]
+  },
+  {
+    "cca2": "st",
+    "cca3": "stp",
+    "names": [
+      "sao tome and principe",
+      "democratic republic of sao tome and principe",
+      "st",
+      "republica democratica de sao tome e principe"
+    ]
+  },
+  {
+    "cca2": "sv",
+    "cca3": "slv",
+    "names": [
+      "el salvador",
+      "republic of el salvador",
+      "sv",
+      "republica de el salvador"
+    ]
+  },
+  {
+    "cca2": "sx",
+    "cca3": "sxm",
+    "names": [
+      "sint maarten",
+      "sx",
+      "sint maarten (dutch part)"
+    ]
+  },
+  {
+    "cca2": "sy",
+    "cca3": "syr",
+    "names": [
+      "syria",
+      "syrian arab republic",
+      "sy"
+    ]
+  },
+  {
+    "cca2": "sz",
+    "cca3": "swz",
+    "names": [
+      "eswatini",
+      "kingdom of eswatini",
+      "sz",
+      "swaziland",
+      "weswatini",
+      "swatini",
+      "ngwane",
+      "umbuso weswatini"
+    ]
+  },
+  {
+    "cca2": "tc",
+    "cca3": "tca",
+    "names": [
+      "turks and caicos islands",
+      "tc"
+    ]
+  },
+  {
+    "cca2": "td",
+    "cca3": "tcd",
+    "names": [
+      "chad",
+      "republic of chad",
+      "td",
+      "tchad",
+      "republique du tchad"
+    ]
+  },
+  {
+    "cca2": "tf",
+    "cca3": "atf",
+    "names": [
+      "french southern and antarctic lands",
+      "territory of the french southern and antarctic lands",
+      "tf",
+      "french southern territories"
+    ]
+  },
+  {
+    "cca2": "tg",
+    "cca3": "tgo",
+    "names": [
+      "togo",
+      "togolese republic",
+      "tg",
+      "togolese",
+      "republique togolaise"
+    ]
+  },
+  {
+    "cca2": "th",
+    "cca3": "tha",
+    "names": [
+      "thailand",
+      "kingdom of thailand",
+      "th",
+      "prathet",
+      "thai",
+      "ratcha anachak thai"
+    ]
+  },
+  {
+    "cca2": "tj",
+    "cca3": "tjk",
+    "names": [
+      "tajikistan",
+      "republic of tajikistan",
+      "tj",
+      "tocikiston",
+      "cumhuriyi tocikiston"
+    ]
+  },
+  {
+    "cca2": "tk",
+    "cca3": "tkl",
+    "names": [
+      "tokelau",
+      "tk"
+    ]
+  },
+  {
+    "cca2": "tl",
+    "cca3": "tls",
+    "names": [
+      "timor leste",
+      "democratic republic of timor leste",
+      "tl",
+      "east timor",
+      "timor",
+      "republica democratica de timor leste",
+      "republika demokratika timor leste",
+      "timor lorosa'e",
+      "timor lorosae"
+    ]
+  },
+  {
+    "cca2": "tm",
+    "cca3": "tkm",
+    "names": [
+      "turkmenistan",
+      "tm"
+    ]
+  },
+  {
+    "cca2": "tn",
+    "cca3": "tun",
+    "names": [
+      "tunisia",
+      "tunisian republic",
+      "tn",
+      "republic of tunisia",
+      "al jumhuriyyah at tunisiyyah"
+    ]
+  },
+  {
+    "cca2": "to",
+    "cca3": "ton",
+    "names": [
+      "tonga",
+      "kingdom of tonga",
+      "to"
+    ]
+  },
+  {
+    "cca2": "tr",
+    "cca3": "tur",
+    "names": [
+      "turkiye",
+      "republic of turkiye",
+      "tr",
+      "republic of turkey",
+      "turkey",
+      "turkiye cumhuriyeti"
+    ]
+  },
+  {
+    "cca2": "tt",
+    "cca3": "tto",
+    "names": [
+      "trinidad and tobago",
+      "republic of trinidad and tobago",
+      "tt"
+    ]
+  },
+  {
+    "cca2": "tv",
+    "cca3": "tuv",
+    "names": [
+      "tuvalu",
+      "tv"
+    ]
+  },
+  {
+    "cca2": "tw",
+    "cca3": "twn",
+    "names": [
+      "taiwan",
+      "republic of china (taiwan)",
+      "china (taiwan)",
+      "tw",
+      "republic of china",
+      "zhonghua minguo",
+      "chinese taipei"
+    ]
+  },
+  {
+    "cca2": "tz",
+    "cca3": "tza",
+    "names": [
+      "tanzania",
+      "united republic of tanzania",
+      "tz",
+      "jamhuri ya muungano wa tanzania"
+    ]
+  },
+  {
+    "cca2": "ua",
+    "cca3": "ukr",
+    "names": [
+      "ukraine",
+      "ua",
+      "ukrayina"
+    ]
+  },
+  {
+    "cca2": "ug",
+    "cca3": "uga",
+    "names": [
+      "uganda",
+      "republic of uganda",
+      "ug",
+      "jamhuri ya uganda"
+    ]
+  },
+  {
+    "cca2": "um",
+    "cca3": "umi",
+    "names": [
+      "united states minor outlying islands",
+      "um"
+    ]
+  },
+  {
+    "cca2": "us",
+    "cca3": "usa",
+    "names": [
+      "united states",
+      "united states of america",
+      "us",
+      "usa"
+    ]
+  },
+  {
+    "cca2": "uy",
+    "cca3": "ury",
+    "names": [
+      "uruguay",
+      "oriental republic of uruguay",
+      "uy",
+      "republica oriental del uruguay"
+    ]
+  },
+  {
+    "cca2": "uz",
+    "cca3": "uzb",
+    "names": [
+      "uzbekistan",
+      "republic of uzbekistan",
+      "uz",
+      "o‘zbekiston respublikasi"
+    ]
+  },
+  {
+    "cca2": "va",
+    "cca3": "vat",
+    "names": [
+      "vatican city",
+      "vatican city state",
+      "va",
+      "holy see (vatican city state)",
+      "vatican",
+      "stato della citta del vaticano",
+      "holy see"
+    ]
+  },
+  {
+    "cca2": "vc",
+    "cca3": "vct",
+    "names": [
+      "saint vincent and the grenadines",
+      "vc"
+    ]
+  },
+  {
+    "cca2": "ve",
+    "cca3": "ven",
+    "names": [
+      "venezuela",
+      "bolivarian republic of venezuela",
+      "ve",
+      "republica bolivariana de venezuela"
+    ]
+  },
+  {
+    "cca2": "vg",
+    "cca3": "vgb",
+    "names": [
+      "british virgin islands",
+      "virgin islands",
+      "vg"
+    ]
+  },
+  {
+    "cca2": "vi",
+    "cca3": "vir",
+    "names": [
+      "united states virgin islands",
+      "virgin islands of the united states",
+      "vi"
+    ]
+  },
+  {
+    "cca2": "vn",
+    "cca3": "vnm",
+    "names": [
+      "vietnam",
+      "socialist republic of vietnam",
+      "vn",
+      "viet nam"
+    ]
+  },
+  {
+    "cca2": "vu",
+    "cca3": "vut",
+    "names": [
+      "vanuatu",
+      "republic of vanuatu",
+      "vu",
+      "ripablik blong vanuatu",
+      "republique de vanuatu"
+    ]
+  },
+  {
+    "cca2": "wf",
+    "cca3": "wlf",
+    "names": [
+      "wallis and futuna",
+      "territory of the wallis and futuna islands",
+      "wf",
+      "territoire des iles wallis et futuna"
+    ]
+  },
+  {
+    "cca2": "ws",
+    "cca3": "wsm",
+    "names": [
+      "samoa",
+      "independent state of samoa",
+      "ws"
+    ]
+  },
+  {
+    "cca2": "xk",
+    "cca3": "unk",
+    "names": [
+      "kosovo",
+      "republic of kosovo",
+      "xk"
+    ]
+  },
+  {
+    "cca2": "ye",
+    "cca3": "yem",
+    "names": [
+      "yemen",
+      "republic of yemen",
+      "ye",
+      "yemeni republic",
+      "al jumhuriyyah al yamaniyyah"
+    ]
+  },
+  {
+    "cca2": "yt",
+    "cca3": "myt",
+    "names": [
+      "mayotte",
+      "department of mayotte",
+      "yt",
+      "departement de mayotte"
+    ]
+  },
+  {
+    "cca2": "za",
+    "cca3": "zaf",
+    "names": [
+      "south africa",
+      "republic of south africa",
+      "za",
+      "rsa",
+      "suid afrika"
+    ]
+  },
+  {
+    "cca2": "zm",
+    "cca3": "zmb",
+    "names": [
+      "zambia",
+      "republic of zambia",
+      "zm"
+    ]
+  },
+  {
+    "cca2": "zw",
+    "cca3": "zwe",
+    "names": [
+      "zimbabwe",
+      "republic of zimbabwe",
+      "zw"
+    ]
+  }
+]
